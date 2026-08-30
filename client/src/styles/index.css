@@ -53,6 +53,18 @@ body {
   width: 100%;
 }
 
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content-wrapper {
+  flex: 1 0 auto;
+  position: relative;
+  z-index: 10;
+}
+
 #hypnotic-canvas {
   position: fixed;
   top: 0;
@@ -124,6 +136,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  position: relative;
 }
 
 .brand-link {
@@ -157,6 +170,133 @@ body {
   font-weight: 700;
   letter-spacing: 0.05em;
   margin-top: 3px;
+}
+
+/* Desktop Nav Links */
+.nav-links-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+}
+
+.nav-item-link {
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0.4rem 0.8rem;
+  border: 1px solid transparent;
+  transition: all 0.12s ease;
+}
+
+.nav-item-link:hover {
+  color: #ffffff;
+  background: var(--bg-card);
+  border-color: var(--border-bold);
+}
+
+.nav-item-link.active {
+  color: #ffffff;
+  background: var(--bg-card);
+  border: 1px solid var(--accent-red);
+  box-shadow: 2px 2px 0px var(--accent-red);
+}
+
+/* Minimalist Hamburger Button */
+.mobile-toggle {
+  display: none;
+  background: var(--bg-card);
+  color: #ffffff;
+  border: 1px solid var(--border-bold);
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #000000;
+  user-select: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-toggle:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px #000000;
+}
+
+.hamburger-icon {
+  width: 20px;
+  height: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hamburger-line {
+  width: 100%;
+  height: 2px;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.mobile-toggle.active .hamburger-line:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.mobile-toggle.active .hamburger-line:nth-child(2) {
+  opacity: 0;
+}
+
+.mobile-toggle.active .hamburger-line:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Slide-Down Mobile Menu */
+.mobile-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: rgba(6, 8, 12, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 2px solid var(--accent-red);
+  padding: 0.85rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.85);
+  flex-direction: column;
+  gap: 0.45rem;
+  z-index: 1000;
+}
+
+.mobile-dropdown-menu.active {
+  display: flex;
+}
+
+.mobile-menu-item {
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mobile-menu-item.active, .mobile-menu-item:hover {
+  border-color: var(--accent-red);
+  background: var(--bg-card-hover);
+  color: #ffffff;
+}
+
+.mobile-menu-cta {
+  margin-top: 0.35rem;
+  width: 100%;
+  padding: 0.75rem;
+  text-align: center;
 }
 
 /* Neo-Brutalist Buttons */
@@ -457,12 +597,39 @@ body {
   background: rgba(5, 7, 10, 0.96);
   border-top: 1px solid var(--border-bold);
   padding: 2rem 0;
-  margin-top: auto;
+  flex-shrink: 0;
   position: relative;
   z-index: 10;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  .mobile-toggle {
+    display: flex !important;
+    position: relative;
+    z-index: 1001;
+  }
+  .nav-links-wrap {
+    display: none !important;
+  }
+  .mobile-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(6, 8, 12, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 2px solid var(--accent-red);
+    padding: 0.85rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.85);
+    flex-direction: column;
+    gap: 0.45rem;
+    z-index: 1000;
+  }
+  .mobile-dropdown-menu.active {
+    display: flex !important;
+  }
   .form-grid-2 { grid-template-columns: 1fr; }
   .form-card-block { padding: 1.5rem 1.15rem; }
 }

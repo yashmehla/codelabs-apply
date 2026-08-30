@@ -10,8 +10,7 @@ const applicationSchema = new mongoose.Schema({
   fullName: {
     type: String,
     required: [true, 'Full name is required'],
-    trim: true,
-    maxlength: 80
+    trim: true
   },
   collegeEmail: {
     type: String,
@@ -34,29 +33,22 @@ const applicationSchema = new mongoose.Schema({
   },
   department: {
     type: String,
-    required: [true, 'Department is required'],
-    enum: ['Computer Science & Engineering', 'Information Technology', 'AI & Data Science', 'Electronics & Comm.', 'Other Engineering'],
+    trim: true,
     default: 'Computer Science & Engineering'
   },
   yearOfStudy: {
     type: String,
-    required: [true, 'Year of study is required'],
-    enum: ['1st Year (Batch of 2030)', '2nd Year (Batch of 2029)', '3rd Year (Batch of 2028)', '4th Year (Batch of 2027)'],
+    trim: true,
     default: '1st Year (Batch of 2030)'
   },
   primaryDomain: {
     type: String,
     required: [true, 'Primary domain track is required'],
-    enum: [
-      'AI & Machine Learning (Track 01)',
-      'Development in MERN & Java (Track 02)',
-      'Technical DSA in C++ & Java (Track 03)'
-    ]
+    trim: true
   },
   experienceLevel: {
     type: String,
-    required: true,
-    enum: ['Beginner (Passionate to learn)', 'Intermediate (Built projects / solved problems)', 'Advanced (Hackathons / Competitive coder)'],
+    trim: true,
     default: 'Beginner (Passionate to learn)'
   },
   githubProfile: {
@@ -72,12 +64,11 @@ const applicationSchema = new mongoose.Schema({
   statementOfPurpose: {
     type: String,
     required: [true, 'Statement of Purpose is required'],
-    trim: true,
-    maxlength: 1500
+    trim: true
   },
   status: {
     type: String,
-    enum: ['Pending Review', 'Shortlisted for Review', 'Inducted (Accepted)', 'Rejected'],
+    trim: true,
     default: 'Pending Review',
     index: true
   },

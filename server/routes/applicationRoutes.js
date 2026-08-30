@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const Application = require('../models/Application');
+const connectDB = require('../config/db');
 const applyRateLimiter = require('../middleware/rateLimiter');
 const securityGuard = require('../middleware/securityGuard');
 const authenticateAdmin = require('../middleware/auth');
 
-// Helper to sanitize strings
 const sanitize = (str) => {
   if (typeof str !== 'string') return '';
   return str.replace(/<[^>]*>?/gm, '').trim();
@@ -14,6 +14,9 @@ const sanitize = (str) => {
 // POST /api/apply - Public candidate application endpoint
 router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
   try {
+    // Ensure MongoDB connection is active
+    await connectDB();
+
     const {
       fullName,
       collegeEmail,
@@ -28,11 +31,10 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
       statementOfPurpose
     } = req.body;
 
-    // Required fields check
     if (!fullName || !collegeEmail || !collegeRollNo || !primaryDomain || !statementOfPurpose) {
       return res.status(400).json({
         success: false,
-        message: 'Please complete all required fields.'
+        message: 'Please complete all required fields (Full Name, Roll Number, Email, Domain, and Statement of Purpose).'
       });
     }
 
@@ -47,7 +49,7 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
     if (existing) {
       return res.status(409).json({
         success: false,
-        message: `An application with Roll Number "${cleanRollNo}" or Email "${cleanEmail}" has already been submitted. Reference ID: ${existing.referenceId}`
+        message: `An application for Roll Number "${cleanRollNo}" or Email "${cleanEmail}" was already submitted (Ref ID: ${existing.referenceId}).`
       });
     }
 
@@ -61,10 +63,10 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
       collegeEmail: cleanEmail,
       collegeRollNo: cleanRollNo,
       phone: sanitize(phone),
-      department: sanitize(department),
-      yearOfStudy: sanitize(yearOfStudy),
+      department: sanitize(department) || 'Computer Science & Engineering',
+      yearOfStudy: sanitize(yearOfStudy) || '1st Year (Batch of 2030)',
       primaryDomain: sanitize(primaryDomain),
-      experienceLevel: sanitize(experienceLevel),
+      experienceLevel: sanitize(experienceLevel) || 'Beginner (Passionate to learn)',
       githubProfile: sanitize(githubProfile),
       leetcodeOrCodeforces: sanitize(leetcodeOrCodeforces),
       statementOfPurpose: sanitize(statementOfPurpose),
@@ -76,7 +78,7 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Application submitted successfully! Keep your Reference ID safe.',
+      message: 'Application submitted successfully! Please retain your Reference ID.',
       referenceId: saved.referenceId,
       fullName: saved.fullName,
       primaryDomain: saved.primaryDomain,
@@ -86,7 +88,7 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
     console.error('Error submitting application:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error processing application. Please try again.'
+      message: error.message || 'Database error processing application. Please check MongoDB Atlas connection.'
     });
   }
 });
@@ -94,6 +96,7 @@ router.post('/apply', applyRateLimiter, securityGuard, async (req, res) => {
 // GET /api/admin/applicants - Protected Admin Query
 router.get('/admin/applicants', authenticateAdmin, async (req, res) => {
   try {
+    await connectDB();
     const { domain, status, search, page = 1, limit = 50 } = req.query;
 
     const query = {};
@@ -120,7 +123,6 @@ router.get('/admin/applicants', authenticateAdmin, async (req, res) => {
       .limit(parseInt(limit, 10))
       .lean();
 
-    // Stats
     const totalAll = await Application.countDocuments({});
     const countAI = await Application.countDocuments({ primaryDomain: /AI/i });
     const countDev = await Application.countDocuments({ primaryDomain: /Development/i });
@@ -145,20 +147,16 @@ router.get('/admin/applicants', authenticateAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching applicants:', error);
-    res.status(500).json({ success: false, message: 'Server error fetching applicants.' });
+    res.status(500).json({ success: false, message: error.message || 'Server error fetching applicants.' });
   }
 });
 
 // PUT /api/admin/applicants/:id/status - Update candidate status
 router.put('/admin/applicants/:id/status', authenticateAdmin, async (req, res) => {
   try {
+    await connectDB();
     const { id } = req.params;
     const { status } = req.body;
-
-    const validStatuses = ['Pending Review', 'Shortlisted for Review', 'Inducted (Accepted)', 'Rejected'];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ success: false, message: 'Invalid status value.' });
-    }
 
     const updated = await Application.findByIdAndUpdate(
       id,
@@ -177,13 +175,14 @@ router.put('/admin/applicants/:id/status', authenticateAdmin, async (req, res) =
     });
   } catch (error) {
     console.error('Error updating status:', error);
-    res.status(500).json({ success: false, message: 'Server error updating status.' });
+    res.status(500).json({ success: false, message: error.message || 'Server error updating status.' });
   }
 });
 
 // DELETE /api/admin/applicants/:id - Delete candidate
 router.delete('/admin/applicants/:id', authenticateAdmin, async (req, res) => {
   try {
+    await connectDB();
     const { id } = req.params;
     const deleted = await Application.findByIdAndDelete(id);
 
@@ -197,16 +196,16 @@ router.delete('/admin/applicants/:id', authenticateAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting applicant:', error);
-    res.status(500).json({ success: false, message: 'Server error deleting applicant.' });
+    res.status(500).json({ success: false, message: error.message || 'Server error deleting applicant.' });
   }
 });
 
 // GET /api/admin/export - Export to CSV
 router.get('/admin/export', authenticateAdmin, async (req, res) => {
   try {
+    await connectDB();
     const applicants = await Application.find({}).sort({ createdAt: -1 }).lean();
 
-    // Generate CSV String
     const headers = [
       'Reference ID',
       'Full Name',
