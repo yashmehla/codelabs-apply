@@ -97,22 +97,6 @@ export default function ApplyForm() {
             }}
           ></iframe>
         </div>
-
-        {/* Fallback Direct Link */}
-        <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>
-            Prefer filling this externally? You can also{' '}
-            <a 
-              href="https://tally.so/r/rj4DgR" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              style={{ color: 'var(--accent-red-bright)', textDecoration: 'underline' }}
-            >
-              open the form directly on Tally &rarr;
-            </a>
-          </p>
-        </div>
-
       </div>
     </main>
   );
