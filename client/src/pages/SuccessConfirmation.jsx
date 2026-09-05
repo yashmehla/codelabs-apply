@@ -1,5 +1,7 @@
 import React from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+
+const MAIN_SITE = "https://codelabs.mxhl.in";
 
 export default function SuccessConfirmation() {
   const location = useLocation();
@@ -23,70 +25,77 @@ export default function SuccessConfirmation() {
   };
 
   return (
-    <main className="section" style={{ minHeight: '85vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <main className="section" style={{ minHeight: '85vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem 1rem' }}>
       <div className="container" style={{ maxWidth: '680px' }}>
-        <div style={{
-          background: 'rgba(10, 14, 22, 0.96)',
-          border: '2px solid var(--accent-red)',
-          padding: '3rem 2.25rem',
-          boxShadow: 'var(--shadow-black-lg)',
-          position: 'relative'
-        }}>
-          
+        <div 
+          className="claude-card" 
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-light)',
+            borderRadius: '16px',
+            padding: '2.5rem',
+            boxShadow: 'var(--shadow-card)',
+            position: 'relative'
+          }}
+        >
           {/* Top Badge */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-dim)', paddingBottom: '1rem' }}>
-            <span className="hero-tag red">APPLICATION CONFIRMED</span>
-            <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--accent-yellow)', fontWeight: 800 }}>FALL 2026 INTAKE</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
+            <div className="dark-pill" style={{ margin: 0 }}>
+              <span className="pill-dot"></span>
+              <span>Application Confirmed</span>
+            </div>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Fall 2026 Intake</span>
           </div>
 
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2.1rem', fontWeight: 900, color: '#fff', lineHeight: 1.15, marginBottom: '0.75rem' }}>
-            Application Received Successfully!
+          <h1 className="font-serif" style={{ fontSize: '2.2rem', color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '0.85rem' }}>
+            Application Received <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Successfully</span>
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '2rem' }}>
-            Thank you, <strong>{state.fullName}</strong>. Your candidate credentials and Statement of Purpose have been securely encrypted and stored in the CodeLABS intake database.
+          
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.65, marginBottom: '2rem' }}>
+            Thank you, <strong>{state.fullName}</strong>. Your candidate credentials and Statement of Purpose have been securely encrypted and recorded in the CodeLABS intake database.
           </p>
 
           {/* Reference Receipt Box */}
-          <div style={{ background: '#000', border: '1px solid var(--border-bold)', padding: '1.5rem', marginBottom: '2rem' }}>
-            <div className="mono text-muted" style={{ fontSize: '0.7rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-              OFFICIAL APPLICATION REFERENCE ID:
+          <div style={{ background: '#121211', border: '1px solid var(--border-light)', borderRadius: '10px', padding: '1.5rem', marginBottom: '2rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem' }}>
+              Official Application Reference ID
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', fontWeight: 900, color: 'var(--accent-red-bright)', letterSpacing: '0.05em' }}>
+            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--accent-red-bright)', letterSpacing: '0.04em', fontFamily: 'var(--font-mono)' }}>
               {state.referenceId}
             </div>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
               Track: {state.primaryDomain} &bull; Timestamp: {formattedDate}
             </div>
           </div>
 
           {/* Next Steps Roadmap */}
           <div style={{ marginBottom: '2.5rem' }}>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.75rem' }}>
-              WHAT HAPPENS NEXT:
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
+              What Happens Next:
             </div>
 
-            <ul className="spec-list" style={{ listStyle: 'none' }}>
-              <li className="spec-item">
-                <span className="spec-item-num">01.</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                <span style={{ color: 'var(--accent-red-bright)', fontWeight: 700 }}>01.</span>
                 <span><strong>Screening &amp; Review:</strong> Domain leads review submissions and shortlisted candidates will be notified by September 10, 2026.</span>
-              </li>
-              <li className="spec-item">
-                <span className="spec-item-num">02.</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                <span style={{ color: 'var(--accent-red-bright)', fontWeight: 700 }}>02.</span>
                 <span><strong>Interactive Review:</strong> Shortlisted applicants join a problem-solving discussion with club mentors.</span>
-              </li>
-              <li className="spec-item">
-                <span className="spec-item-num">03.</span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                <span style={{ color: 'var(--accent-red-bright)', fontWeight: 700 }}>03.</span>
                 <span><strong>Cohort Induction:</strong> Official track allocation and inaugural 24h HackSprint commencement on September 15.</span>
-              </li>
-            </ul>
+              </div>
+            </div>
           </div>
 
           {/* Actions */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'space-between', alignItems: 'center' }}>
-            <button onClick={handlePrint} className="btn-brutal btn-dark btn-sm">
+            <button onClick={handlePrint} className="btn-outline btn-sm">
               Print / Save Receipt
             </button>
-            <a href="https://codelabs.mxhl.in" className="btn-brutal btn-sm">
+            <a href={MAIN_SITE} className="btn-white btn-sm">
               Back to Main Website &rarr;
             </a>
           </div>

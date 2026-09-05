@@ -25,7 +25,7 @@ export default function AdminApplicants() {
   const [page, setPage] = useState(1);
   const [selectedApplicant, setSelectedApplicant] = useState(null); // Modal detail view
 
-  // Lock body scroll when modal is open so background never scrolls
+  // Lock body scroll when modal is open
   useEffect(() => {
     if (selectedApplicant) {
       document.body.style.overflow = 'hidden';
@@ -128,57 +128,75 @@ export default function AdminApplicants() {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Inducted (Accepted)':
-        return { bg: 'rgba(34, 197, 94, 0.2)', border: '#22c55e', color: '#4ade80', text: '✓ INDUCTED' };
+        return { bg: 'rgba(34, 197, 94, 0.15)', border: 'rgba(34, 197, 94, 0.4)', color: '#4ade80', text: '✓ Inducted' };
       case 'Shortlisted for Review':
-        return { bg: 'rgba(251, 191, 36, 0.2)', border: '#fbbf24', color: '#fde047', text: '★ SHORTLISTED' };
+        return { bg: 'rgba(217, 119, 6, 0.15)', border: 'rgba(217, 119, 6, 0.4)', color: '#fbbf24', text: '★ Shortlisted' };
       case 'Rejected':
-        return { bg: 'rgba(239, 68, 68, 0.2)', border: '#ef4444', color: '#f87171', text: '✕ REJECTED' };
+        return { bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.4)', color: '#f87171', text: '✕ Rejected' };
       default:
-        return { bg: 'rgba(148, 163, 184, 0.15)', border: '#64748b', color: '#cbd5e1', text: 'PENDING' };
+        return { bg: 'rgba(255, 255, 255, 0.08)', border: 'rgba(255, 255, 255, 0.15)', color: '#b0aea5', text: 'Pending' };
     }
   };
 
   // 1. Password Gate
   if (!isAuth) {
     return (
-      <main className="section" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <main className="section" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem 1rem' }}>
         <div className="container" style={{ maxWidth: '440px' }}>
-          <div style={{ background: 'rgba(10, 14, 22, 0.95)', border: '1px solid var(--border-bold)', padding: '2.5rem 2rem', boxShadow: 'var(--shadow-black-lg)' }}>
+          <div 
+            className="claude-card" 
+            style={{ 
+              background: 'var(--bg-surface)', 
+              border: '1px solid var(--border-light)', 
+              borderRadius: '16px',
+              padding: '2.5rem 2rem', 
+              boxShadow: 'var(--shadow-card)' 
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <img src="/assets/logo.png" alt="CodeLABS" style={{ height: '36px', border: '1px solid var(--border-bold)', padding: '2px', background: '#000' }} />
+              <img src="/assets/logo.png" alt="CodeLABS" style={{ height: '32px' }} />
               <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '1.25rem', color: '#fff' }}>CodeLABS Admin</div>
-                <div className="mono text-accent" style={{ fontSize: '0.65rem', fontWeight: 800 }}>APPLICANT REVIEW PORTAL</div>
+                <div style={{ fontWeight: 700, fontSize: '1.15rem', color: '#fff' }}>CodeLABS Admin</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--accent-red-bright)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Review Portal</div>
               </div>
             </div>
 
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-              Enter administrative credentials to review candidate submissions, manage statuses, and export candidate data.
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+              Enter administrative credentials to review candidate submissions, update statuses, and export candidate lists.
             </p>
 
             <form onSubmit={handleLogin}>
               <div style={{ marginBottom: '1.25rem' }}>
-                <label className="mono" style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, marginBottom: '0.45rem' }}>
-                  ADMIN PASSCODE:
+                <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Admin Passkey
                 </label>
                 <input
                   type="password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter administrative passkey..."
-                  className="search-input-field"
-                  style={{ width: '100%', padding: '0.75rem 0.9rem', fontSize: '0.9rem' }}
+                  placeholder="Enter passkey..."
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 0.9rem',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-light)',
+                    borderRadius: '8px',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
                   autoFocus
                 />
               </div>
 
               {loginError && (
-                <div style={{ color: 'var(--accent-red-bright)', fontSize: '0.8rem', fontFamily: 'var(--font-mono)', marginBottom: '1rem', fontWeight: 700 }}>
+                <div style={{ color: '#f87171', fontSize: '0.8rem', marginBottom: '1rem', fontWeight: 600 }}>
                   {loginError}
                 </div>
               )}
 
-              <button type="submit" className="btn-brutal" style={{ width: '100%', padding: '0.75rem' }}>
+              <button type="submit" className="btn-white" style={{ width: '100%', justifyContent: 'center', padding: '0.75rem' }}>
                 Unlock Review Portal &rarr;
               </button>
             </form>
@@ -190,23 +208,41 @@ export default function AdminApplicants() {
 
   // 2. Admin Review Dashboard
   return (
-    <main className="section" style={{ minHeight: '85vh', paddingBottom: '4rem' }}>
+    <main className="section" style={{ minHeight: '85vh', paddingBottom: '5rem', paddingTop: '3rem' }}>
       <div className="container">
         
         {/* Top Actions & Overview */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', background: 'rgba(10, 14, 22, 0.92)', border: '1px solid var(--border-bold)', padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-black)' }}>
+        <div 
+          className="claude-card" 
+          style={{ 
+            display: 'flex', 
+            flexWrap: 'wrap', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            gap: '1.25rem', 
+            marginBottom: '2rem', 
+            background: 'var(--bg-surface)', 
+            border: '1px solid var(--border-light)', 
+            borderRadius: '16px',
+            padding: '1.5rem 1.75rem', 
+            boxShadow: 'var(--shadow-card)' 
+          }}
+        >
           <div>
-            <div className="section-eyebrow" style={{ color: 'var(--accent-red-bright)' }}>CODELABS INTAKE REVIEWS</div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 900, color: '#fff' }}>
-              Candidate Applications ({stats.totalAll})
+            <div className="dark-pill" style={{ margin: 0, marginBottom: '0.5rem' }}>
+              <span className="pill-dot"></span>
+              <span>Intake Reviews</span>
+            </div>
+            <h1 className="font-serif" style={{ fontSize: '1.9rem', color: '#fff', margin: 0 }}>
+              Candidate Applications <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>({stats.totalAll})</span>
             </h1>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button onClick={handleExport} className="btn-brutal btn-dark btn-sm">
-              📥 Export All to CSV
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button onClick={handleExport} className="btn-outline btn-sm">
+              📥 Export CSV
             </button>
-            <button onClick={() => { sessionStorage.removeItem(ADMIN_STORAGE_KEY); setIsAuth(false); }} className="btn-brutal btn-sm" style={{ background: '#1e293b' }}>
+            <button onClick={() => { sessionStorage.removeItem(ADMIN_STORAGE_KEY); setIsAuth(false); }} className="btn-outline btn-sm" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
               Lock Portal
             </button>
           </div>
@@ -215,43 +251,43 @@ export default function AdminApplicants() {
         {/* Dynamic Toast Feedback Notification */}
         {feedback && (
           <div style={{
-            background: feedback.type === 'success' ? 'rgba(34, 197, 94, 0.18)' : 'rgba(239, 68, 68, 0.18)',
-            border: `2px solid ${feedback.type === 'success' ? '#22c55e' : '#ef4444'}`,
+            background: feedback.type === 'success' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+            border: `1px solid ${feedback.type === 'success' ? 'rgba(34, 197, 94, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
+            borderRadius: '10px',
             padding: '0.9rem 1.25rem',
             marginBottom: '1.5rem',
-            boxShadow: 'var(--shadow-black)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center'
           }}>
-            <span style={{ color: '#fff', fontSize: '0.9rem', fontWeight: 700 }}>{feedback.message}</span>
-            <button onClick={() => setFeedback(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 900 }}>&times;</button>
+            <span style={{ color: '#fff', fontSize: '0.9rem', fontWeight: 500 }}>{feedback.message}</span>
+            <button onClick={() => setFeedback(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 700 }}>&times;</button>
           </div>
         )}
 
-        {/* Stats Strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-          <div style={{ background: 'rgba(10, 14, 22, 0.92)', border: '1px solid var(--border-bold)', padding: '1.15rem' }}>
-            <div className="mono text-muted" style={{ fontSize: '0.68rem', fontWeight: 800 }}>TOTAL SUBMISSIONS</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 900, color: '#fff' }}>{stats.totalAll}</div>
+        {/* Stats Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+          <div className="claude-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '1.25rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Submissions</div>
+            <div className="font-serif" style={{ fontSize: '1.8rem', fontWeight: 600, color: '#fff', marginTop: '0.25rem' }}>{stats.totalAll}</div>
           </div>
-          <div style={{ background: 'rgba(10, 14, 22, 0.92)', border: '1px solid var(--border-bold)', padding: '1.15rem' }}>
-            <div className="mono text-accent" style={{ fontSize: '0.68rem', fontWeight: 800 }}>AI &amp; MACHINE LEARNING</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 900, color: 'var(--accent-red-bright)' }}>{stats.countAI}</div>
+          <div className="claude-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '1.25rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--accent-red-bright)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>AI &amp; Machine Learning</div>
+            <div className="font-serif" style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--accent-red-bright)', marginTop: '0.25rem' }}>{stats.countAI}</div>
           </div>
-          <div style={{ background: 'rgba(10, 14, 22, 0.92)', border: '1px solid var(--border-bold)', padding: '1.15rem' }}>
-            <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--accent-yellow)', fontWeight: 800 }}>DEVELOPMENT (MERN/JAVA)</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 900, color: 'var(--accent-yellow)' }}>{stats.countDev}</div>
+          <div className="claude-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '1.25rem' }}>
+            <div style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Development (MERN/Java)</div>
+            <div className="font-serif" style={{ fontSize: '1.8rem', fontWeight: 600, color: '#fbbf24', marginTop: '0.25rem' }}>{stats.countDev}</div>
           </div>
-          <div style={{ background: 'rgba(10, 14, 22, 0.92)', border: '1px solid var(--border-bold)', padding: '1.15rem' }}>
-            <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--accent-cyan)', fontWeight: 800 }}>TECHNICAL (DSA/CP)</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 900, color: 'var(--accent-cyan)' }}>{stats.countDSA}</div>
+          <div className="claude-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '1.25rem' }}>
+            <div style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Technical (DSA &amp; CP)</div>
+            <div className="font-serif" style={{ fontSize: '1.8rem', fontWeight: 600, color: '#38bdf8', marginTop: '0.25rem' }}>{stats.countDSA}</div>
           </div>
         </div>
 
         {/* Filter Bar */}
-        <div className="filter-bar" style={{ marginBottom: '1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div className="filter-btn-group">
+        <div style={{ marginBottom: '1.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: 'All Tracks' },
               { id: 'AI', label: 'AI & ML' },
@@ -260,7 +296,17 @@ export default function AdminApplicants() {
             ].map(tab => (
               <button
                 key={tab.id}
-                className={`filter-chip ${domainFilter === tab.id ? 'active' : ''}`}
+                style={{
+                  background: domainFilter === tab.id ? 'var(--text-primary)' : 'rgba(255, 255, 255, 0.05)',
+                  color: domainFilter === tab.id ? '#141413' : 'var(--text-secondary)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '20px',
+                  padding: '0.35rem 0.9rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
                 onClick={() => setDomainFilter(tab.id)}
               >
                 {tab.label}
@@ -270,22 +316,40 @@ export default function AdminApplicants() {
 
           <input
             type="text"
-            placeholder="Search by Name, Roll No, or Ref ID..."
+            placeholder="Search candidate name, roll no, ref ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="search-input-field"
-            style={{ width: '280px', padding: '0.45rem 0.85rem', fontSize: '0.8rem' }}
+            style={{
+              width: '280px',
+              padding: '0.5rem 0.9rem',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '20px',
+              color: 'var(--text-primary)',
+              fontSize: '0.82rem',
+              outline: 'none'
+            }}
           />
         </div>
 
         {/* Candidate Table */}
-        <div style={{ background: 'rgba(10, 14, 22, 0.94)', border: '1px solid var(--border-bold)', padding: '1.5rem', boxShadow: 'var(--shadow-black)' }}>
+        <div 
+          className="claude-card" 
+          style={{ 
+            background: 'var(--bg-surface)', 
+            border: '1px solid var(--border-light)', 
+            borderRadius: '16px',
+            padding: '1.5rem', 
+            boxShadow: 'var(--shadow-card)',
+            overflow: 'hidden'
+          }}
+        >
           {loading ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--accent-red-bright)', fontFamily: 'var(--font-mono)' }}>
-              Loading applications from MongoDB...
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Loading applications...
             </div>
           ) : applicants.length === 0 ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               No applicants found matching filter criteria.
             </div>
           ) : (
@@ -308,19 +372,19 @@ export default function AdminApplicants() {
                     const isUpdating = updatingId === app._id;
                     return (
                       <tr key={app._id}>
-                        <td className="mono text-accent" style={{ fontWeight: 800, fontSize: '0.78rem' }}>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--accent-red-bright)', fontWeight: 600 }}>
                           {app.referenceId}
                         </td>
                         <td>
-                          <div style={{ fontWeight: 700, color: '#fff' }}>{app.fullName}</div>
-                          <div className="mono text-muted" style={{ fontSize: '0.68rem' }}>{app.collegeEmail}</div>
+                          <div style={{ fontWeight: 600, color: '#fff' }}>{app.fullName}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{app.collegeEmail}</div>
                         </td>
-                        <td className="mono" style={{ fontWeight: 700 }}>{app.collegeRollNo}</td>
-                        <td style={{ fontSize: '0.8rem' }}>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem' }}>{app.collegeRollNo}</td>
+                        <td style={{ fontSize: '0.82rem' }}>
                           <div>{app.department}</div>
-                          <div className="mono text-muted" style={{ fontSize: '0.68rem' }}>{app.yearOfStudy}</div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{app.yearOfStudy}</div>
                         </td>
-                        <td style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                        <td style={{ fontSize: '0.82rem', fontWeight: 500 }}>
                           {app.primaryDomain.replace(/ \(Track \d+\)/, '')}
                         </td>
                         <td>
@@ -328,35 +392,45 @@ export default function AdminApplicants() {
                             value={app.status}
                             disabled={isUpdating}
                             onChange={(e) => handleStatusChange(app._id, e.target.value, app.fullName)}
-                            className="form-input form-select"
                             style={{
                               padding: '0.35rem 0.6rem',
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              borderRadius: '6px',
                               background: badge.bg,
-                              borderColor: badge.border,
+                              border: `1px solid ${badge.border}`,
                               color: badge.color,
+                              outline: 'none',
+                              cursor: 'pointer',
                               opacity: isUpdating ? 0.5 : 1
                             }}
                           >
-                            <option value="Pending Review">Pending Review</option>
-                            <option value="Shortlisted for Review">Shortlisted for Review</option>
-                            <option value="Inducted (Accepted)">Inducted (Accepted)</option>
-                            <option value="Rejected">Rejected</option>
+                            <option value="Pending Review" style={{ background: '#141413', color: '#fff' }}>Pending Review</option>
+                            <option value="Shortlisted for Review" style={{ background: '#141413', color: '#fff' }}>Shortlisted for Review</option>
+                            <option value="Inducted (Accepted)" style={{ background: '#141413', color: '#fff' }}>Inducted (Accepted)</option>
+                            <option value="Rejected" style={{ background: '#141413', color: '#fff' }}>Rejected</option>
                           </select>
                         </td>
                         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <button
                             onClick={() => setSelectedApplicant(app)}
-                            className="btn-brutal btn-sm"
-                            style={{ padding: '0.3rem 0.65rem', fontSize: '0.7rem', marginRight: '0.4rem' }}
+                            className="btn-outline btn-sm"
+                            style={{ padding: '0.3rem 0.65rem', fontSize: '0.72rem', marginRight: '0.4rem' }}
                           >
-                            View Full SOP
+                            View Details
                           </button>
                           <button
                             onClick={() => handleDelete(app._id, app.fullName)}
-                            className="mono"
-                            style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', color: '#ef4444', padding: '0.3rem 0.65rem', cursor: 'pointer', fontSize: '0.7rem', fontWeight: 800 }}
+                            style={{
+                              background: 'rgba(239, 68, 68, 0.12)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              color: '#f87171',
+                              borderRadius: '6px',
+                              padding: '0.3rem 0.65rem',
+                              cursor: 'pointer',
+                              fontSize: '0.72rem',
+                              fontWeight: 600
+                            }}
                           >
                             Delete
                           </button>
@@ -370,7 +444,7 @@ export default function AdminApplicants() {
           )}
         </div>
 
-        {/* REACT PORTAL MODAL (Rendered directly into document.body to completely escape stacking contexts & footer) */}
+        {/* Candidate Detail Modal via React Portal */}
         {selectedApplicant && ReactDOM.createPortal(
           <div
             id="sop-modal-overlay"
@@ -380,55 +454,60 @@ export default function AdminApplicants() {
               left: 0,
               width: '100vw',
               height: '100vh',
-              backgroundColor: 'rgba(2, 4, 7, 0.95)',
-              backdropFilter: 'blur(25px)',
-              WebkitBackdropFilter: 'blur(25px)',
+              backgroundColor: 'rgba(10, 10, 9, 0.85)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              zIndex: 2147483647, // Maximum 32-bit Integer z-index
-              padding: '1rem',
+              zIndex: 2147483647,
+              padding: '1.25rem',
               boxSizing: 'border-box'
             }}
             onClick={(e) => {
               if (e.target.id === 'sop-modal-overlay') setSelectedApplicant(null);
             }}
           >
-            <div style={{
-              background: '#070a10',
-              border: '2px solid var(--accent-red)',
-              boxShadow: '0 30px 80px rgba(0, 0, 0, 0.99), 0 0 40px rgba(215, 56, 59, 0.3)',
-              maxWidth: '720px',
-              width: '100%',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-              position: 'relative',
-              zIndex: 2147483647,
-              margin: 'auto'
-            }}>
-              
+            <div 
+              className="claude-card"
+              style={{
+                background: '#181816',
+                border: '1px solid var(--border-light)',
+                borderRadius: '16px',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)',
+                maxWidth: '720px',
+                width: '100%',
+                maxHeight: '90vh',
+                display: 'flex',
+                flexDirection: 'column',
+                position: 'relative',
+                zIndex: 2147483647,
+                overflow: 'hidden'
+              }}
+            >
               {/* Modal Header */}
-              <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-bold)', background: '#0a0e17', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ padding: '1.25rem 1.75rem', borderBottom: '1px solid var(--border-light)', background: '#1c1b18', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span className="domain-badge-id">{selectedApplicant.referenceId}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent-red-bright)', fontWeight: 600 }}>
+                      {selectedApplicant.referenceId}
+                    </span>
                     {(() => {
                       const b = getStatusBadge(selectedApplicant.status);
                       return (
-                        <span style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', fontWeight: 800, padding: '2px 8px', background: b.bg, border: `1px solid ${b.border}`, color: b.color }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', background: b.bg, border: `1px solid ${b.border}`, color: b.color }}>
                           {b.text}
                         </span>
                       );
                     })()}
                   </div>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 900, color: '#fff', marginTop: '0.35rem' }}>
+                  <h2 className="font-serif" style={{ fontSize: '1.5rem', color: '#fff', marginTop: '0.25rem' }}>
                     {selectedApplicant.fullName}
                   </h2>
                 </div>
                 <button
                   onClick={() => setSelectedApplicant(null)}
-                  style={{ background: '#131822', border: '1px solid var(--border-bold)', color: '#fff', fontSize: '1.25rem', cursor: 'pointer', padding: '0.3rem 0.75rem', fontWeight: 900 }}
+                  style={{ background: 'transparent', border: '1px solid var(--border-light)', borderRadius: '6px', color: 'var(--text-secondary)', fontSize: '1.25rem', cursor: 'pointer', padding: '0.25rem 0.65rem' }}
                   aria-label="Close"
                 >
                   &times;
@@ -436,51 +515,51 @@ export default function AdminApplicants() {
               </div>
 
               {/* Modal Scrollable Body */}
-              <div style={{ padding: '1.5rem', overflowY: 'auto', flex: '1 1 auto' }}>
+              <div style={{ padding: '1.75rem', overflowY: 'auto', flex: '1 1 auto' }}>
                 
                 {/* Academic Matrix Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', marginBottom: '1.25rem', background: 'rgba(16, 21, 32, 0.7)', border: '1px solid var(--border-dim)', padding: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem', background: '#141413', border: '1px solid var(--border-light)', borderRadius: '10px', padding: '1.25rem' }}>
                   <div>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>ROLL NUMBER:</div>
-                    <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem' }}>{selectedApplicant.collegeRollNo}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Roll Number</div>
+                    <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem', marginTop: '0.2rem' }}>{selectedApplicant.collegeRollNo}</div>
                   </div>
                   <div>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>EMAIL ADDRESS:</div>
-                    <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem', wordBreak: 'break-all' }}>{selectedApplicant.collegeEmail}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Email Address</div>
+                    <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem', marginTop: '0.2rem', wordBreak: 'break-all' }}>{selectedApplicant.collegeEmail}</div>
                   </div>
                   <div>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>DEPARTMENT &amp; YEAR:</div>
-                    <div style={{ color: '#fff', fontSize: '0.85rem' }}>{selectedApplicant.department} &bull; {selectedApplicant.yearOfStudy}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Department &amp; Year</div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.2rem' }}>{selectedApplicant.department} &bull; {selectedApplicant.yearOfStudy}</div>
                   </div>
                   <div>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>PHONE (WHATSAPP):</div>
-                    <div style={{ color: '#fff', fontSize: '0.85rem' }}>{selectedApplicant.phone || 'Not provided'}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Phone / WhatsApp</div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.2rem' }}>{selectedApplicant.phone || 'Not provided'}</div>
                   </div>
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>PRIMARY DOMAIN TRACK:</div>
-                    <div className="text-accent" style={{ fontWeight: 800, fontSize: '0.95rem' }}>{selectedApplicant.primaryDomain}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Primary Domain Track</div>
+                    <div style={{ color: 'var(--accent-red-bright)', fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem' }}>{selectedApplicant.primaryDomain}</div>
                   </div>
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <div className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>EXPERIENCE LEVEL:</div>
-                    <div style={{ color: 'var(--accent-yellow)', fontWeight: 700, fontSize: '0.85rem' }}>{selectedApplicant.experienceLevel}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Experience Level</div>
+                    <div style={{ color: '#fbbf24', fontWeight: 600, fontSize: '0.85rem', marginTop: '0.2rem' }}>{selectedApplicant.experienceLevel}</div>
                   </div>
                 </div>
 
                 {/* Profiles Box */}
                 {(selectedApplicant.githubProfile || selectedApplicant.leetcodeOrCodeforces) && (
-                  <div style={{ background: '#000', padding: '0.85rem', border: '1px solid var(--border-bold)', marginBottom: '1.25rem' }}>
+                  <div style={{ background: '#141413', padding: '1rem', border: '1px solid var(--border-light)', borderRadius: '10px', marginBottom: '1.5rem' }}>
                     {selectedApplicant.githubProfile && (
-                      <div style={{ marginBottom: '0.35rem', fontSize: '0.82rem' }}>
-                        <span className="mono text-muted">GitHub: </span>
-                        <a href={selectedApplicant.githubProfile} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                      <div style={{ marginBottom: '0.4rem', fontSize: '0.85rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>GitHub: </span>
+                        <a href={selectedApplicant.githubProfile} target="_blank" rel="noopener noreferrer" style={{ color: '#38bdf8', textDecoration: 'none' }}>
                           {selectedApplicant.githubProfile} &rarr;
                         </a>
                       </div>
                     )}
                     {selectedApplicant.leetcodeOrCodeforces && (
-                      <div style={{ fontSize: '0.82rem' }}>
-                        <span className="mono text-muted">Coding Profile / Portfolio: </span>
-                        <span style={{ color: 'var(--accent-yellow)', fontWeight: 700 }}>{selectedApplicant.leetcodeOrCodeforces}</span>
+                      <div style={{ fontSize: '0.85rem' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Coding Profile / Portfolio: </span>
+                        <span style={{ color: '#fbbf24' }}>{selectedApplicant.leetcodeOrCodeforces}</span>
                       </div>
                     )}
                   </div>
@@ -488,50 +567,46 @@ export default function AdminApplicants() {
 
                 {/* Statement of Purpose */}
                 <div>
-                  <div className="mono text-accent" style={{ fontSize: '0.7rem', fontWeight: 800, marginBottom: '0.45rem' }}>
-                    CANDIDATE STATEMENT OF PURPOSE:
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                    Candidate Statement of Purpose
                   </div>
-                  <div style={{ background: 'rgba(6, 8, 12, 0.98)', border: '1px solid var(--border-bold)', padding: '1.15rem', color: '#f1f5f9', fontSize: '0.9rem', lineHeight: 1.7, whiteSpace: 'pre-wrap', maxHeight: '240px', overflowY: 'auto' }}>
+                  <div style={{ background: '#141413', border: '1px solid var(--border-light)', borderRadius: '10px', padding: '1.25rem', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.7, whiteSpace: 'pre-wrap', maxHeight: '220px', overflowY: 'auto' }}>
                     {selectedApplicant.statementOfPurpose}
                   </div>
                 </div>
               </div>
 
-              {/* Modal Action Footer (Isolated, Always Visible, Zero Footer Bleed) */}
-              <div style={{ padding: '1.15rem 1.5rem', borderTop: '1px solid var(--border-bold)', background: '#0a0e17', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-                  <span className="mono text-muted" style={{ fontSize: '0.65rem', fontWeight: 800 }}>SET STATUS:</span>
+              {/* Modal Action Footer */}
+              <div style={{ padding: '1.25rem 1.75rem', borderTop: '1px solid var(--border-light)', background: '#1c1b18', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Set Status:</span>
                   <button
                     onClick={() => handleStatusChange(selectedApplicant._id, 'Shortlisted for Review', selectedApplicant.fullName)}
-                    className="btn-brutal btn-sm"
-                    style={{ background: '#d97706', borderColor: '#d97706', padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                    style={{ background: 'rgba(217, 119, 6, 0.2)', border: '1px solid rgba(217, 119, 6, 0.5)', color: '#fbbf24', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                   >
                     ★ Shortlist
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedApplicant._id, 'Inducted (Accepted)', selectedApplicant.fullName)}
-                    className="btn-brutal btn-sm"
-                    style={{ background: '#16a34a', borderColor: '#16a34a', padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                    style={{ background: 'rgba(34, 197, 94, 0.2)', border: '1px solid rgba(34, 197, 94, 0.5)', color: '#4ade80', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                   >
                     ✓ Induct
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedApplicant._id, 'Rejected', selectedApplicant.fullName)}
-                    className="mono"
-                    style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', color: '#ef4444', padding: '0.35rem 0.75rem', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 800 }}
+                    style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#f87171', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                   >
                     ✕ Reject
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedApplicant._id, 'Pending Review', selectedApplicant.fullName)}
-                    className="mono"
-                    style={{ background: 'rgba(100, 116, 139, 0.2)', border: '1px solid #64748b', color: '#cbd5e1', padding: '0.35rem 0.75rem', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 800 }}
+                    style={{ background: 'rgba(255, 255, 255, 0.08)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#b0aea5', borderRadius: '6px', padding: '0.35rem 0.75rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                   >
                     ↺ Reset
                   </button>
                 </div>
 
-                <button onClick={() => setSelectedApplicant(null)} className="btn-brutal btn-dark btn-sm" style={{ padding: '0.4rem 1rem', fontSize: '0.75rem' }}>
+                <button onClick={() => setSelectedApplicant(null)} className="btn-outline btn-sm">
                   Close
                 </button>
               </div>

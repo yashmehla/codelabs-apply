@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import AnnouncementTicker from './AnnouncementTicker';
+
+const MAIN_SITE = "https://codelabs.mxhl.in";
 
 export default function ApplyNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -7,89 +10,171 @@ export default function ApplyNavbar() {
 
   useEffect(() => {
     setMobileOpen(false);
+    document.body.style.overflow = '';
   }, [location.pathname]);
 
   const toggleMenu = () => {
-    setMobileOpen(prev => !prev);
+    setMobileOpen(prev => {
+      const next = !prev;
+      document.body.style.overflow = next ? 'hidden' : '';
+      return next;
+    });
   };
 
   const closeMenu = () => {
     setMobileOpen(false);
+    document.body.style.overflow = '';
   };
 
   return (
-    <nav className="navbar">
-      <div className="container nav-inner">
-        <a href="https://codelabs.mxhl.in" className="brand-link" onClick={closeMenu}>
-          <img src="/assets/logo.png" alt="CodeLABS Logo" className="brand-logo-img" />
-          <div>
-            <div className="brand-name">CodeLABS</div>
-            <div className="brand-sub">FALL 2026 INTAKE GATEWAY • JMIT RADAUR</div>
-          </div>
-        </a>
+    <>
+      <header className="navbar-wrapper" role="banner">
+        {/* Top Announcements Marquee Bar */}
+        <AnnouncementTicker />
 
-        {/* Minimalist Hamburger Button */}
-        <button 
-          className={`mobile-toggle ${mobileOpen ? 'active' : ''}`}
-          onClick={toggleMenu}
-          aria-label="Toggle Navigation Menu"
-          type="button"
-        >
-          <div className="hamburger-icon">
-            <div className="hamburger-line"></div>
-            <div className="hamburger-line"></div>
-            <div className="hamburger-line"></div>
-          </div>
-        </button>
-
-        {/* Desktop Nav Links */}
-        <ul className="nav-links-wrap">
-          <li><Link to="/" className="nav-item-link active">Intake Form</Link></li>
-          <li><a href="https://codelabs.mxhl.in/domains" className="nav-item-link">3 Domains</a></li>
-          <li><a href="https://codelabs.mxhl.in/members" className="nav-item-link">Leadership</a></li>
-          <li><a href="https://codelabs.mxhl.in/news" className="nav-item-link">Newsroom</a></li>
-          <li>
-            <a href="https://codelabs.mxhl.in" className="btn-brutal btn-sm external-apply-btn">
-              &larr; Main Club Site
+        <div className="navbar-main">
+          <div className="container nav-inner">
+            {/* Official CodeLABS Logo + "Code" (Claude Serif Red) & "LABS" (Bold Sans White) */}
+            <a href={MAIN_SITE} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
+              <img 
+                src="/assets/logo.png" 
+                alt="CodeLABS Logo" 
+                className="brand-logo-img" 
+              />
+              <span className="brand-wordmark">
+                <span className="brand-code">Code</span>
+                <span className="brand-labs">LABS</span>
+              </span>
             </a>
-          </li>
-        </ul>
 
-        {/* Slide-Down Mobile Menu */}
-        <div className={`mobile-dropdown-menu ${mobileOpen ? 'active' : ''}`}>
-          <Link to="/" className="mobile-menu-item active" onClick={closeMenu}>
-            <span>Candidate Intake Form</span>
-            <span>&rarr;</span>
-          </Link>
-          <a href="https://codelabs.mxhl.in" className="mobile-menu-item" onClick={closeMenu}>
-            <span>Club Overview &amp; Home</span>
-            <span>&rarr;</span>
-          </a>
-          <a href="https://codelabs.mxhl.in/domains" className="mobile-menu-item" onClick={closeMenu}>
-            <span>3 Domain Curricula</span>
-            <span>&rarr;</span>
-          </a>
-          <a href="https://codelabs.mxhl.in/members" className="mobile-menu-item" onClick={closeMenu}>
-            <span>Leadership &amp; Mentors</span>
-            <span>&rarr;</span>
-          </a>
-          <a href="https://codelabs.mxhl.in/news" className="mobile-menu-item" onClick={closeMenu}>
-            <span>Official Dispatches</span>
-            <span>&rarr;</span>
-          </a>
-          <Link to="/admin" className="mobile-menu-item" onClick={closeMenu} style={{ borderTop: '1px solid var(--border-bold)', color: 'var(--accent-red-bright)' }}>
-            <span>Admin Review Portal</span>
-            <span>&rarr;</span>
-          </Link>
-          <a 
-            href="https://codelabs.mxhl.in" 
-            className="btn-brutal mobile-menu-cta external-apply-btn"
-            onClick={closeMenu}
-          >
-            &larr; Return to Main Site
-          </a>
+            {/* Desktop Navigation */}
+            <nav className="nav-links-wrap" aria-label="Main Navigation">
+              <NavLink to="/" className={({ isActive }) => `nav-item-link ${isActive ? 'active' : ''}`}>
+                Intake Form
+              </NavLink>
+              <a href={`${MAIN_SITE}/domains`} className="nav-item-link">
+                Domains
+              </a>
+              <a href={`${MAIN_SITE}/members`} className="nav-item-link">
+                Members &amp; Leads
+              </a>
+              <a href={`${MAIN_SITE}/news`} className="nav-item-link">
+                Newsroom
+              </a>
+              <NavLink to="/admin" className={({ isActive }) => `nav-item-link ${isActive ? 'active' : ''}`}>
+                Admin Portal
+              </NavLink>
+
+              <div className="nav-cta-group">
+                <a href={MAIN_SITE} className="btn-outline btn-sm">
+                  &larr; Main Club Site
+                </a>
+              </div>
+            </nav>
+
+            {/* Mobile Hamburger Toggle */}
+            <button 
+              className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
+              onClick={toggleMenu}
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+              type="button"
+            >
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Fullscreen Navigation Overlay */}
+      <div 
+        className={`mobile-menu-overlay ${mobileOpen ? 'is-visible' : ''}`}
+        aria-hidden={!mobileOpen}
+      >
+        <div className="mobile-menu-content">
+          <div className="mobile-menu-header">
+            <a href={MAIN_SITE} className="brand-link" onClick={closeMenu}>
+              <img 
+                src="/assets/logo.png" 
+                alt="CodeLABS Logo" 
+                className="brand-logo-img" 
+              />
+              <span className="brand-wordmark">
+                <span className="brand-code">Code</span>
+                <span className="brand-labs">LABS</span>
+              </span>
+            </a>
+            <button 
+              type="button" 
+              className="mobile-close-btn" 
+              onClick={closeMenu}
+              aria-label="Close menu"
+            >
+              &times;
+            </button>
+          </div>
+
+          <nav className="mobile-nav-list">
+            <NavLink 
+              to="/" 
+              className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">Candidate Intake Form</div>
+              <div className="mobile-link-sub">Official Fall 2026 intake application gateway</div>
+            </NavLink>
+
+            <a 
+              href={`${MAIN_SITE}/domains`} 
+              className="mobile-nav-link"
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">3 Domain Curricula</div>
+              <div className="mobile-link-sub">AI &amp; ML, Fullstack Systems, Technical DSA</div>
+            </a>
+
+            <a 
+              href={`${MAIN_SITE}/members`} 
+              className="mobile-nav-link"
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">Members &amp; Leads</div>
+              <div className="mobile-link-sub">Faculty advisors &amp; student roster</div>
+            </a>
+
+            <a 
+              href={`${MAIN_SITE}/news`} 
+              className="mobile-nav-link"
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">Newsroom &amp; Articles</div>
+              <div className="mobile-link-sub">Official announcements &amp; technical dispatches</div>
+            </a>
+
+            <NavLink 
+              to="/admin" 
+              className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">Admin Review Portal</div>
+              <div className="mobile-link-sub">Applicant screening &amp; status management</div>
+            </NavLink>
+          </nav>
+
+          <div className="mobile-menu-footer">
+            <a 
+              href={MAIN_SITE} 
+              className="btn-white" 
+              style={{ width: '100%', justifyContent: 'center', padding: '0.85rem' }}
+              onClick={closeMenu}
+            >
+              &larr; Return to Main Club Site
+            </a>
+          </div>
         </div>
       </div>
-    </nav>
+    </>
   );
 }
