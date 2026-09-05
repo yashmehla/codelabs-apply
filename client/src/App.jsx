@@ -6,27 +6,25 @@ import Footer from './components/Footer';
 
 import ApplyForm from './pages/ApplyForm';
 import SuccessConfirmation from './pages/SuccessConfirmation';
-import AdminApplicants from './pages/AdminApplicants';
 
 export default function App() {
   return (
     <div className="app-layout">
-      {/* 60FPS Optical Laser Background */}
+      {/* Calm Ambient Background */}
       <CyberLaserCanvas />
 
-      {/* Form Portal Header */}
+      {/* Navigation Header */}
       <ApplyNavbar />
 
-      {/* Routes */}
+      {/* Main Routes */}
       <div className="main-content-wrapper">
         <Routes>
           <Route path="/" element={<ApplyForm />} />
           <Route path="/success" element={<SuccessConfirmation />} />
-          <Route path="/admin" element={<AdminApplicants />} />
         </Routes>
       </div>
 
-      {/* Footer */}
+      {/* Full Claude Footer */}
       <Footer />
     </div>
   );

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import AnnouncementTicker from './AnnouncementTicker';
+import { useLocation } from 'react-router-dom';
 
 const MAIN_SITE = "https://codelabs.mxhl.in";
 
@@ -29,62 +28,43 @@ export default function ApplyNavbar() {
   return (
     <>
       <header className="navbar-wrapper" role="banner">
-        {/* Top Announcements Marquee Bar */}
-        <AnnouncementTicker />
+        <div className="container nav-inner">
+          {/* Brand Mark */}
+          <a href={MAIN_SITE} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
+            <img 
+              src="/assets/logo.png" 
+              alt="CodeLABS Logo" 
+              className="brand-logo-img" 
+            />
+            <span className="brand-wordmark">
+              <span className="brand-code">Code</span>
+              <span className="brand-labs">LABS</span>
+            </span>
+          </a>
 
-        <div className="navbar-main">
-          <div className="container nav-inner">
-            {/* Official CodeLABS Logo + "Code" (Claude Serif Red) & "LABS" (Bold Sans White) */}
-            <a href={MAIN_SITE} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
-              <img 
-                src="/assets/logo.png" 
-                alt="CodeLABS Logo" 
-                className="brand-logo-img" 
-              />
-              <span className="brand-wordmark">
-                <span className="brand-code">Code</span>
-                <span className="brand-labs">LABS</span>
-              </span>
+          {/* Desktop Nav Links */}
+          <nav className="nav-links-wrap" aria-label="Main Navigation">
+            <a href={MAIN_SITE} className="nav-item-link">Overview</a>
+            <a href={`${MAIN_SITE}/domains`} className="nav-item-link">Domains</a>
+            <a href={`${MAIN_SITE}/members`} className="nav-item-link">Members</a>
+            <a href={`${MAIN_SITE}/news`} className="nav-item-link">News</a>
+            <a href={MAIN_SITE} className="btn-outline btn-sm" style={{ marginLeft: '0.5rem' }}>
+              &larr; Main Site
             </a>
+          </nav>
 
-            {/* Desktop Navigation */}
-            <nav className="nav-links-wrap" aria-label="Main Navigation">
-              <NavLink to="/" className={({ isActive }) => `nav-item-link ${isActive ? 'active' : ''}`}>
-                Intake Form
-              </NavLink>
-              <a href={`${MAIN_SITE}/domains`} className="nav-item-link">
-                Domains
-              </a>
-              <a href={`${MAIN_SITE}/members`} className="nav-item-link">
-                Members &amp; Leads
-              </a>
-              <a href={`${MAIN_SITE}/news`} className="nav-item-link">
-                Newsroom
-              </a>
-              <NavLink to="/admin" className={({ isActive }) => `nav-item-link ${isActive ? 'active' : ''}`}>
-                Admin Portal
-              </NavLink>
-
-              <div className="nav-cta-group">
-                <a href={MAIN_SITE} className="btn-outline btn-sm">
-                  &larr; Main Club Site
-                </a>
-              </div>
-            </nav>
-
-            {/* Mobile Hamburger Toggle */}
-            <button 
-              className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
-              onClick={toggleMenu}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              aria-expanded={mobileOpen}
-              type="button"
-            >
-              <span className="toggle-bar"></span>
-              <span className="toggle-bar"></span>
-              <span className="toggle-bar"></span>
-            </button>
-          </div>
+          {/* Mobile Hamburger Toggle */}
+          <button 
+            className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
+            onClick={toggleMenu}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            type="button"
+          >
+            <span className="toggle-bar"></span>
+            <span className="toggle-bar"></span>
+            <span className="toggle-bar"></span>
+          </button>
         </div>
       </header>
 
@@ -117,14 +97,14 @@ export default function ApplyNavbar() {
           </div>
 
           <nav className="mobile-nav-list">
-            <NavLink 
-              to="/" 
-              className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+            <a 
+              href={MAIN_SITE} 
+              className="mobile-nav-link"
               onClick={closeMenu}
             >
-              <div className="mobile-link-title">Candidate Intake Form</div>
-              <div className="mobile-link-sub">Official Fall 2026 intake application gateway</div>
-            </NavLink>
+              <div className="mobile-link-title">Club Overview &amp; Home</div>
+              <div className="mobile-link-sub">Mission, directives &amp; roadmap</div>
+            </a>
 
             <a 
               href={`${MAIN_SITE}/domains`} 
@@ -150,17 +130,8 @@ export default function ApplyNavbar() {
               onClick={closeMenu}
             >
               <div className="mobile-link-title">Newsroom &amp; Articles</div>
-              <div className="mobile-link-sub">Official announcements &amp; technical dispatches</div>
+              <div className="mobile-link-sub">Official announcements &amp; dispatches</div>
             </a>
-
-            <NavLink 
-              to="/admin" 
-              className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
-              onClick={closeMenu}
-            >
-              <div className="mobile-link-title">Admin Review Portal</div>
-              <div className="mobile-link-sub">Applicant screening &amp; status management</div>
-            </NavLink>
           </nav>
 
           <div className="mobile-menu-footer">
@@ -170,7 +141,7 @@ export default function ApplyNavbar() {
               style={{ width: '100%', justifyContent: 'center', padding: '0.85rem' }}
               onClick={closeMenu}
             >
-              &larr; Return to Main Club Site
+              &larr; Return to Main Site
             </a>
           </div>
         </div>
