@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-
-const MAIN_SITE = "https://codelabs.mxhl.in";
+import { getMainSiteUrl } from '../utils/navigation';
 
 export default function ApplyNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mainSiteUrl, setMainSiteUrl] = useState('https://codelabs.mxhl.in');
   const location = useLocation();
+
+  useEffect(() => {
+    setMainSiteUrl(getMainSiteUrl());
+  }, []);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -30,7 +34,7 @@ export default function ApplyNavbar() {
       <header className="navbar-wrapper" role="banner">
         <div className="container nav-inner">
           {/* Brand Mark */}
-          <a href={MAIN_SITE} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
+          <a href={mainSiteUrl} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
             <img 
               src="/assets/logo.png" 
               alt="CodeLABS Logo" 
@@ -44,11 +48,11 @@ export default function ApplyNavbar() {
 
           {/* Desktop Nav Links */}
           <nav className="nav-links-wrap" aria-label="Main Navigation">
-            <a href={MAIN_SITE} className="nav-item-link">Overview</a>
-            <a href={`${MAIN_SITE}/domains`} className="nav-item-link">Domains</a>
-            <a href={`${MAIN_SITE}/members`} className="nav-item-link">Members</a>
-            <a href={`${MAIN_SITE}/news`} className="nav-item-link">News</a>
-            <a href={MAIN_SITE} className="btn-outline btn-sm" style={{ marginLeft: '0.5rem' }}>
+            <a href={mainSiteUrl} className="nav-item-link">Overview</a>
+            <a href={`${mainSiteUrl}/domains`} className="nav-item-link">Domains</a>
+            <a href={`${mainSiteUrl}/members`} className="nav-item-link">Members</a>
+            <a href={`${mainSiteUrl}/news`} className="nav-item-link">News</a>
+            <a href={mainSiteUrl} className="btn-outline btn-sm" style={{ marginLeft: '0.5rem' }}>
               &larr; Main Site
             </a>
           </nav>
@@ -75,7 +79,7 @@ export default function ApplyNavbar() {
       >
         <div className="mobile-menu-content">
           <div className="mobile-menu-header">
-            <a href={MAIN_SITE} className="brand-link" onClick={closeMenu}>
+            <a href={mainSiteUrl} className="brand-link" onClick={closeMenu}>
               <img 
                 src="/assets/logo.png" 
                 alt="CodeLABS Logo" 
@@ -98,7 +102,7 @@ export default function ApplyNavbar() {
 
           <nav className="mobile-nav-list">
             <a 
-              href={MAIN_SITE} 
+              href={mainSiteUrl} 
               className="mobile-nav-link"
               onClick={closeMenu}
             >
@@ -107,7 +111,7 @@ export default function ApplyNavbar() {
             </a>
 
             <a 
-              href={`${MAIN_SITE}/domains`} 
+              href={`${mainSiteUrl}/domains`} 
               className="mobile-nav-link"
               onClick={closeMenu}
             >
@@ -116,7 +120,7 @@ export default function ApplyNavbar() {
             </a>
 
             <a 
-              href={`${MAIN_SITE}/members`} 
+              href={`${mainSiteUrl}/members`} 
               className="mobile-nav-link"
               onClick={closeMenu}
             >
@@ -125,7 +129,7 @@ export default function ApplyNavbar() {
             </a>
 
             <a 
-              href={`${MAIN_SITE}/news`} 
+              href={`${mainSiteUrl}/news`} 
               className="mobile-nav-link"
               onClick={closeMenu}
             >
@@ -136,7 +140,7 @@ export default function ApplyNavbar() {
 
           <div className="mobile-menu-footer">
             <a 
-              href={MAIN_SITE} 
+              href={mainSiteUrl} 
               className="btn-white" 
               style={{ width: '100%', justifyContent: 'center', padding: '0.85rem' }}
               onClick={closeMenu}

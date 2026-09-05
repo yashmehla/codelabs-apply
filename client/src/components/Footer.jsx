@@ -1,9 +1,11 @@
 import React from 'react';
+import { getMainSiteUrl } from '../utils/navigation';
 
-const MAIN_SITE = "https://codelabs.mxhl.in";
 const GITHUB_ORG = "https://github.com/codelabs-club";
 
 export default function Footer() {
+  const mainSiteUrl = getMainSiteUrl();
+
   return (
     <footer className="footer" role="contentinfo" aria-label="Site Footer">
       <div className="container">
@@ -21,28 +23,31 @@ export default function Footer() {
                 <span className="brand-labs">LABS</span>
               </span>
             </div>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.65, maxWidth: '340px' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.65, maxWidth: '340px', marginBottom: '0.65rem' }}>
               Official Technical &amp; Computing Club of <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>, Radaur, Haryana.
+            </p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+              Contact us at <a href="mailto:codelabs@jmit.ac.in" style={{ color: 'var(--accent-red-bright)', textDecoration: 'none' }}>codelabs@jmit.ac.in</a>
             </p>
           </div>
 
           <div>
             <div className="footer-head">Club Navigation</div>
             <ul className="footer-nav-list">
-              <li><a href={MAIN_SITE}>Club Overview &rarr;</a></li>
-              <li><a href={`${MAIN_SITE}/domains`}>3 Domain Curricula &rarr;</a></li>
-              <li><a href={`${MAIN_SITE}/members`}>Members &amp; Leads &rarr;</a></li>
-              <li><a href={`${MAIN_SITE}/events`}>Events &amp; Sprints &rarr;</a></li>
-              <li><a href={`${MAIN_SITE}/news`}>Official Newsroom &rarr;</a></li>
+              <li><a href={mainSiteUrl}>Club Overview &rarr;</a></li>
+              <li><a href={`${mainSiteUrl}/domains`}>3 Domain Curricula &rarr;</a></li>
+              <li><a href={`${mainSiteUrl}/members`}>Members &amp; Leads &rarr;</a></li>
+              <li><a href={`${mainSiteUrl}/events`}>Events &amp; Sprints &rarr;</a></li>
+              <li><a href={`${mainSiteUrl}/news`}>Official Newsroom &rarr;</a></li>
             </ul>
           </div>
 
           <div>
             <div className="footer-head">3 Domain Tracks</div>
             <ul className="footer-nav-list">
-              <li><a href={`${MAIN_SITE}/domains#domain-ai`}>AI &amp; Machine Learning</a></li>
-              <li><a href={`${MAIN_SITE}/domains#domain-dev`}>Development (MERN &amp; Java)</a></li>
-              <li><a href={`${MAIN_SITE}/domains#domain-dsa`}>Technical (DSA in C++ &amp; Java)</a></li>
+              <li><a href={`${mainSiteUrl}/domains#domain-ai`}>AI &amp; Machine Learning</a></li>
+              <li><a href={`${mainSiteUrl}/domains#domain-dev`}>Development (MERN &amp; Java)</a></li>
+              <li><a href={`${mainSiteUrl}/domains#domain-dsa`}>Technical (DSA in C++ &amp; Java)</a></li>
             </ul>
           </div>
 
