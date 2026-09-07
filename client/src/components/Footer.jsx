@@ -34,11 +34,11 @@ export default function Footer() {
           <div>
             <div className="footer-head">Club Navigation</div>
             <ul className="footer-nav-list">
-              <li><a href={mainSiteUrl}>Club Overview &rarr;</a></li>
-              <li><a href={`${mainSiteUrl}/domains`}>3 Domain Curricula &rarr;</a></li>
-              <li><a href={`${mainSiteUrl}/members`}>Members &amp; Leads &rarr;</a></li>
-              <li><a href={`${mainSiteUrl}/events`}>Events &amp; Sprints &rarr;</a></li>
-              <li><a href={`${mainSiteUrl}/news`}>Official Newsroom &rarr;</a></li>
+              <li><a href={mainSiteUrl}>Club Overview</a></li>
+              <li><a href={`${mainSiteUrl}/domains`}>3 Domain Curricula</a></li>
+              <li><a href={`${mainSiteUrl}/members`}>Members &amp; Leads</a></li>
+              <li><a href={`${mainSiteUrl}/events`}>Events &amp; Sprints</a></li>
+              <li><a href={`${mainSiteUrl}/news`}>Official Newsroom</a></li>
             </ul>
           </div>
 
@@ -54,9 +54,9 @@ export default function Footer() {
           <div>
             <div className="footer-head">Community &amp; Campus</div>
             <ul className="footer-nav-list">
-              <li><a href={GITHUB_ORG} target="_blank" rel="noopener noreferrer">GitHub Organization &rarr;</a></li>
-              <li><a href="https://www.linkedin.com/company/thecodelabsorg/" target="_blank" rel="noopener noreferrer">LinkedIn Page &rarr;</a></li>
-              <li><a href="https://jmit.ac.in" target="_blank" rel="noopener noreferrer">JMIT Official Website &rarr;</a></li>
+              <li><a href={GITHUB_ORG} target="_blank" rel="noopener noreferrer">GitHub Organization</a></li>
+              <li><a href="https://www.linkedin.com/company/thecodelabsorg/" target="_blank" rel="noopener noreferrer">LinkedIn Page</a></li>
+              <li><a href="https://jmit.ac.in" target="_blank" rel="noopener noreferrer">JMIT Official Website</a></li>
             </ul>
           </div>
         </div>
