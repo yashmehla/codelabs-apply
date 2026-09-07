@@ -199,14 +199,77 @@ body {
 }
 
 /* ==========================================================================
-   NAVIGATION BAR
+   NAVIGATION BAR (CLAUDE.COM STYLE)
    ========================================================================== */
 .navbar-wrapper {
   position: sticky;
   top: 0;
   width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
   z-index: 100;
-  background: rgba(20, 20, 19, 0.94);
+}
+
+/* ==========================================================================
+   ANNOUNCEMENT TICKER (MARQUEE)
+   ========================================================================== */
+.ticker-wrap {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  animation: ticker-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.ticker-wrap:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes ticker-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #b0aea5;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ticker-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  line-height: 1.3;
+}
+
+.ticker-sep {
+  color: rgba(255, 255, 255, 0.2);
+  font-size: 0.75rem;
+  margin: 0 0.4rem;
+  flex-shrink: 0;
+}
+
+.navbar-main, .navbar {
+  width: 100%;
+  background: rgba(20, 20, 19, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: var(--border-subtle);
@@ -216,13 +279,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: 66px;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
   text-decoration: none;
   line-height: 1;
 }
@@ -232,17 +295,19 @@ body {
   width: auto;
   border-radius: 4px;
   display: block;
+  flex-shrink: 0;
 }
 
 .brand-wordmark {
   display: inline-flex;
   align-items: baseline;
   gap: 1px;
+  line-height: 1;
 }
 
 .brand-code {
   font-family: var(--font-serif);
-  font-size: 1.45rem;
+  font-size: 1.48rem;
   font-weight: 500;
   color: var(--accent-red-bright);
   letter-spacing: -0.015em;
@@ -250,16 +315,17 @@ body {
 
 .brand-labs {
   font-family: var(--font-sans);
-  font-size: 1.15rem;
+  font-size: 1.18rem;
   font-weight: 800;
   color: #faf9f5;
   letter-spacing: 0.01em;
 }
 
+/* Desktop Navigation Links */
 .nav-links-wrap {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.35rem;
 }
 
 .nav-item-link {
@@ -278,6 +344,18 @@ body {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.nav-item-link.active {
+  color: #faf9f5;
+  font-weight: 600;
+}
+
+.nav-cta-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-left: 0.75rem;
+}
+
 /* Mobile Toggle */
 .mobile-toggle-btn {
   display: none;
@@ -286,8 +364,8 @@ body {
   border-radius: var(--radius-pill);
   padding: 0.5rem;
   cursor: pointer;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -295,7 +373,7 @@ body {
 }
 
 .toggle-bar {
-  width: 16px;
+  width: 18px;
   height: 1.5px;
   background-color: #faf9f5;
   transition: all 0.2s ease;
@@ -313,12 +391,12 @@ body {
   transform: translateY(-5.5px) rotate(-45deg);
 }
 
-/* Mobile Menu Overlay */
+/* Mobile Fullscreen Navigation Overlay */
 .mobile-menu-overlay {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 880px) {
   .nav-links-wrap {
     display: none;
   }
@@ -353,7 +431,7 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    padding: 1.5rem 1.25rem 2.5rem;
+    padding: 1.5rem 1.5rem 2.5rem;
   }
 
   .mobile-menu-header {
@@ -372,8 +450,8 @@ body {
     color: #faf9f5;
     font-size: 1.4rem;
     line-height: 1;
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -398,18 +476,22 @@ body {
     transition: all 0.18s ease;
   }
 
-  .mobile-nav-link:hover {
+  .mobile-nav-link:hover, .mobile-nav-link.active {
     background: rgba(255, 255, 255, 0.06);
   }
 
+  .mobile-nav-link.active .mobile-link-title {
+    color: var(--accent-red-bright);
+  }
+
   .mobile-link-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: #faf9f5;
   }
 
   .mobile-link-sub {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: var(--text-muted);
     margin-top: 2px;
   }
@@ -457,55 +539,54 @@ body {
    FOOTER (CLAUDE.COM STYLE)
    ========================================================================== */
 .footer {
-  background: #0d0d0c;
+  background: #0f0f0e;
   border-top: var(--border-subtle);
-  padding: 4rem 0 2.5rem;
+  padding: 4.5rem 0 2.5rem;
   margin-top: auto;
   position: relative;
   z-index: 10;
-  width: 100%;
 }
 
 .footer-main-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1.1fr 1fr;
-  gap: 2.5rem;
-  margin-bottom: 3rem;
+  grid-template-columns: 1.5fr 1fr 1.1fr 1fr;
+  gap: 3rem;
+  margin-bottom: 3.5rem;
 }
 
 @media (max-width: 900px) {
   .footer-main-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 2.25rem;
+    gap: 2.5rem;
   }
 }
 
 @media (max-width: 600px) {
   .footer-main-grid {
     grid-template-columns: 1fr;
-    gap: 1.75rem;
+    gap: 2rem;
   }
 }
 
 .footer-head {
   font-family: var(--font-sans);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: #faf9f5;
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .footer-nav-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.65rem;
 }
 
 .footer-nav-list li a {
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   transition: color 0.16s ease;
 }
 
@@ -521,6 +602,6 @@ body {
   gap: 1rem;
   padding-top: 2rem;
   border-top: var(--border-subtle);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }

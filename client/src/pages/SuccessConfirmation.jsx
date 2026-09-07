@@ -1,9 +1,9 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-
-const MAIN_SITE = "https://codelabs.mxhl.in";
+import { getMainSiteUrl } from '../utils/navigation';
 
 export default function SuccessConfirmation() {
+  const mainSiteUrl = getMainSiteUrl();
   const location = useLocation();
   const state = location.state || {
     referenceId: 'CL-2026-CONFIRMED',
@@ -95,7 +95,7 @@ export default function SuccessConfirmation() {
             <button onClick={handlePrint} className="btn-outline btn-sm">
               Print / Save Receipt
             </button>
-            <a href={MAIN_SITE} className="btn-white btn-sm">
+            <a href={mainSiteUrl} className="btn-white btn-sm">
               Back to Main Website &rarr;
             </a>
           </div>

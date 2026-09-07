@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import AnnouncementTicker from './AnnouncementTicker';
 import { getMainSiteUrl } from '../utils/navigation';
 
 export default function ApplyNavbar() {
@@ -32,43 +33,65 @@ export default function ApplyNavbar() {
   return (
     <>
       <header className="navbar-wrapper" role="banner">
-        <div className="container nav-inner">
-          {/* Brand Mark */}
-          <a href={mainSiteUrl} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
-            <img 
-              src="/assets/logo.png" 
-              alt="CodeLABS Logo" 
-              className="brand-logo-img" 
-            />
-            <span className="brand-wordmark">
-              <span className="brand-code">Code</span>
-              <span className="brand-labs">LABS</span>
-            </span>
-          </a>
+        {/* Top Announcements Marquee Bar */}
+        <AnnouncementTicker />
 
-          {/* Desktop Nav Links */}
-          <nav className="nav-links-wrap" aria-label="Main Navigation">
-            <a href={mainSiteUrl} className="nav-item-link">Overview</a>
-            <a href={`${mainSiteUrl}/domains`} className="nav-item-link">Domains</a>
-            <a href={`${mainSiteUrl}/members`} className="nav-item-link">Members</a>
-            <a href={`${mainSiteUrl}/news`} className="nav-item-link">News</a>
-            <a href={mainSiteUrl} className="btn-outline btn-sm" style={{ marginLeft: '0.5rem' }}>
-              &larr; Main Site
+        <div className="navbar-main">
+          <div className="container nav-inner">
+            {/* Official CodeLABS Logo + "Code" (Claude Serif Red) & "LABS" (Bold Sans White) */}
+            <a href={mainSiteUrl} className="brand-link" onClick={closeMenu} aria-label="CodeLABS Home">
+              <img 
+                src="/assets/logo.png" 
+                alt="CodeLABS Logo" 
+                className="brand-logo-img" 
+              />
+              <span className="brand-wordmark">
+                <span className="brand-code">Code</span>
+                <span className="brand-labs">LABS</span>
+              </span>
             </a>
-          </nav>
 
-          {/* Mobile Hamburger Toggle */}
-          <button 
-            className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
-            onClick={toggleMenu}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            type="button"
-          >
-            <span className="toggle-bar"></span>
-            <span className="toggle-bar"></span>
-            <span className="toggle-bar"></span>
-          </button>
+            {/* Desktop Navigation */}
+            <nav className="nav-links-wrap" aria-label="Main Navigation">
+              <a href={mainSiteUrl} className="nav-item-link">
+                Overview
+              </a>
+              <a href={`${mainSiteUrl}/members`} className="nav-item-link">
+                Members &amp; Leads
+              </a>
+              <a href={`${mainSiteUrl}/events`} className="nav-item-link">
+                Events
+              </a>
+              <a href={`${mainSiteUrl}/news`} className="nav-item-link">
+                Newsroom
+              </a>
+
+              <div className="nav-cta-group">
+                <a href={`${mainSiteUrl}/domains`} className="btn-outline btn-sm">
+                  Domains
+                </a>
+                <a 
+                  href={mainSiteUrl} 
+                  className="btn-white btn-sm external-apply-btn"
+                >
+                  &larr; Main Site
+                </a>
+              </div>
+            </nav>
+
+            {/* Mobile Hamburger Toggle */}
+            <button 
+              className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
+              onClick={toggleMenu}
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+              type="button"
+            >
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -106,8 +129,8 @@ export default function ApplyNavbar() {
               className="mobile-nav-link"
               onClick={closeMenu}
             >
-              <div className="mobile-link-title">Club Overview &amp; Home</div>
-              <div className="mobile-link-sub">Mission, directives &amp; roadmap</div>
+              <div className="mobile-link-title">Overview</div>
+              <div className="mobile-link-sub">Club mission, directives &amp; roadmap</div>
             </a>
 
             <a 
@@ -115,7 +138,7 @@ export default function ApplyNavbar() {
               className="mobile-nav-link"
               onClick={closeMenu}
             >
-              <div className="mobile-link-title">3 Domain Curricula</div>
+              <div className="mobile-link-title">Domains</div>
               <div className="mobile-link-sub">AI &amp; ML, Fullstack Systems, Technical DSA</div>
             </a>
 
@@ -129,12 +152,21 @@ export default function ApplyNavbar() {
             </a>
 
             <a 
+              href={`${mainSiteUrl}/events`} 
+              className="mobile-nav-link"
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">Events &amp; Sprints</div>
+              <div className="mobile-link-sub">Calendar under committee planning</div>
+            </a>
+
+            <a 
               href={`${mainSiteUrl}/news`} 
               className="mobile-nav-link"
               onClick={closeMenu}
             >
               <div className="mobile-link-title">Newsroom &amp; Articles</div>
-              <div className="mobile-link-sub">Official announcements &amp; dispatches</div>
+              <div className="mobile-link-sub">Official announcements &amp; technical dispatches</div>
             </a>
           </nav>
 
