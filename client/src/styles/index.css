@@ -302,7 +302,6 @@ body {
   border-radius: 4px;
   display: block;
   flex-shrink: 0;
-  transform: translateY(-1px);
 }
 
 .brand-wordmark {
@@ -310,6 +309,7 @@ body {
   align-items: baseline;
   gap: 1px;
   line-height: 1;
+  transform: translateY(2.5px);
 }
 
 .brand-code {
