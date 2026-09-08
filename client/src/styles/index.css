@@ -291,17 +291,18 @@ body {
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.52rem;
   text-decoration: none;
   line-height: 1;
 }
 
 .brand-logo-img {
-  height: 30px;
+  height: 33px;
   width: auto;
   border-radius: 4px;
   display: block;
   flex-shrink: 0;
+  transform: translateY(-1px);
 }
 
 .brand-wordmark {
