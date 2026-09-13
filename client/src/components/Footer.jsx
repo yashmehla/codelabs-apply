@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { getMainSiteUrl } from '../utils/navigation';
 
-const GITHUB_ORG = "https://github.com/codelabs-club";
+const GITHUB_ORG = "https://github.com/thecodelabsorg";
 
 export default function Footer() {
   const mainSiteUrl = getMainSiteUrl();
@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-main-grid">
           <div>
-            <div className="brand-link" style={{ marginBottom: '1.25rem' }}>
+            <div className="brand-link" style={{ marginBottom: '1rem' }}>
               <img 
                 src="/assets/logo.png" 
                 alt="CodeLABS Logo" 
@@ -23,10 +23,10 @@ export default function Footer() {
                 <span className="brand-labs">LABS</span>
               </span>
             </div>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.65, maxWidth: '360px', marginBottom: '0.65rem' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', lineHeight: 1.6, maxWidth: '340px', marginBottom: '0.5rem' }}>
               Official Technical &amp; Computing Club of <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>, Radaur, Haryana.
             </p>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
               Contact us at <a href="mailto:codelabs@jmit.ac.in" style={{ color: 'var(--accent-red-bright)', textDecoration: 'none' }}>codelabs@jmit.ac.in</a>
             </p>
           </div>
@@ -39,6 +39,7 @@ export default function Footer() {
               <li><a href={`${mainSiteUrl}/members`}>Members &amp; Leads</a></li>
               <li><a href={`${mainSiteUrl}/events`}>Events Pipeline</a></li>
               <li><a href={`${mainSiteUrl}/news`}>Official Newsroom</a></li>
+              <li><a href={`${mainSiteUrl}/verify`}>Verify Credentials</a></li>
               <li><NavLink to="/">Candidate Intake</NavLink></li>
             </ul>
           </div>
@@ -53,7 +54,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <div className="footer-head">Community &amp; Campus</div>
+            <div className="footer-head">Community &amp; Governance</div>
             <ul className="footer-nav-list">
               <li><a href={GITHUB_ORG} target="_blank" rel="noopener noreferrer">GitHub Organization</a></li>
               <li><a href="https://www.linkedin.com/company/thecodelabsorg/" target="_blank" rel="noopener noreferrer">LinkedIn Page</a></li>
