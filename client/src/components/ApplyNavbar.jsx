@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import AnnouncementTicker from './AnnouncementTicker';
 import { getMainSiteUrl } from '../utils/navigation';
 
 export default function ApplyNavbar() {
@@ -33,9 +32,6 @@ export default function ApplyNavbar() {
   return (
     <>
       <header className="navbar-wrapper" role="banner">
-        {/* Top Announcements Marquee Bar */}
-        <AnnouncementTicker />
-
         <div className="navbar-main">
           <div className="container nav-inner">
             {/* Official CodeLABS Logo + "Code" (Claude Serif Red) & "LABS" (Bold Sans White) */}
