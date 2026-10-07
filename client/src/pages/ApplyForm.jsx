@@ -71,11 +71,11 @@ export default function ApplyForm() {
                 boxShadow: '0 0 10px rgba(34, 197, 94, 0.7)'
               }}></span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                Intakes Open &bull; Commencing September 2026
+                Intakes Open &bull; Last few minutes!
               </span>
             </div>
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-              Secure Form Powered by Tally
+              Secure Form
             </span>
           </div>
 
