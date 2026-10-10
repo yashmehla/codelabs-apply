@@ -66,12 +66,12 @@ export default function ApplyForm() {
                 width: '8px',
                 height: '8px',
                 borderRadius: '50%',
-                background: '#22c55e',
+                background: '#e32d2d',
                 display: 'inline-block',
                 boxShadow: '0 0 10px rgba(34, 197, 94, 0.7)'
               }}></span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                Intakes Open &bull; Last few minutes!
+                Intakes Closed &bull; You are late!
               </span>
             </div>
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
