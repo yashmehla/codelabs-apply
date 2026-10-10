@@ -68,7 +68,7 @@ export default function ApplyForm() {
                 borderRadius: '50%',
                 background: '#e32d2d',
                 display: 'inline-block',
-                boxShadow: '0 0 10px rgba(34, 197, 94, 0.7)'
+                boxShadow: '0 0 10px rgba(196, 57, 57 0.7)'
               }}></span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
                 Intakes Closed &bull; You are late!
