@@ -45,9 +45,10 @@
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Radii & Shadows */
-  --radius-pill: 9999px;
+  --radius-btn: 8px;
+  --radius-badge: 6px;
   --radius-card: 18px;
-  --radius-card-sm: 10px;
+  --radius-card-sm: 8px;
   --shadow-card: 0 20px 50px rgba(2, 6, 16, 0.75), 0 0 0 1px rgba(186, 230, 253, 0.1), 0 0 35px rgba(56, 189, 248, 0.06);
   --shadow-card-hover: 0 24px 60px rgba(2, 6, 16, 0.85), 0 0 0 1px rgba(186, 230, 253, 0.2), 0 0 45px rgba(56, 189, 248, 0.12);
 
@@ -141,7 +142,7 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   padding: 0.6rem 1.35rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
@@ -167,7 +168,7 @@ body {
   font-size: 0.88rem;
   font-weight: 500;
   padding: 0.58rem 1.25rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   text-decoration: none;
   border: var(--border-pill);
   cursor: pointer;
@@ -185,9 +186,10 @@ body {
 .btn-sm {
   padding: 0.4rem 0.95rem;
   font-size: 0.82rem;
+  border-radius: var(--radius-btn);
 }
 
-/* Dark Pill Badge */
+/* Metadata Tag */
 .dark-pill {
   display: inline-flex;
   align-items: center;
@@ -198,8 +200,8 @@ body {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 500;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-pill);
+  padding: 0.32rem 0.75rem;
+  border-radius: var(--radius-badge);
 }
 
 .pill-dot {
@@ -349,7 +351,7 @@ body {
   font-weight: 500;
   color: var(--text-secondary);
   padding: 0.32rem 0.75rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-badge);
   transition: all 0.16s ease;
 }
 
@@ -548,37 +550,7 @@ body {
   z-index: 10;
 }
 
-/* Winter 2K27 Badges & Elements */
-.winter-pill {
-  background: rgba(15, 23, 42, 0.65) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(186, 230, 253, 0.25) !important;
-  color: var(--text-ice) !important;
-  box-shadow: 0 4px 15px rgba(2, 6, 23, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.08);
-}
-
-.winter-dot {
-  background: #38bdf8 !important;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.95) !important;
-}
-
-.winter-edition-tag {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 0.2rem 0.65rem;
-  border-radius: var(--radius-pill);
-  vertical-align: middle;
-  margin-left: 0.6rem;
-  letter-spacing: 0.02em;
-  text-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
-}
-
+/* Status Indicator Pulse */
 @keyframes pulse-emerald-glow {
   0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
   70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
@@ -593,16 +565,6 @@ body {
   display: inline-block;
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
   animation: pulse-emerald-glow 2.2s infinite;
-}
-
-.winter-secure-badge {
-  font-size: 0.74rem;
-  color: var(--accent-ice);
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
 }
 
 .section {

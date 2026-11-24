@@ -24,14 +24,31 @@ export default function ApplyForm() {
         
         {/* Header Intro */}
         <div style={{ marginBottom: '2.5rem', textAlign: 'center' }}>
-          <div className="dark-pill winter-pill" style={{ marginBottom: '1.25rem' }}>
-            <span className="pill-dot winter-dot"></span>
-            <span>❄️ Winter 2K27 Cohort Intake &bull; JMIT Radaur</span>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.6rem',
+            fontSize: '0.78rem',
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--accent-ice)',
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            marginBottom: '1rem',
+            fontWeight: 500
+          }}>
+            <span style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              background: '#38bdf8',
+              boxShadow: '0 0 8px rgba(56, 189, 248, 0.9)',
+              display: 'inline-block'
+            }}></span>
+            <span>CodeLABS &bull; Winter 2K27 Intake &bull; JMIT Radaur</span>
           </div>
           
-          <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.3rem, 5vw, 3.8rem)', marginBottom: '1rem', lineHeight: 1.15 }}>
+          <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.4rem, 5.2vw, 3.8rem)', marginBottom: '1rem', lineHeight: 1.15 }}>
             Candidate Application <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
-            <span className="winter-edition-tag">Winter 2K27</span>
           </h1>
           
           <p style={{ maxWidth: '660px', margin: '0 auto', fontSize: '1.02rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
@@ -61,11 +78,11 @@ export default function ApplyForm() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <span className="pulse-indicator-emerald"></span>
               <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
-                Intakes Open &bull; CodeLABS Hirings Winter 2K27 ❄️
+                Intakes Open &bull; CodeLABS Hirings Winter 2K27
               </span>
             </div>
-            <span className="winter-secure-badge">
-              🔒 Secure Form &bull; Powered by Tally
+            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+              Secure Form &bull; Powered by Tally
             </span>
           </div>
 
