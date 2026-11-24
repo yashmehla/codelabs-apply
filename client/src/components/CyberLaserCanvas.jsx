@@ -3,11 +3,11 @@ import React, { useEffect, useRef } from 'react';
 /**
  * WinterMountainsCanvas
  * High-fidelity, cinematic Winter 2K27 landscape:
- * - Alpine Massif with realistic 3D faceted light/shadow relief
- * - Distant Himalayan summits catching cool moonlight
- * - Foreground evergreen pine forest ridge
- * - Soft valley frost mist and ethereal aurora backdrop
- * - 60fps lightweight drifting canvas snowfall & twinkling stars
+ * - Natural alpine massifs with realistic 1:2 slope angles (no needles)
+ * - preserveAspectRatio="xMidYMax slice" to ensure organic proportions on mobile and desktop
+ * - 3D faceted light and shadow modeling with snow couloirs and saddles
+ * - Realistic tiered conifer pine groves across foreground foothills
+ * - Atmospheric valley mist and 60fps drifting canvas snowfall
  */
 export default function CyberLaserCanvas() {
   const canvasRef = useRef(null);
@@ -30,7 +30,7 @@ export default function CyberLaserCanvas() {
     window.addEventListener('resize', handleResize);
 
     // Winter snowflake particle system
-    const particleCount = Math.min(80, Math.floor(window.innerWidth / 18));
+    const particleCount = Math.min(75, Math.floor(window.innerWidth / 18));
     const flakes = [];
 
     for (let i = 0; i < particleCount; i++) {
@@ -38,7 +38,7 @@ export default function CyberLaserCanvas() {
         x: Math.random() * width,
         y: Math.random() * height,
         r: Math.random() * 2.2 + 0.6,
-        speedY: Math.random() * 0.8 + 0.35,
+        speedY: Math.random() * 0.75 + 0.35,
         speedX: Math.random() * 0.4 - 0.2,
         opacity: Math.random() * 0.6 + 0.25,
         swing: Math.random() * 2.2 + 0.8,
@@ -47,8 +47,8 @@ export default function CyberLaserCanvas() {
       });
     }
 
-    // Winter night sky stars
-    const starCount = 70;
+    // Twinkling winter night sky stars
+    const starCount = 65;
     const stars = [];
     for (let i = 0; i < starCount; i++) {
       stars.push({
@@ -65,7 +65,7 @@ export default function CyberLaserCanvas() {
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Draw subtle twinkling winter stars
+      // Subtle twinkling winter stars
       angle += 0.012;
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
@@ -76,7 +76,7 @@ export default function CyberLaserCanvas() {
         ctx.fill();
       }
 
-      // Draw gently drifting snowflakes
+      // Gently drifting snowflakes
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         ctx.fillStyle = `rgba(240, 249, 255, ${f.opacity})`;
@@ -116,29 +116,29 @@ export default function CyberLaserCanvas() {
         left: 0,
         width: '100vw',
         height: '100vh',
-        background: 'linear-gradient(180deg, #040711 0%, #081022 35%, #0b152d 65%, #070c1a 100%)',
+        background: 'linear-gradient(180deg, #040711 0%, #070e1e 35%, #0a1429 65%, #060a16 100%)',
         pointerEvents: 'none',
         zIndex: 0,
         overflow: 'hidden'
       }} 
     >
-      {/* Soft Ethereal Aurora & Moonlight Radiance */}
+      {/* Soft Ethereal Aurora and Moonlight Radiance */}
       <div 
         style={{
           position: 'absolute',
-          top: '-12%',
+          top: '-10%',
           left: '50%',
           transform: 'translateX(-50%)',
           width: '130vw',
           maxWidth: '1700px',
           height: '65vh',
-          background: 'radial-gradient(ellipse at 50% 10%, rgba(56, 189, 248, 0.15) 0%, rgba(14, 165, 233, 0.08) 35%, rgba(244, 63, 94, 0.06) 65%, transparent 80%)',
+          background: 'radial-gradient(ellipse at 50% 12%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 165, 233, 0.08) 35%, rgba(244, 63, 94, 0.06) 65%, transparent 80%)',
           filter: 'blur(70px)',
           pointerEvents: 'none'
         }}
       />
 
-      {/* Canvas for dynamic stars & snowfall */}
+      {/* Canvas for dynamic stars and snowfall */}
       <canvas
         ref={canvasRef}
         style={{
@@ -160,15 +160,16 @@ export default function CyberLaserCanvas() {
           left: 0,
           width: '100%',
           height: '56vh',
-          minHeight: '400px',
+          minHeight: '380px',
           maxHeight: '660px',
           pointerEvents: 'none',
-          zIndex: 2
+          zIndex: 2,
+          overflow: 'hidden'
         }}
       >
         <svg 
-          viewBox="0 0 1440 540" 
-          preserveAspectRatio="none"
+          viewBox="0 0 1440 600" 
+          preserveAspectRatio="xMidYMax slice"
           style={{
             position: 'absolute',
             bottom: 0,
@@ -178,42 +179,48 @@ export default function CyberLaserCanvas() {
           }}
         >
           <defs>
+            {/* Distant Ridge Gradient */}
             <linearGradient id="farHazeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#1a2b48" stopOpacity="0.65" />
-              <stop offset="50%" stopColor="#111d33" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#0b1322" />
+              <stop offset="0%" stopColor="#192842" stopOpacity="0.7" />
+              <stop offset="50%" stopColor="#101a2d" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#09101d" />
             </linearGradient>
 
+            {/* Lit Face Gradient (Moonlit Snow on Western slopes) */}
             <linearGradient id="snowLitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.95" />
-              <stop offset="30%" stopColor="#bae6fd" stopOpacity="0.8" />
-              <stop offset="70%" stopColor="#7dd3fc" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.95" />
+              <stop offset="25%" stopColor="#bae6fd" stopOpacity="0.82" />
+              <stop offset="65%" stopColor="#7dd3fc" stopOpacity="0.5" />
               <stop offset="100%" stopColor="#1e3a5f" stopOpacity="0.2" />
             </linearGradient>
 
+            {/* Shadow Face Gradient (Deep Alpine Shadow on Eastern slopes) */}
             <linearGradient id="mountainShadowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#111c30" />
-              <stop offset="45%" stopColor="#0b1322" />
+              <stop offset="0%" stopColor="#121d33" />
+              <stop offset="45%" stopColor="#0a1222" />
               <stop offset="100%" stopColor="#060a13" />
             </linearGradient>
 
+            {/* Midground Lit Rock and Snow Gradient */}
             <linearGradient id="midLitSlope" x1="0%" y1="0%" x2="80%" y2="100%">
               <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.88" />
               <stop offset="40%" stopColor="#7dd3fc" stopOpacity="0.5" />
               <stop offset="100%" stopColor="#1e293b" stopOpacity="0.1" />
             </linearGradient>
 
+            {/* Foreground Forest Ridge Gradient */}
             <linearGradient id="forestRidgeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#091120" />
-              <stop offset="40%" stopColor="#060a14" />
-              <stop offset="100%" stopColor="#03050a" />
+              <stop offset="0%" stopColor="#091222" />
+              <stop offset="40%" stopColor="#060b16" />
+              <stop offset="100%" stopColor="#03060c" />
             </linearGradient>
 
+            {/* Valley Frost Fog Gradient */}
             <linearGradient id="valleyFogGrad" x1="0%" y1="100%" x2="0%" y2="0%">
               <stop offset="0%" stopColor="#040711" stopOpacity="0.98" />
-              <stop offset="30%" stopColor="#081022" stopOpacity="0.85" />
-              <stop offset="65%" stopColor="#13233f" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#1e3a5f" stopOpacity="0" />
+              <stop offset="30%" stopColor="#070e1e" stopOpacity="0.85" />
+              <stop offset="65%" stopColor="#111e36" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#1b3252" stopOpacity="0" />
             </linearGradient>
 
             <filter id="crestGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -222,96 +229,98 @@ export default function CyberLaserCanvas() {
             </filter>
           </defs>
 
-          {/* LAYER 1: Distant Grand Himalayan Horns & Massifs */}
+          {/* LAYER 1: Distant Grand Himalayan Range (Broad Majestic Massifs) */}
           <path 
-            d="M0,290 L80,240 L160,265 L260,185 L370,250 L480,160 L600,230 L730,135 L860,215 L980,150 L1100,230 L1230,170 L1350,235 L1440,195 L1440,540 L0,540 Z" 
+            d="M0,330 Q120,290 240,250 T520,220 T720,185 T980,215 T1220,245 T1440,300 L1440,600 L0,600 Z" 
             fill="url(#farHazeGrad)"
           />
 
-          {/* Distant Snowy Crests & Aretes */}
+          {/* Distant Snow Saddles and Crests */}
           <path 
-            d="M260,185 L230,225 L255,215 L285,230 L295,210 Z" 
+            d="M200,260 Q260,230 340,255 L320,280 Q250,260 200,260 Z" 
+            fill="url(#snowLitGrad)" 
+            opacity="0.55"
+          />
+          <path 
+            d="M660,195 Q720,170 800,205 L780,225 Q710,195 660,195 Z" 
             fill="url(#snowLitGrad)" 
             opacity="0.6"
           />
           <path 
-            d="M480,160 L445,205 L475,195 L505,212 L518,190 Z" 
+            d="M1140,250 Q1210,230 1280,250 L1265,270 Q1200,250 1140,250 Z" 
             fill="url(#snowLitGrad)" 
-            opacity="0.65"
-          />
-          <path 
-            d="M730,135 L690,185 L725,172 L755,190 L770,168 Z" 
-            fill="url(#snowLitGrad)" 
-            opacity="0.7"
-          />
-          <path 
-            d="M980,150 L945,195 L975,185 L1005,202 L1020,180 Z" 
-            fill="url(#snowLitGrad)" 
-            opacity="0.65"
-          />
-          <path 
-            d="M1230,170 L1195,212 L1225,200 L1255,218 L1268,195 Z" 
-            fill="url(#snowLitGrad)" 
-            opacity="0.6"
+            opacity="0.55"
           />
 
-          {/* LAYER 2: Midground Alpine Massif with 3D Faceted Geometry */}
-          
-          {/* Peak A (x ~ 160) */}
-          <path d="M160,170 L280,330 L160,420 L160,170 Z" fill="url(#mountainShadowGrad)" />
-          <path d="M160,170 L40,330 L160,420 L160,170 Z" fill="#16253d" />
-          <polygon points="160,170 80,290 120,280 145,310 160,260" fill="url(#snowLitGrad)" />
+          {/* LAYER 2: Main Alpine Massifs with 3D Faceted Realism */}
 
-          {/* Peak B (Hero Apex at x = 440) */}
-          <path d="M440,115 L620,330 L450,440 L445,300 L440,115 Z" fill="url(#mountainShadowGrad)" />
-          <path d="M440,115 L260,330 L450,440 L445,300 L440,115 Z" fill="#15253f" />
-          <polygon points="440,115 350,240 395,230 425,265 440,210" fill="url(#snowLitGrad)" />
-          <polygon points="440,115 445,300 425,265 410,290 440,240" fill="url(#snowLitGrad)" opacity="0.85" />
-          <polygon points="440,115 480,210 460,225 490,260 445,300" fill="url(#midLitSlope)" opacity="0.5" />
-
-          {/* Peak C (Grand Central Massif at x = 760, y = 90) */}
-          <path d="M760,90 L950,320 L770,440 L765,270 L760,90 Z" fill="#0a1222" />
-          <path d="M760,90 L560,320 L770,440 L765,270 L760,90 Z" fill="#162744" />
-          <polygon points="760,90 660,220 710,208 740,245 760,185" fill="url(#snowLitGrad)" />
-          <polygon points="760,90 765,270 740,245 720,270 755,220" fill="url(#snowLitGrad)" opacity="0.9" />
-          <polygon points="760,90 810,195 785,210 820,250 765,270" fill="url(#midLitSlope)" opacity="0.55" />
-
-          {/* Peak D (Apex at x = 1060) */}
-          <path d="M1060,125 L1240,330 L1070,430 L1065,280 L1060,125 Z" fill="url(#mountainShadowGrad)" />
-          <path d="M1060,125 L880,330 L1070,430 L1065,280 L1060,125 Z" fill="#14243e" />
-          <polygon points="1060,125 970,245 1015,232 1045,270 1060,210" fill="url(#snowLitGrad)" />
-          <polygon points="1060,125 1065,280 1045,270 1030,295 1060,245" fill="url(#snowLitGrad)" opacity="0.85" />
-          <polygon points="1060,125 1105,205 1085,220 1115,255 1065,280" fill="url(#midLitSlope)" opacity="0.45" />
-
-          {/* Peak E (Apex at x = 1320) */}
-          <path d="M1320,155 L1440,310 L1330,420 L1320,155 Z" fill="url(#mountainShadowGrad)" />
-          <path d="M1320,155 L1190,320 L1330,420 L1320,155 Z" fill="#15243d" />
-          <polygon points="1320,155 1240,270 1280,258 1305,290 1320,240" fill="url(#snowLitGrad)" />
-
-          {/* Secondary Alpine Interlocking Foothill Ridges */}
+          {/* WESTERN MASSIF (Summit at x=310, y=190, broad 620px base) */}
           <path 
-            d="M0,350 Q110,300 230,335 T460,310 T690,335 T920,295 T1160,330 T1380,310 T1440,325 L1440,540 L0,540 Z" 
+            d="M310,190 Q220,240 140,300 T0,400 L0,520 L315,520 L310,310 Z" 
+            fill="#15243e" 
+          />
+          <path 
+            d="M310,190 Q390,235 460,290 T540,380 L540,520 L315,520 L310,310 Z" 
+            fill="url(#mountainShadowGrad)" 
+          />
+          <polygon points="310,190 220,265 270,250 295,290 310,240" fill="url(#snowLitGrad)" />
+          <polygon points="310,190 310,310 295,290 270,320 310,260" fill="url(#snowLitGrad)" opacity="0.85" />
+          <polygon points="310,190 360,245 340,260 375,300 310,310" fill="url(#midLitSlope)" opacity="0.5" />
+
+          {/* CENTRAL HERO MOUNTAIN (Summit at x=725, y=155) - Broad 690px base */}
+          <path 
+            d="M725,155 Q630,210 540,270 T380,390 L380,520 L730,520 L728,340 L725,155 Z" 
+            fill="#14243d" 
+          />
+          <path 
+            d="M725,155 Q820,205 910,265 T1070,385 L1070,520 L730,520 L728,340 L725,155 Z" 
+            fill="#091120" 
+          />
+
+          {/* Central Summit Snow Slopes, Cirque and Couloirs */}
+          <polygon points="725,155 640,245 680,235 710,270 725,210" fill="url(#snowLitGrad)" />
+          <polygon points="725,155 728,340 705,300 685,325 720,250" fill="url(#snowLitGrad)" opacity="0.9" />
+          <polygon points="640,245 560,330 610,315 645,355 675,290" fill="url(#snowLitGrad)" opacity="0.8" />
+          <polygon points="725,155 775,225 750,240 790,285 728,340" fill="url(#midLitSlope)" opacity="0.55" />
+          <polygon points="775,225 845,305 815,320 855,365 790,285" fill="url(#midLitSlope)" opacity="0.45" />
+
+          {/* EASTERN MASSIF (Summit at x=1130, y=185, broad 620px base) */}
+          <path 
+            d="M1130,185 Q1040,235 960,290 T850,390 L850,520 L1135,520 L1130,310 Z" 
+            fill="#13223a" 
+          />
+          <path 
+            d="M1130,185 Q1220,235 1300,290 T1440,380 L1440,520 L1135,520 L1130,310 Z" 
+            fill="url(#mountainShadowGrad)" 
+          />
+          <polygon points="1130,185 1040,260 1085,245 1115,285 1130,230" fill="url(#snowLitGrad)" />
+          <polygon points="1130,185 1130,310 1110,285 1085,315 1125,255" fill="url(#snowLitGrad)" opacity="0.85" />
+          <polygon points="1130,185 1175,245 1155,260 1190,295 1130,310" fill="url(#midLitSlope)" opacity="0.5" />
+
+          {/* Midground Interlocking Foothill Ridges with Snow Outcrops */}
+          <path 
+            d="M0,380 Q180,330 360,365 T720,340 T1080,355 T1440,360 L1440,600 L0,600 Z" 
             fill="#0c1527" 
-            opacity="0.9"
+            opacity="0.95"
           />
 
-          {/* Interlocking Ridge Snow highlights */}
-          <path d="M180,320 L230,335 L280,325 L320,345" stroke="#7dd3fc" strokeWidth="2" fill="none" opacity="0.4" />
-          <path d="M640,320 L690,335 L740,325 L790,345" stroke="#7dd3fc" strokeWidth="2" fill="none" opacity="0.4" />
-          <path d="M880,300 L920,295 L970,315 L1020,305" stroke="#7dd3fc" strokeWidth="2" fill="none" opacity="0.4" />
+          {/* Sweeping Snow Crest Outcrops on Foothills */}
+          <path d="M220,345 Q280,335 360,365" stroke="#7dd3fc" strokeWidth="2.5" fill="none" opacity="0.5" />
+          <path d="M600,345 Q660,330 720,340" stroke="#7dd3fc" strokeWidth="3" fill="none" opacity="0.6" />
+          <path d="M980,350 Q1030,338 1080,355" stroke="#7dd3fc" strokeWidth="2.5" fill="none" opacity="0.5" />
 
-          {/* LAYER 3: Foreground Evergreen Pine Forest Silhouette */}
+          {/* LAYER 3: Foreground Evergreen Pine Forest Ridge */}
           <path 
-            d="M 0,540 L 0,410 L 0,400 L 6,379 L 12,400 L 7,400 L 14,382 L 21,400 L 16,401 L 23,371 L 30,401 L 29,401 L 35,378 L 41,401 L 37,401 L 43,372 L 50,401 L 45,401 L 50,375 L 56,401 L 57,401 L 61,364 L 66,401 L 69,401 L 74,373 L 80,401 L 76,401 L 83,375 L 91,401 L 89,401 L 96,363 L 104,401 L 98,400 L 104,369 L 111,400 L 106,400 L 113,377 L 120,400 L 115,400 L 120,371 L 125,400 L 125,399 L 131,367 L 137,399 L 133,399 L 138,367 L 144,399 L 145,398 L 151,370 L 158,398 L 158,397 L 165,376 L 173,397 L 171,396 L 178,372 L 186,396 L 184,395 L 189,376 L 195,395 L 194,395 L 200,369 L 207,395 L 201,395 L 208,369 L 216,395 L 211,394 L 217,364 L 224,394 L 218,394 L 223,371 L 229,394 L 229,394 L 233,374 L 238,394 L 242,394 L 248,356 L 255,394 L 253,394 L 259,360 L 265,394 L 260,394 L 265,361 L 270,394 L 268,394 L 272,375 L 277,394 L 277,394 L 284,358 L 291,394 L 290,395 L 297,361 L 304,395 L 297,395 L 301,360 L 306,395 L 308,396 L 312,358 L 317,396 L 319,397 L 324,375 L 330,397 L 329,398 L 334,380 L 339,398 L 336,398 L 343,380 L 350,398 L 345,399 L 350,361 L 356,399 L 356,400 L 362,373 L 369,400 L 366,401 L 372,368 L 378,401 L 374,402 L 380,372 L 386,402 L 382,402 L 387,369 L 393,402 L 390,403 L 394,366 L 399,403 L 400,404 L 407,378 L 414,404 L 412,405 L 418,369 L 425,405 L 420,406 L 425,382 L 431,406 L 432,407 L 436,382 L 441,407 L 445,407 L 450,387 L 456,407 L 455,408 L 460,377 L 465,408 L 467,408 L 473,382 L 479,408 L 479,408 L 484,386 L 490,408 L 491,408 L 497,371 L 503,408 L 500,408 L 505,379 L 510,408 L 511,408 L 517,374 L 523,408 L 524,407 L 530,369 L 537,407 L 537,406 L 544,388 L 551,406 L 545,405 L 550,373 L 555,405 L 557,404 L 564,377 L 572,404 L 565,403 L 571,381 L 577,403 L 576,401 L 581,374 L 586,401 L 585,400 L 592,371 L 600,400 L 596,398 L 602,374 L 609,398 L 606,397 L 613,371 L 620,397 L 615,395 L 620,369 L 625,395 L 628,393 L 632,372 L 637,393 L 636,391 L 642,365 L 648,391 L 643,390 L 649,372 L 655,390 L 650,388 L 654,366 L 659,388 L 660,386 L 665,350 L 670,386 L 669,385 L 676,349 L 684,385 L 678,383 L 684,348 L 690,383 L 685,382 L 689,344 L 694,382 L 696,380 L 701,349 L 707,380 L 703,379 L 709,355 L 715,379 L 714,377 L 719,341 L 725,377 L 726,375 L 731,351 L 736,375 L 733,374 L 738,337 L 743,374 L 745,372 L 752,344 L 760,372 L 755,371 L 762,341 L 769,371 L 768,370 L 775,348 L 782,370 L 775,370 L 779,347 L 784,370 L 786,369 L 793,337 L 800,369 L 797,368 L 802,340 L 807,368 L 805,368 L 809,341 L 814,368 L 813,368 L 818,336 L 823,368 L 825,368 L 829,343 L 834,368 L 834,368 L 838,344 L 843,368 L 842,369 L 848,336 L 855,369 L 850,369 L 855,335 L 860,369 L 860,370 L 866,350 L 872,370 L 868,370 L 875,336 L 882,370 L 879,371 L 886,352 L 894,371 L 892,372 L 897,340 L 902,372 L 900,373 L 906,341 L 912,373 L 908,374 L 912,336 L 917,374 L 916,375 L 923,339 L 930,375 L 925,376 L 929,342 L 934,376 L 933,377 L 939,353 L 946,377 L 945,378 L 952,346 L 960,378 L 952,379 L 958,356 L 964,379 L 964,380 L 970,344 L 977,380 L 973,381 L 980,349 L 988,381 L 986,382 L 993,363 L 1000,382 L 994,383 L 1001,353 L 1008,383 L 1002,384 L 1008,348 L 1015,384 L 1010,384 L 1014,358 L 1019,384 L 1019,385 L 1025,366 L 1031,385 L 1027,386 L 1032,349 L 1038,386 L 1036,386 L 1043,355 L 1050,386 L 1046,386 L 1051,359 L 1056,386 L 1054,387 L 1061,365 L 1068,387 L 1066,387 L 1070,369 L 1075,387 L 1073,387 L 1080,364 L 1087,387 L 1085,387 L 1092,352 L 1100,387 L 1098,387 L 1105,353 L 1113,387 L 1110,387 L 1116,366 L 1123,387 L 1123,386 L 1128,364 L 1134,386 L 1133,386 L 1140,363 L 1147,386 L 1143,386 L 1150,357 L 1157,386 L 1154,385 L 1159,361 L 1165,385 L 1166,384 L 1173,361 L 1181,384 L 1175,384 L 1180,352 L 1186,384 L 1182,384 L 1187,364 L 1193,384 L 1191,383 L 1197,351 L 1203,383 L 1201,383 L 1206,364 L 1212,383 L 1213,382 L 1219,359 L 1225,382 L 1226,382 L 1231,348 L 1236,382 L 1237,382 L 1244,350 L 1251,382 L 1247,381 L 1253,352 L 1259,381 L 1257,381 L 1264,355 L 1271,381 L 1266,382 L 1272,354 L 1279,382 L 1273,382 L 1277,362 L 1282,382 L 1280,382 L 1286,361 L 1292,382 L 1293,382 L 1297,350 L 1302,382 L 1305,383 L 1310,349 L 1315,383 L 1315,384 L 1322,351 L 1329,384 L 1322,384 L 1328,364 L 1335,384 L 1330,385 L 1336,358 L 1343,385 L 1342,386 L 1348,360 L 1354,386 L 1355,388 L 1360,361 L 1366,388 L 1365,389 L 1370,369 L 1376,389 L 1376,391 L 1383,356 L 1391,391 L 1386,393 L 1392,364 L 1398,393 L 1399,395 L 1406,365 L 1413,395 L 1408,396 L 1413,377 L 1418,396 L 1418,398 L 1425,369 L 1432,398 L 1429,400 L 1434,380 L 1440,400 L 1440,410 L 1440,540 Z" 
+            d="M 0,600 L 0,460 L 0,457 L 1,447 L 0,447 L 3,437 L 2,437 L 9,427 L 16,437 L 15,437 L 18,447 L 17,447 L 19,457 L 18,458 L 20,446 L 19,446 L 22,434 L 21,434 L 28,421 L 35,434 L 34,434 L 37,446 L 36,446 L 39,458 L 34,459 L 35,444 L 34,444 L 37,429 L 36,429 L 43,412 L 50,429 L 49,429 L 52,444 L 51,444 L 53,459 L 49,459 L 51,449 L 50,449 L 53,439 L 52,439 L 61,428 L 69,439 L 68,439 L 71,449 L 70,449 L 73,459 L 63,459 L 64,447 L 63,447 L 66,435 L 65,435 L 72,423 L 79,435 L 78,435 L 81,447 L 80,447 L 82,459 L 80,459 L 82,449 L 81,449 L 85,439 L 83,439 L 93,429 L 102,439 L 100,439 L 104,449 L 103,449 L 106,459 L 102,458 L 104,443 L 103,443 L 106,428 L 105,428 L 112,411 L 119,428 L 118,428 L 121,443 L 120,443 L 123,458 L 122,458 L 124,444 L 123,444 L 126,430 L 125,430 L 132,414 L 139,430 L 138,430 L 141,444 L 140,444 L 143,458 L 140,456 L 141,445 L 140,445 L 143,434 L 142,434 L 149,421 L 155,434 L 154,434 L 157,445 L 156,445 L 158,456 L 160,455 L 162,443 L 161,443 L 164,431 L 163,431 L 171,417 L 179,431 L 178,431 L 181,443 L 180,443 L 183,455 L 176,454 L 178,441 L 177,441 L 180,428 L 179,428 L 186,414 L 193,428 L 192,428 L 195,441 L 194,441 L 197,454 L 191,453 L 192,439 L 191,439 L 194,425 L 193,425 L 200,411 L 207,425 L 206,425 L 209,439 L 208,439 L 210,453 L 206,452 L 208,439 L 207,439 L 210,426 L 209,426 L 217,411 L 225,426 L 224,426 L 227,439 L 226,439 L 229,452 L 224,451 L 250,450 L 289,450 L 331,452 L 332,438 L 331,438 L 334,424 L 333,424 L 340,410 L 347,424 L 346,424 L 349,438 L 348,438 L 350,452 L 346,453 L 348,440 L 347,440 L 351,427 L 349,427 L 359,414 L 368,427 L 366,427 L 370,440 L 369,440 L 372,453 L 365,454 L 367,444 L 366,444 L 369,434 L 368,434 L 375,422 L 382,434 L 381,434 L 384,444 L 383,444 L 386,454 L 379,455 L 381,442 L 380,442 L 383,429 L 382,429 L 389,416 L 396,429 L 395,429 L 398,442 L 397,442 L 400,455 L 394,457 L 396,446 L 395,446 L 398,435 L 397,435 L 404,424 L 411,435 L 410,435 L 413,446 L 412,446 L 415,457 L 414,458 L 416,444 L 415,444 L 418,430 L 417,430 L 425,414 L 432,430 L 431,430 L 434,444 L 433,444 L 436,458 L 433,460 L 435,447 L 434,447 L 437,434 L 436,434 L 443,419 L 450,434 L 449,434 L 452,447 L 451,447 L 453,460 L 452,461 L 454,449 L 453,449 L 456,437 L 455,437 L 462,423 L 469,437 L 468,437 L 471,449 L 470,449 L 473,461 L 467,462 L 469,447 L 468,447 L 471,432 L 470,432 L 477,415 L 484,432 L 483,432 L 486,447 L 485,447 L 487,462 L 484,463 L 486,449 L 485,449 L 488,435 L 487,435 L 494,419 L 501,435 L 500,435 L 503,449 L 502,449 L 504,463 L 504,464 L 506,449 L 505,449 L 508,434 L 507,434 L 515,417 L 522,434 L 521,434 L 524,449 L 523,449 L 526,464 L 521,464 L 523,454 L 522,454 L 525,444 L 524,444 L 532,433 L 540,444 L 539,444 L 542,454 L 541,454 L 544,464 L 538,464 L 539,451 L 538,451 L 541,438 L 540,438 L 547,424 L 553,438 L 552,438 L 555,451 L 554,451 L 556,464 L 558,463 L 591,460 L 618,456 L 649,451 L 651,439 L 650,439 L 653,427 L 652,427 L 660,415 L 668,427 L 667,427 L 670,439 L 669,439 L 672,451 L 670,446 L 672,432 L 671,432 L 674,418 L 673,418 L 682,402 L 690,418 L 689,418 L 692,432 L 691,432 L 694,446 L 686,443 L 688,432 L 687,432 L 690,421 L 689,421 L 697,409 L 704,421 L 703,421 L 706,432 L 705,432 L 708,443 L 703,439 L 705,424 L 704,424 L 708,409 L 706,409 L 716,392 L 725,409 L 723,409 L 727,424 L 726,424 L 729,439 L 721,436 L 723,420 L 722,420 L 725,404 L 724,404 L 733,388 L 741,404 L 740,404 L 743,420 L 742,420 L 745,436 L 741,431 L 743,419 L 742,419 L 745,407 L 744,407 L 752,394 L 760,407 L 759,407 L 762,419 L 761,419 L 764,431 L 757,428 L 759,413 L 758,413 L 762,398 L 760,398 L 770,383 L 779,398 L 777,398 L 781,413 L 780,413 L 783,428 L 772,426 L 773,415 L 772,415 L 775,404 L 774,404 L 781,393 L 787,404 L 786,404 L 789,415 L 788,415 L 790,426 L 788,423 L 790,409 L 789,409 L 792,395 L 791,395 L 798,380 L 805,395 L 804,395 L 807,409 L 806,409 L 808,423 L 803,421 L 805,407 L 804,407 L 807,393 L 806,393 L 815,379 L 823,393 L 822,393 L 825,407 L 824,407 L 827,421 L 824,418 L 826,406 L 825,406 L 829,394 L 827,394 L 837,380 L 846,394 L 844,394 L 848,406 L 847,406 L 850,418 L 846,417 L 847,406 L 846,406 L 849,395 L 848,395 L 855,384 L 861,395 L 860,395 L 863,406 L 862,406 L 864,417 L 868,416 L 901,416 L 946,420 L 981,424 L 982,411 L 981,411 L 984,398 L 983,398 L 990,385 L 997,398 L 996,398 L 999,411 L 998,411 L 1000,424 L 1001,427 L 1003,413 L 1002,413 L 1005,399 L 1004,399 L 1011,383 L 1018,399 L 1017,399 L 1020,413 L 1019,413 L 1021,427 L 1015,430 L 1017,415 L 1016,415 L 1019,400 L 1018,400 L 1026,384 L 1033,400 L 1032,400 L 1035,415 L 1034,415 L 1037,430 L 1031,432 L 1033,421 L 1032,421 L 1036,410 L 1034,410 L 1044,399 L 1053,410 L 1051,410 L 1055,421 L 1054,421 L 1057,432 L 1049,435 L 1051,423 L 1050,423 L 1054,411 L 1052,411 L 1062,399 L 1071,411 L 1069,411 L 1073,423 L 1072,423 L 1075,435 L 1065,438 L 1067,427 L 1066,427 L 1069,416 L 1068,416 L 1076,403 L 1084,416 L 1083,416 L 1086,427 L 1085,427 L 1088,438 L 1087,441 L 1089,431 L 1088,431 L 1092,421 L 1090,421 L 1100,411 L 1109,421 L 1107,421 L 1111,431 L 1110,431 L 1113,441 L 1106,443 L 1108,433 L 1107,433 L 1111,423 L 1109,423 L 1118,413 L 1127,423 L 1126,423 L 1129,433 L 1128,433 L 1131,443 L 1121,445 L 1123,432 L 1122,432 L 1125,419 L 1124,419 L 1132,406 L 1140,419 L 1139,419 L 1142,432 L 1141,432 L 1144,445 L 1138,446 L 1139,434 L 1138,434 L 1141,422 L 1140,422 L 1147,409 L 1153,422 L 1152,422 L 1155,434 L 1154,434 L 1156,446 L 1153,448 L 1154,433 L 1153,433 L 1156,418 L 1155,418 L 1162,403 L 1169,418 L 1168,418 L 1171,433 L 1170,433 L 1172,448 L 1168,448 L 1170,437 L 1169,437 L 1173,426 L 1171,426 L 1181,414 L 1190,426 L 1188,426 L 1192,437 L 1191,437 L 1194,448 L 1184,449 L 1224,449 L 1266,448 L 1296,447 L 1298,432 L 1297,432 L 1300,417 L 1299,417 L 1307,401 L 1314,417 L 1313,417 L 1316,432 L 1315,432 L 1318,447 L 1316,446 L 1318,431 L 1317,431 L 1320,416 L 1319,416 L 1326,399 L 1333,416 L 1332,416 L 1335,431 L 1334,431 L 1337,446 L 1333,445 L 1335,431 L 1334,431 L 1337,417 L 1336,417 L 1344,403 L 1351,417 L 1350,417 L 1353,431 L 1352,431 L 1355,445 L 1352,445 L 1354,430 L 1353,430 L 1357,415 L 1355,415 L 1364,399 L 1373,415 L 1372,415 L 1375,430 L 1374,430 L 1377,445 L 1373,445 L 1374,433 L 1373,433 L 1376,421 L 1375,421 L 1382,408 L 1389,421 L 1388,421 L 1391,433 L 1390,433 L 1392,445 L 1390,445 L 1391,432 L 1390,432 L 1393,419 L 1392,419 L 1399,405 L 1406,419 L 1405,419 L 1408,432 L 1407,432 L 1409,445 L 1404,445 L 1406,433 L 1405,433 L 1409,421 L 1407,421 L 1417,408 L 1426,421 L 1424,421 L 1428,433 L 1427,433 L 1430,445 L 1421,446 L 1422,436 L 1421,436 L 1424,426 L 1423,426 L 1430,414 L 1436,426 L 1435,426 L 1438,436 L 1437,436 L 1439,446 L 1435,447 L 1437,437 L 1436,437 L 1439,427 L 1438,427 L 1445,415 L 1452,427 L 1451,427 L 1454,437 L 1453,437 L 1456,447 L 1440,460 L 1440,600 Z" 
             fill="url(#forestRidgeGrad)"
           />
 
-          {/* LAYER 4: Valley Frost Mist & Low Fog */}
-          <rect x="0" y="290" width="1440" height="250" fill="url(#valleyFogGrad)" />
+          {/* LAYER 4: Valley Frost Mist and Atmospheric Fog */}
+          <rect x="0" y="330" width="1440" height="270" fill="url(#valleyFogGrad)" />
 
           {/* Atmospheric Mist Drift Ribbons */}
-          <ellipse cx="720" cy="430" rx="600" ry="65" fill="#0d1a33" opacity="0.4" filter="url(#crestGlow)" />
-          <ellipse cx="400" cy="460" rx="450" ry="50" fill="#091326" opacity="0.5" filter="url(#crestGlow)" />
+          <ellipse cx="720" cy="470" rx="650" ry="70" fill="#0b162c" opacity="0.45" filter="url(#crestGlow)" />
+          <ellipse cx="420" cy="500" rx="500" ry="55" fill="#070f20" opacity="0.55" filter="url(#crestGlow)" />
         </svg>
       </div>
 
