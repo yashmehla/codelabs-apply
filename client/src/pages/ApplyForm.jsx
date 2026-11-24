@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-const TALLY_EMBED_URL = "https://tally.so/embed/rj4DgR?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1";
+const TALLY_EMBED_URL = "https://tally.so/embed/e5aP7o?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1";
 
 export default function ApplyForm() {
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function ApplyForm() {
         <div style={{ marginBottom: '2.5rem', textAlign: 'center' }}>
           <div className="dark-pill" style={{ marginBottom: '1.25rem' }}>
             <span className="pill-dot"></span>
-            <span>Fall 2026 Cohort Intake &bull; JMIT Radaur</span>
+            <span>CodeLABS Hirings Winter 2K27 &bull; JMIT Radaur</span>
           </div>
           
           <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.3rem, 5vw, 3.6rem)', marginBottom: '1rem', lineHeight: 1.15 }}>
@@ -66,16 +66,16 @@ export default function ApplyForm() {
                 width: '8px',
                 height: '8px',
                 borderRadius: '50%',
-                background: '#e32d2d',
+                background: '#22c55e',
                 display: 'inline-block',
-                boxShadow: '0 0 10px rgba(196, 57, 57 0.7)'
+                boxShadow: '0 0 10px rgba(34, 197, 94, 0.7)'
               }}></span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                Intakes Closed &bull; You are late!
+                Intakes Open &bull; CodeLABS Hirings Winter 2K27
               </span>
             </div>
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-              Secure Form
+              Secure Form Powered by Tally
             </span>
           </div>
 

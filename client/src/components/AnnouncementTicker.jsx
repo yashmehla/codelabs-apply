@@ -32,7 +32,7 @@ export default function AnnouncementTicker() {
           <span className="ticker-badge" style={{ background: 'rgba(188, 54, 62, 0.15)', color: '#d6454e', border: '1px solid rgba(188, 54, 62, 0.4)', borderRadius: '4px', padding: '0.1rem 0.45rem', fontSize: '0.62rem', fontWeight: 700, fontFamily: 'monospace' }}>
             INTAKE
           </span>
-          <span style={{ fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>Fall 2026 Intakes commencing September 2026 • JMIT Radaur</span>
+          <span style={{ fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>CodeLABS Hirings Winter 2K27 • JMIT Radaur</span>
         </div>
         <span className="ticker-sep" style={{ color: 'rgba(255, 255, 255, 0.2)', margin: '0 0.4rem', flexShrink: 0 }}>•</span>
         <div className="ticker-item" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0 0.85rem', flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>
@@ -53,7 +53,7 @@ export default function AnnouncementTicker() {
           <span className="ticker-badge" style={{ background: 'rgba(188, 54, 62, 0.15)', color: '#d6454e', border: '1px solid rgba(188, 54, 62, 0.4)', borderRadius: '4px', padding: '0.1rem 0.45rem', fontSize: '0.62rem', fontWeight: 700, fontFamily: 'monospace' }}>
             INTAKE
           </span>
-          <span style={{ fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>Fall 2026 Intakes commencing September 2026 • JMIT Radaur</span>
+          <span style={{ fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>CodeLABS Hirings Winter 2K27 • JMIT Radaur</span>
         </div>
         <span className="ticker-sep" style={{ color: 'rgba(255, 255, 255, 0.2)', margin: '0 0.4rem', flexShrink: 0 }}>•</span>
         <div className="ticker-item" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0 0.85rem', flexShrink: 0, whiteSpace: 'nowrap', fontSize: '0.72rem', color: '#b0aea5', fontFamily: 'monospace' }}>

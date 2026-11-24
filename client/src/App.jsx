@@ -5,7 +5,6 @@ import ApplyNavbar from './components/ApplyNavbar';
 import Footer from './components/Footer';
 
 import ApplyForm from './pages/ApplyForm';
-import SuccessConfirmation from './pages/SuccessConfirmation';
 
 export default function App() {
   return (
@@ -20,7 +19,7 @@ export default function App() {
       <div className="main-content-wrapper">
         <Routes>
           <Route path="/" element={<ApplyForm />} />
-          <Route path="/success" element={<SuccessConfirmation />} />
+          <Route path="*" element={<ApplyForm />} />
         </Routes>
       </div>
 
