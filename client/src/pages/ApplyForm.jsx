@@ -19,35 +19,32 @@ export default function ApplyForm() {
   }, []);
 
   return (
-    <main className="section" style={{ minHeight: '80vh', paddingBottom: '4rem', paddingTop: '3.5rem' }}>
+    <main className="section" style={{ minHeight: '82vh', paddingBottom: '4.5rem', paddingTop: '3.5rem' }}>
       <div className="container" style={{ maxWidth: '920px' }}>
         
         {/* Header Intro */}
         <div style={{ marginBottom: '2.5rem', textAlign: 'center' }}>
-          <div className="dark-pill" style={{ marginBottom: '1.25rem' }}>
-            <span className="pill-dot"></span>
-            <span>CodeLABS Hirings Winter 2K27 &bull; JMIT Radaur</span>
+          <div className="dark-pill winter-pill" style={{ marginBottom: '1.25rem' }}>
+            <span className="pill-dot winter-dot"></span>
+            <span>❄️ Winter 2K27 Cohort Intake &bull; JMIT Radaur</span>
           </div>
           
-          <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.3rem, 5vw, 3.6rem)', marginBottom: '1rem', lineHeight: 1.15 }}>
+          <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.3rem, 5vw, 3.8rem)', marginBottom: '1rem', lineHeight: 1.15 }}>
             Candidate Application <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
+            <span className="winter-edition-tag">Winter 2K27</span>
           </h1>
           
-          <p style={{ maxWidth: '640px', margin: '0 auto', fontSize: '1.02rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-            Welcome to the official intake portal for <strong>CodeLABS</strong> at <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>. Submit your candidate information and preferred technical domain below.
+          <p style={{ maxWidth: '660px', margin: '0 auto', fontSize: '1.02rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+            Welcome to the official intake portal for <strong>CodeLABS</strong> at <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>. Submit your candidate credentials and technical domain preference for the <strong>Winter 2K27</strong> intake below.
           </p>
         </div>
 
-        {/* Claude Card for Tally Embed */}
+        {/* Frosted Winter Card for Tally Embed */}
         <div 
           className="claude-card" 
           style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '16px',
             padding: '1.5rem',
-            position: 'relative',
-            boxShadow: 'var(--shadow-card)'
+            position: 'relative'
           }}
         >
           {/* Top Live Status Bar */}
@@ -57,25 +54,18 @@ export default function ApplyForm() {
             alignItems: 'center',
             paddingBottom: '1rem',
             marginBottom: '1rem',
-            borderBottom: '1px solid var(--border-light)',
+            borderBottom: '1px solid rgba(186, 230, 253, 0.1)',
             flexWrap: 'wrap',
             gap: '0.75rem'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <span style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                background: '#22c55e',
-                display: 'inline-block',
-                boxShadow: '0 0 10px rgba(34, 197, 94, 0.7)'
-              }}></span>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-                Intakes Open &bull; CodeLABS Hirings Winter 2K27
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <span className="pulse-indicator-emerald"></span>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
+                Intakes Open &bull; CodeLABS Hirings Winter 2K27 ❄️
               </span>
             </div>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-              Secure Form Powered by Tally
+            <span className="winter-secure-badge">
+              🔒 Secure Form &bull; Powered by Tally
             </span>
           </div>
 
@@ -88,7 +78,7 @@ export default function ApplyForm() {
             frameBorder="0"
             marginHeight="0"
             marginWidth="0"
-            title="CodeLABS Candidate Application • JMIT Radaur"
+            title="CodeLABS Candidate Application Winter 2K27 • JMIT Radaur"
             style={{
               border: 'none',
               width: '100%',

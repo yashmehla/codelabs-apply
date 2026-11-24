@@ -7,31 +7,37 @@
    ========================================================================== */
 
 :root {
-  /* Surfaces */
-  --bg-main: #141413;
-  --bg-surface: #1e1e1c;
-  --bg-surface-elevated: #262522;
-  --bg-card: #1b1a17;
-  --bg-card-hover: #23221e;
-  --bg-subtle: rgba(255, 255, 255, 0.03);
+  /* Surfaces - Cold Winter Midnight & Frosted Ice Glass */
+  --bg-main: #060913;
+  --bg-surface: rgba(12, 19, 36, 0.78);
+  --bg-surface-elevated: rgba(18, 28, 52, 0.82);
+  --bg-card: rgba(10, 16, 32, 0.76);
+  --bg-card-hover: rgba(15, 24, 46, 0.86);
+  --bg-subtle: rgba(186, 230, 253, 0.04);
 
-  /* Brand Colors */
-  --accent-red: #bc363e;
-  --accent-red-bright: #d6454e;
-  --accent-terracotta: #cc785c;
-  --accent-green: #22c55e;
+  /* Brand & Winter 2K27 Colors */
+  --accent-red: #e11d48;
+  --accent-red-bright: #f43f5e;
+  --accent-cyan: #38bdf8;
+  --accent-ice: #7dd3fc;
+  --accent-frost: #bae6fd;
+  --accent-snow: #f8fafc;
+  --accent-terracotta: #fb7185;
+  --accent-green: #34d399;
 
   /* Borders */
-  --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
-  --border-dim: 1px solid rgba(255, 255, 255, 0.12);
-  --border-pill: 1px solid rgba(255, 255, 255, 0.18);
-  --border-light: rgba(255, 255, 255, 0.08);
+  --border-subtle: 1px solid rgba(186, 230, 253, 0.1);
+  --border-dim: 1px solid rgba(186, 230, 253, 0.18);
+  --border-pill: 1px solid rgba(186, 230, 253, 0.22);
+  --border-light: rgba(186, 230, 253, 0.1);
+  --border-ice-highlight: rgba(125, 211, 252, 0.35);
 
   /* Typography Colors */
-  --text-primary: #faf9f5;
-  --text-secondary: #b0aea5;
-  --text-muted: #85837a;
-  --text-dim: #605e57;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --text-ice: #e0f2fe;
 
   /* Fonts */
   --font-serif: 'Newsreader', Georgia, serif;
@@ -40,9 +46,10 @@
 
   /* Radii & Shadows */
   --radius-pill: 9999px;
-  --radius-card: 16px;
+  --radius-card: 18px;
   --radius-card-sm: 10px;
-  --shadow-card: 0 10px 35px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 20px 50px rgba(2, 6, 16, 0.75), 0 0 0 1px rgba(186, 230, 253, 0.1), 0 0 35px rgba(56, 189, 248, 0.06);
+  --shadow-card-hover: 0 24px 60px rgba(2, 6, 16, 0.85), 0 0 0 1px rgba(186, 230, 253, 0.2), 0 0 45px rgba(56, 189, 248, 0.12);
 
   --max-width: 1200px;
 }
@@ -275,10 +282,10 @@ body {
 
 .navbar-main, .navbar {
   width: 100%;
-  background: rgba(20, 20, 19, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: var(--border-subtle);
+  background: rgba(6, 10, 20, 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.1);
 }
 
 .nav-inner {
@@ -511,14 +518,91 @@ body {
 }
 
 /* ==========================================================================
-   CARDS & EMBED PORTAL
+   CARDS & EMBED PORTAL (FROSTED GLASS WINTER 2K27)
    ========================================================================== */
 .claude-card {
   background: var(--bg-card);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
   border: var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+  position: relative;
   overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+.claude-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: rgba(186, 230, 253, 0.22);
+}
+
+.claude-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0) 0%, rgba(56, 189, 248, 0.8) 25%, rgba(244, 63, 94, 0.9) 60%, rgba(186, 230, 253, 0.75) 85%, rgba(56, 189, 248, 0) 100%);
+  z-index: 10;
+}
+
+/* Winter 2K27 Badges & Elements */
+.winter-pill {
+  background: rgba(15, 23, 42, 0.65) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(186, 230, 253, 0.25) !important;
+  color: var(--text-ice) !important;
+  box-shadow: 0 4px 15px rgba(2, 6, 23, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.08);
+}
+
+.winter-dot {
+  background: #38bdf8 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.95) !important;
+}
+
+.winter-edition-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  margin-left: 0.6rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+}
+
+@keyframes pulse-emerald-glow {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.pulse-indicator-emerald {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+  animation: pulse-emerald-glow 2.2s infinite;
+}
+
+.winter-secure-badge {
+  font-size: 0.74rem;
+  color: var(--accent-ice);
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
 }
 
 .section {
@@ -546,8 +630,10 @@ body {
    FOOTER (CLAUDE.COM STYLE)
    ========================================================================== */
 .footer {
-  background: #0f0f0e;
-  border-top: var(--border-subtle);
+  background: rgba(5, 8, 16, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(186, 230, 253, 0.1);
   padding: 3.25rem 0 2rem;
   margin-top: auto;
   position: relative;
