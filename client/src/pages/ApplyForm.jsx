@@ -44,22 +44,15 @@ export default function ApplyForm() {
           {/* Top Live Status Bar */}
           <div style={{
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            paddingBottom: '1rem',
+            paddingBottom: '0.9rem',
             marginBottom: '1rem',
             borderBottom: '1px solid rgba(186, 230, 253, 0.1)',
-            flexWrap: 'wrap',
-            gap: '0.75rem'
+            gap: '0.65rem'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <span className="pulse-indicator-emerald"></span>
-              <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
-                Intakes Open &bull; CodeLABS Hirings Winter 2K27
-              </span>
-            </div>
-            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-              Secure Form &bull; Powered by Tally
+            <span className="pulse-indicator-emerald"></span>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
+              Intakes Open &bull; CodeLABS Hirings Winter 2K27
             </span>
           </div>
 
