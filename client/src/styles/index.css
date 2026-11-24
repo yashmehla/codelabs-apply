@@ -45,8 +45,7 @@
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Radii & Shadows */
-  --radius-btn: 8px;
-  --radius-badge: 6px;
+  --radius-pill: 9999px;
   --radius-card: 18px;
   --radius-card-sm: 8px;
   --shadow-card: 0 20px 50px rgba(2, 6, 16, 0.75), 0 0 0 1px rgba(186, 230, 253, 0.1), 0 0 35px rgba(56, 189, 248, 0.06);
@@ -142,7 +141,7 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   padding: 0.6rem 1.35rem;
-  border-radius: var(--radius-btn);
+  border-radius: var(--radius-pill);
   text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
@@ -168,7 +167,7 @@ body {
   font-size: 0.88rem;
   font-weight: 500;
   padding: 0.58rem 1.25rem;
-  border-radius: var(--radius-btn);
+  border-radius: var(--radius-pill);
   text-decoration: none;
   border: var(--border-pill);
   cursor: pointer;
@@ -186,10 +185,9 @@ body {
 .btn-sm {
   padding: 0.4rem 0.95rem;
   font-size: 0.82rem;
-  border-radius: var(--radius-btn);
 }
 
-/* Metadata Tag */
+/* Dark Pill Badge */
 .dark-pill {
   display: inline-flex;
   align-items: center;
@@ -200,8 +198,8 @@ body {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 500;
-  padding: 0.32rem 0.75rem;
-  border-radius: var(--radius-badge);
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
 }
 
 .pill-dot {
@@ -351,7 +349,7 @@ body {
   font-weight: 500;
   color: var(--text-secondary);
   padding: 0.32rem 0.75rem;
-  border-radius: var(--radius-badge);
+  border-radius: var(--radius-pill);
   transition: all 0.16s ease;
 }
 
