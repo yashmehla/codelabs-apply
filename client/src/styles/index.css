@@ -335,6 +335,28 @@ body {
   letter-spacing: 0.01em;
 }
 
+.brand-labs-svg {
+  display: inline-block;
+  height: 0.98rem;
+  width: auto;
+  color: #faf9f5;
+  flex-shrink: 0;
+  align-self: baseline;
+  margin-left: 2.5px;
+}
+
+.navbar-wrapper .brand-logo-img {
+  height: 32px;
+}
+
+.navbar-wrapper .brand-code {
+  font-size: 1.62rem;
+}
+
+.navbar-wrapper .brand-labs-svg {
+  height: 1.18rem;
+}
+
 /* Desktop Navigation Links */
 .nav-links-wrap {
   display: flex;

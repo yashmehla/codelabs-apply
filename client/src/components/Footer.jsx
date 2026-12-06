@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import LabsLogoSvg from './LabsLogoSvg';
 import { getMainSiteUrl } from '../utils/navigation';
 
 const GITHUB_ORG = "https://github.com/thecodelabsorg";
@@ -20,7 +21,7 @@ export default function Footer() {
               />
               <span className="brand-wordmark">
                 <span className="brand-code">Code</span>
-                <span className="brand-labs">LABS</span>
+                <LabsLogoSvg />
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', lineHeight: 1.6, maxWidth: '340px', marginBottom: '0.5rem' }}>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import LabsLogoSvg from './LabsLogoSvg';
 import { getMainSiteUrl } from '../utils/navigation';
 
 export default function ApplyNavbar() {
@@ -43,7 +44,7 @@ export default function ApplyNavbar() {
               />
               <span className="brand-wordmark">
                 <span className="brand-code">Code</span>
-                <span className="brand-labs">LABS</span>
+                <LabsLogoSvg />
               </span>
             </a>
 
@@ -106,7 +107,7 @@ export default function ApplyNavbar() {
               />
               <span className="brand-wordmark">
                 <span className="brand-code">Code</span>
-                <span className="brand-labs">LABS</span>
+                <LabsLogoSvg />
               </span>
             </a>
             <button 
