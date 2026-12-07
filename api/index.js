@@ -2,25 +2,54 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
-const { ALLOWED_STATUSES, getAllStatuses, setCandidateStatus } = require('./statusStore');
+const {
+  ALLOWED_STATUSES,
+  getAllStatuses,
+  setCandidateStatus,
+  getActiveCohortConfig,
+  saveActiveCohortConfig,
+  resetCohortConfigToEnv,
+  getDbDiagnostics,
+  resetDbCache
+} = require('./statusStore');
 
 dotenv.config();
 
 const app = express();
 const DEFAULT_FORM_ID = 'e5aP7o';
+const DEFAULT_COHORT_NAME = 'Winter 2K27';
 const TALLY_API_BASE = 'https://api.tally.so';
 
 app.use(
   cors({
     origin: (origin, callback) => callback(null, true),
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-management-key']
   })
 );
 app.use(express.json({ limit: '2mb' }));
 
+function cleanEnv(val) {
+  return (val || '').trim().replace(/^["']|["']$/g, '');
+}
+
+function getEnvCohortDefaults() {
+  const cohortName = cleanEnv(process.env.COHORT_NAME) || DEFAULT_COHORT_NAME;
+  const tallyFormId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
+  const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
+  const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
+  return { cohortName, tallyFormId, intakesOpen };
+}
+
+function slugifyCohort(name) {
+  return String(name || 'cohort')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
 function getConfiguredSecret() {
-  return (process.env.MANAGEMENT_SECRET || process.env.ADMIN_SECRET_KEY || '').trim();
+  return cleanEnv(process.env.MANAGEMENT_SECRET || process.env.ADMIN_SECRET_KEY);
 }
 
 function safeCompareSecret(provided, expected) {
@@ -79,22 +108,22 @@ function formatAnswerValue(raw, formatted) {
   return String(raw);
 }
 
-async function fetchAllTallySubmissions() {
-  const apiKey = (process.env.TALLY_API_KEY || '').trim();
+async function fetchAllTallySubmissions(formIdOverride) {
+  const apiKey = cleanEnv(process.env.TALLY_API_KEY);
   if (!apiKey) {
     const err = new Error('Server misconfiguration: TALLY_API_KEY environment variable is not set.');
     err.statusCode = 500;
     throw err;
   }
 
-  const formId = (process.env.TALLY_FORM_ID || DEFAULT_FORM_ID).trim();
+  const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+  const formId = cleanEnv(formIdOverride) || activeConfig.tallyFormId;
   const allSubmissions = [];
   let questions = [];
-  let totalMeta = null;
   let page = 1;
   let hasMore = true;
 
-  // Cap at 30 pages (up to 3,000 submissions) to guard against runaway pagination
+  // Cap at 30 pages (up to 3,000 submissions)
   while (hasMore && page <= 30) {
     const url = `${TALLY_API_BASE}/forms/${encodeURIComponent(formId)}/submissions?page=${page}&limit=100`;
     const response = await fetch(url, {
@@ -114,7 +143,6 @@ async function fetchAllTallySubmissions() {
     const data = await response.json();
     if (page === 1) {
       questions = Array.isArray(data.questions) ? data.questions : [];
-      totalMeta = data.totalNumberOfSubmissionsPerFilter || null;
     }
 
     if (Array.isArray(data.submissions)) {
@@ -125,7 +153,7 @@ async function fetchAllTallySubmissions() {
     page += 1;
   }
 
-  return { formId, questions, submissions: allSubmissions, totalMeta };
+  return { formId, activeConfig, questions, submissions: allSubmissions };
 }
 
 function extractHighlightField(answers, patterns) {
@@ -162,7 +190,6 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       const type = qMeta ? qMeta.type : 'TEXT';
       const value = formatAnswerValue(resp.answer, resp.formattedAnswer);
 
-      // Merge multiple response entries for the same question if Tally splits them
       if (answerByQuestionId.has(resp.questionId)) {
         const existing = answerByQuestionId.get(resp.questionId);
         if (value) {
@@ -205,9 +232,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
     };
   });
 
-  // Sort newest first
   normalized.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
-
   return { orderedQuestions, normalized };
 }
 
@@ -258,7 +283,6 @@ function buildStats(orderedQuestions, submissions) {
       if (!ans || !ans.value) continue;
       answeredCount += 1;
 
-      // Split comma-separated multi-select values if applicable
       const parts =
         q.type === 'CHECKBOXES' || q.type === 'MULTI_SELECT'
           ? ans.value.split(',').map((s) => s.trim()).filter(Boolean)
@@ -271,7 +295,10 @@ function buildStats(orderedQuestions, submissions) {
 
     const isCategorical =
       CHOICE_TYPES.has(q.type) ||
-      (counts.size >= 2 && counts.size <= 10 && answeredCount >= 2 && !/name|email|phone|roll|github|linkedin|link|url|why|sop|purpose/i.test(q.title));
+      (counts.size >= 2 &&
+        counts.size <= 10 &&
+        answeredCount >= 2 &&
+        !/name|email|phone|roll|github|linkedin|link|url|why|sop|purpose/i.test(q.title));
 
     if (isCategorical && counts.size > 0) {
       const sorted = Array.from(counts.entries())
@@ -303,12 +330,27 @@ function escapeCsvCell(val) {
 }
 
 // Health check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  const db = await getDbDiagnostics();
   res.json({
     status: 'online',
     service: 'CodeLABS Apply Management Gateway',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    db
   });
+});
+
+// Public active cohort config for / and /manage
+app.get('/api/config', async (req, res) => {
+  try {
+    const config = await getActiveCohortConfig(getEnvCohortDefaults());
+    res.json({ success: true, config });
+  } catch (err) {
+    res.json({
+      success: true,
+      config: { ...getEnvCohortDefaults(), source: 'env' }
+    });
+  }
 });
 
 // Verify management password
@@ -316,11 +358,55 @@ app.post('/api/manage/auth', requireManagementAuth, (req, res) => {
   res.json({ success: true, message: 'Authenticated' });
 });
 
-// Fetch all Tally submissions + review statuses + stats
+// Update active cohort config from /manage
+app.put('/api/manage/config', requireManagementAuth, async (req, res) => {
+  try {
+    const { cohortName, tallyFormId, intakesOpen } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message || 'Failed to update cohort configuration.'
+    });
+  }
+});
+
+// Reset cohort config to Vercel env defaults
+app.delete('/api/manage/config', requireManagementAuth, async (req, res) => {
+  try {
+    const result = await resetCohortConfigToEnv(getEnvCohortDefaults());
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to reset cohort configuration.'
+    });
+  }
+});
+
+// DB Diagnostics & Cache Reset
+app.get('/api/manage/db-status', requireManagementAuth, async (req, res) => {
+  const db = await getDbDiagnostics();
+  res.json({ success: true, db });
+});
+
+app.post('/api/manage/db-reset', requireManagementAuth, async (req, res) => {
+  try {
+    const db = await resetDbCache();
+    res.json({ success: true, db });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Fetch all Tally submissions + review statuses + stats (scoped to active or requested formId)
 app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
   try {
-    const [{ formId, questions, submissions: rawSubmissions }, { statuses, storageMode }] =
-      await Promise.all([fetchAllTallySubmissions(), getAllStatuses()]);
+    const { formId, activeConfig, questions, submissions: rawSubmissions } =
+      await fetchAllTallySubmissions(req.query.formId);
+
+    const { statuses, storageMode } = await getAllStatuses(formId);
 
     const { orderedQuestions, normalized } = normalizeSubmissions(
       questions,
@@ -332,6 +418,7 @@ app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
     res.json({
       success: true,
       formId,
+      cohortConfig: activeConfig,
       storageMode,
       questions: orderedQuestions,
       submissions: normalized,
@@ -349,7 +436,7 @@ app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
 // Update candidate shortlist/selection status & optional reviewer note
 app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
   try {
-    const { submissionId, status, note } = req.body || {};
+    const { submissionId, status, note, formId: bodyFormId } = req.body || {};
     if (!submissionId) {
       return res.status(400).json({ success: false, message: 'submissionId is required.' });
     }
@@ -360,9 +447,14 @@ app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
       });
     }
 
-    const result = await setCandidateStatus(submissionId, status, note);
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
+    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+
+    const result = await setCandidateStatus(targetFormId, cohortSlug, submissionId, status, note);
     res.json({
       success: true,
+      formId: targetFormId,
       ...result
     });
   } catch (err) {
@@ -377,10 +469,10 @@ app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
 // Export CSV with all Tally fields + review status + notes
 app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
   try {
-    const [{ questions, submissions: rawSubmissions }, { statuses }] = await Promise.all([
-      fetchAllTallySubmissions(),
-      getAllStatuses()
-    ]);
+    const { formId, activeConfig, questions, submissions: rawSubmissions } =
+      await fetchAllTallySubmissions(req.query.formId);
+
+    const { statuses } = await getAllStatuses(formId);
 
     const { orderedQuestions, normalized } = normalizeSubmissions(
       questions,
@@ -390,6 +482,7 @@ app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
 
     const headers = [
       'Submission ID',
+      'Cohort',
       'Submitted At',
       'Review Status',
       'Reviewer Note',
@@ -400,6 +493,7 @@ app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
       const answerMap = new Map(sub.answers.map((a) => [a.questionId, a.value]));
       return [
         escapeCsvCell(sub.id),
+        escapeCsvCell(activeConfig.cohortName),
         escapeCsvCell(sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : ''),
         escapeCsvCell(sub.status),
         escapeCsvCell(sub.note),
@@ -407,11 +501,12 @@ app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
       ].join(',');
     });
 
+    const slug = slugifyCohort(activeConfig.cohortName) || 'Cohort';
     const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="CodeLABS_Winter2K27_Applicants.csv"'
+      `attachment; filename="CodeLABS_${slug}_Applicants.csv"`
     );
     res.status(200).send(csv);
   } catch (err) {

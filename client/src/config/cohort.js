@@ -1,0 +1,25 @@
+/**
+ * Central Cohort / Hiring Configuration
+ * -----------------------------------
+ * Defaults can be overridden via:
+ *   1) Vercel / Vite environment variables (VITE_COHORT_NAME, VITE_TALLY_FORM_ID, VITE_INTAKES_OPEN)
+ *   2) Runtime Cohort Settings saved in /manage (persisted in MongoDB when MONGODB_URI is set)
+ */
+
+export const DEFAULT_COHORT_CONFIG = {
+  cohortName: (import.meta.env.VITE_COHORT_NAME || 'Winter 2K27').trim(),
+  tallyFormId: (import.meta.env.VITE_TALLY_FORM_ID || 'e5aP7o').trim(),
+  intakesOpen: String(import.meta.env.VITE_INTAKES_OPEN || 'true').toLowerCase() !== 'false'
+};
+
+export function getTallyEmbedUrl(formId) {
+  const cleanId = (formId || DEFAULT_COHORT_CONFIG.tallyFormId).trim();
+  return `https://tally.so/embed/${encodeURIComponent(cleanId)}?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1`;
+}
+
+export function slugifyCohort(name) {
+  return (name || 'cohort')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}

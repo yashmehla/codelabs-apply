@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import { DEFAULT_COHORT_CONFIG, slugifyCohort } from '../config/cohort';
 
 const STORAGE_KEY = 'codelabs_manage_secret';
 
@@ -7,32 +8,32 @@ const STATUS_META = {
   pending: {
     label: 'Pending',
     color: '#94a3b8',
-    bg: 'rgba(148, 163, 184, 0.12)',
-    border: 'rgba(148, 163, 184, 0.3)'
+    bg: 'rgba(148, 163, 184, 0.1)',
+    border: 'rgba(148, 163, 184, 0.25)'
   },
   shortlisted: {
     label: 'Shortlisted',
     color: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.14)',
-    border: 'rgba(56, 189, 248, 0.4)'
+    bg: 'rgba(56, 189, 248, 0.12)',
+    border: 'rgba(56, 189, 248, 0.35)'
   },
   not_shortlisted: {
     label: 'Not Shortlisted',
     color: '#fb923c',
-    bg: 'rgba(251, 146, 60, 0.14)',
-    border: 'rgba(251, 146, 60, 0.35)'
+    bg: 'rgba(251, 146, 60, 0.12)',
+    border: 'rgba(251, 146, 60, 0.32)'
   },
   selected: {
     label: 'Selected',
     color: '#34d399',
-    bg: 'rgba(52, 211, 153, 0.16)',
-    border: 'rgba(52, 211, 153, 0.45)'
+    bg: 'rgba(52, 211, 153, 0.14)',
+    border: 'rgba(52, 211, 153, 0.38)'
   },
   not_selected: {
     label: 'Not Selected',
     color: '#f43f5e',
-    bg: 'rgba(244, 63, 94, 0.14)',
-    border: 'rgba(244, 63, 94, 0.38)'
+    bg: 'rgba(244, 63, 94, 0.12)',
+    border: 'rgba(244, 63, 94, 0.34)'
   }
 };
 
@@ -49,11 +50,30 @@ function formatDateTime(iso) {
   });
 }
 
+function formatShortDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short'
+  });
+}
+
 function isUrl(value) {
   return typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
 }
 
-export default function ManagePortal() {
+async function parseJsonSafe(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Server returned ${res.status} ${res.statusText || 'Error'}: ${text.slice(0, 140)}`);
+  }
+}
+
+export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onConfigUpdated }) {
   const [secretKey, setSecretKey] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [passwordInput, setPasswordInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -67,9 +87,21 @@ export default function ManagePortal() {
   const [storageMode, setStorageMode] = useState('');
   const [formId, setFormId] = useState('');
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cfgName, setCfgName] = useState(cohortConfig.cohortName || 'Winter 2K27');
+  const [cfgFormId, setCfgFormId] = useState(cohortConfig.tallyFormId || 'e5aP7o');
+  const [cfgOpen, setCfgOpen] = useState(cohortConfig.intakesOpen !== false);
+  const [savingCfg, setSavingCfg] = useState(false);
+  const [dbInfo, setDbInfo] = useState(null);
+  const [resettingDb, setResettingDb] = useState(false);
+
+  const [showAnalytics, setShowAnalytics] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [breakdownFilter, setBreakdownFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -77,13 +109,15 @@ export default function ManagePortal() {
   const [noteDraft, setNoteDraft] = useState('');
   const [savingNote, setSavingNote] = useState(false);
 
+  const searchInputRef = useRef(null);
+
   const showToast = useCallback((type, message) => {
     setToast({ type, message });
   }, []);
 
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 3500);
+    const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -95,7 +129,6 @@ export default function ManagePortal() {
       const res = await fetch('/api/manage/submissions', {
         headers: { 'x-management-key': keyToUse }
       });
-      const data = await res.json();
       if (res.status === 401) {
         sessionStorage.removeItem(STORAGE_KEY);
         setSecretKey('');
@@ -103,6 +136,7 @@ export default function ManagePortal() {
         setAuthError('Session expired or invalid password.');
         return;
       }
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Failed to load submissions from Tally.');
       }
@@ -110,13 +144,20 @@ export default function ManagePortal() {
       setStats(data.stats || null);
       setStorageMode(data.storageMode || '');
       setFormId(data.formId || '');
+      if (data.cohortConfig) {
+        setCfgName(data.cohortConfig.cohortName || 'Winter 2K27');
+        setCfgFormId(data.cohortConfig.tallyFormId || 'e5aP7o');
+        setCfgOpen(data.cohortConfig.intakesOpen !== false);
+        if (onConfigUpdated) onConfigUpdated(data.cohortConfig);
+      }
       setIsAuthed(true);
+      setSelectedIds(new Set());
     } catch (err) {
       setFetchError(err.message || 'Unable to connect to management API.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onConfigUpdated]);
 
   useEffect(() => {
     if (secretKey) {
@@ -124,19 +165,18 @@ export default function ManagePortal() {
     }
   }, [secretKey, fetchData]);
 
-  // Lock scroll & handle Escape when detail modal is open
+  // Global "/" shortcut to focus search when authed and no modal is open
   useEffect(() => {
-    if (!activeCandidate) return undefined;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setActiveCandidate(null);
+    if (!isAuthed || activeCandidate || settingsOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [activeCandidate]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isAuthed, activeCandidate, settingsOpen]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -154,16 +194,17 @@ export default function ManagePortal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: trimmed })
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         setAuthError(data.message || 'Invalid management password.');
         return;
       }
       sessionStorage.setItem(STORAGE_KEY, trimmed);
+      setIsAuthed(true);
       setSecretKey(trimmed);
       setPasswordInput('');
     } catch (err) {
-      setAuthError('Unable to reach authentication server.');
+      setAuthError(err.message || 'Unable to reach authentication server.');
     } finally {
       setAuthLoading(false);
     }
@@ -176,6 +217,7 @@ export default function ManagePortal() {
     setSubmissions([]);
     setStats(null);
     setActiveCandidate(null);
+    setSelectedIds(new Set());
   };
 
   const recomputeStatusCounts = (list) => {
@@ -206,7 +248,7 @@ export default function ManagePortal() {
         },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Failed to update status.');
       }
@@ -250,6 +292,54 @@ export default function ManagePortal() {
     }
   };
 
+  const handleBulkStatus = async (newStatus) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    let updatedCount = 0;
+    try {
+      const results = await Promise.all(
+        ids.map(async (submissionId) => {
+          const res = await fetch('/api/manage/status', {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-management-key': secretKey
+            },
+            body: JSON.stringify({ submissionId, status: newStatus })
+          });
+          const data = await parseJsonSafe(res);
+          if (res.ok && data.success) {
+            updatedCount += 1;
+            return data.record;
+          }
+          return null;
+        })
+      );
+
+      const map = new Map(results.filter(Boolean).map((r) => [r.submissionId, r]));
+      setSubmissions((prev) => {
+        const next = prev.map((s) => {
+          const rec = map.get(s.id);
+          return rec
+            ? { ...s, status: rec.status, note: rec.note, updatedAt: rec.updatedAt }
+            : s;
+        });
+        setStats((prevStats) =>
+          prevStats ? { ...prevStats, byStatus: recomputeStatusCounts(next) } : prevStats
+        );
+        return next;
+      });
+
+      setSelectedIds(new Set());
+      showToast('success', `Updated ${updatedCount} candidate${updatedCount === 1 ? '' : 's'} to ${STATUS_META[newStatus]?.label}`);
+    } catch (err) {
+      showToast('error', err.message || 'Bulk update encountered an error.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const handleSaveNote = async () => {
     if (!activeCandidate) return;
     setSavingNote(true);
@@ -267,12 +357,13 @@ export default function ManagePortal() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'CodeLABS_Winter2K27_Applicants.csv');
+      const slug = slugifyCohort(cohortConfig.cohortName) || 'cohort';
+      link.setAttribute('download', `CodeLABS_${slug}_Applicants.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-      showToast('success', 'CSV exported successfully.');
+      showToast('success', 'CSV exported.');
     } catch (err) {
       showToast('error', err.message || 'Unable to export CSV.');
     }
@@ -282,7 +373,7 @@ export default function ManagePortal() {
 
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return submissions.filter((sub) => {
+    const list = submissions.filter((sub) => {
       if (statusFilter !== 'all' && sub.status !== statusFilter) return false;
 
       if (breakdownFilter !== 'all' && primaryBreakdown) {
@@ -301,73 +392,225 @@ export default function ManagePortal() {
           (a.title || '').toLowerCase().includes(q)
       );
     });
-  }, [submissions, statusFilter, breakdownFilter, primaryBreakdown, searchQuery]);
 
-  const openCandidateModal = (candidate) => {
+    const sorted = [...list];
+    if (sortBy === 'oldest') {
+      sorted.sort((a, b) => new Date(a.submittedAt) - new Date(b.submittedAt));
+    } else if (sortBy === 'name') {
+      sorted.sort((a, b) => a.summary.name.localeCompare(b.summary.name));
+    } else if (sortBy === 'status') {
+      sorted.sort((a, b) => a.status.localeCompare(b.status));
+    } else {
+      sorted.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    }
+    return sorted;
+  }, [submissions, statusFilter, breakdownFilter, primaryBreakdown, searchQuery, sortBy]);
+
+  const openCandidateModal = useCallback((candidate) => {
     setActiveCandidate(candidate);
     setNoteDraft(candidate.note || '');
+  }, []);
+
+  const activeIndex = useMemo(() => {
+    if (!activeCandidate) return -1;
+    return filteredSubmissions.findIndex((s) => s.id === activeCandidate.id);
+  }, [activeCandidate, filteredSubmissions]);
+
+  const stepCandidate = useCallback(
+    (delta) => {
+      if (activeIndex < 0) return;
+      const nextIdx = activeIndex + delta;
+      if (nextIdx >= 0 && nextIdx < filteredSubmissions.length) {
+        openCandidateModal(filteredSubmissions[nextIdx]);
+      }
+    },
+    [activeIndex, filteredSubmissions, openCandidateModal]
+  );
+
+  // Lock scroll & handle Escape + Left/Right navigation in detail modal
+  useEffect(() => {
+    if (!activeCandidate) return undefined;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveCandidate(null);
+      } else if (!['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+        if (e.key === 'ArrowRight') stepCandidate(1);
+        else if (e.key === 'ArrowLeft') stepCandidate(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeCandidate, stepCandidate]);
+
+  const toggleSelectAllFiltered = () => {
+    if (filteredSubmissions.length === 0) return;
+    const allSelected = filteredSubmissions.every((s) => selectedIds.has(s.id));
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredSubmissions.map((s) => s.id)));
+    }
+  };
+
+  const toggleSelectOne = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const openSettingsModal = async () => {
+    setCfgName(cohortConfig.cohortName || 'Winter 2K27');
+    setCfgFormId(cohortConfig.tallyFormId || 'e5aP7o');
+    setCfgOpen(cohortConfig.intakesOpen !== false);
+    setSettingsOpen(true);
+    try {
+      const res = await fetch('/api/manage/db-status', {
+        headers: { 'x-management-key': secretKey }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDbInfo(data.db || null);
+      }
+    } catch {
+      // ignore diagnostics error
+    }
+  };
+
+  const handleSaveCohortSettings = async (e) => {
+    e.preventDefault();
+    setSavingCfg(true);
+    try {
+      const res = await fetch('/api/manage/config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-management-key': secretKey
+        },
+        body: JSON.stringify({
+          cohortName: cfgName,
+          tallyFormId: cfgFormId,
+          intakesOpen: cfgOpen
+        })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to save cohort settings.');
+      }
+      if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+      showToast('success', `Active cohort updated to ${data.config.cohortName}`);
+      setSettingsOpen(false);
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'Could not save cohort settings.');
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleResetCohortToEnv = async () => {
+    setSavingCfg(true);
+    try {
+      const res = await fetch('/api/manage/config', {
+        method: 'DELETE',
+        headers: { 'x-management-key': secretKey }
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to reset cohort settings.');
+      }
+      if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+      showToast('success', 'Reverted to Vercel environment defaults.');
+      setSettingsOpen(false);
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'Reset failed.');
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleResetDbCache = async () => {
+    setResettingDb(true);
+    try {
+      const res = await fetch('/api/manage/db-reset', {
+        method: 'POST',
+        headers: { 'x-management-key': secretKey }
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'DB reconnect failed.');
+      }
+      setDbInfo(data.db || null);
+      showToast('success', data.db?.connected ? 'MongoDB reconnected cleanly.' : 'DB cache cleared.');
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'DB reset failed.');
+    } finally {
+      setResettingDb(false);
+    }
   };
 
   // Unauthenticated Passkey Gate
   if (!isAuthed) {
     return (
-      <main className="section" style={{ minHeight: '78vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="container" style={{ maxWidth: '460px' }}>
-          <div className="claude-card" style={{ padding: '2.25rem' }}>
-            <div style={{ marginBottom: '1.5rem' }}>
-              <span style={{
+      <main className="section" style={{ minHeight: '76vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="container" style={{ maxWidth: '430px' }}>
+          <div className="claude-card" style={{ padding: '2rem' }}>
+            <div style={{ marginBottom: '1.35rem' }}>
+              <div style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: '0.72rem',
-                letterSpacing: '0.08em',
+                letterSpacing: '0.06em',
                 textTransform: 'uppercase',
-                color: 'var(--accent-ice)'
+                color: 'var(--text-muted)'
               }}>
-                CodeLABS &bull; Winter 2K27
-              </span>
-              <h1 className="font-serif" style={{ fontSize: '2rem', color: 'var(--text-primary)', marginTop: '0.35rem', lineHeight: 1.2 }}>
+                CodeLABS &bull; {cohortConfig.cohortName}
+              </div>
+              <h1 className="font-serif" style={{ fontSize: '1.9rem', color: 'var(--text-primary)', marginTop: '0.25rem', lineHeight: 1.2 }}>
                 Management <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
               </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                Enter the management password to review Tally applications, analytics, and candidate selections.
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginTop: '0.45rem' }}>
+                Enter the management password to review applications and candidate selections.
               </p>
             </div>
 
-            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div>
-                <label htmlFor="manage-password" style={{ display: 'block', fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.45rem' }}>
-                  Management Password
+                <label htmlFor="manage-password" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                  Password
                 </label>
                 <input
                   id="manage-password"
                   type="password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter secret passkey..."
+                  placeholder="Enter management secret..."
                   className="manage-input"
+                  style={{ width: '100%' }}
                   autoFocus
                 />
               </div>
 
-              {authError && (
-                <div style={{
-                  background: 'rgba(244, 63, 94, 0.12)',
-                  border: '1px solid rgba(244, 63, 94, 0.35)',
-                  color: '#fda4af',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '8px',
-                  fontSize: '0.84rem'
-                }}>
-                  {authError}
+              {(authError || fetchError) && (
+                <div className="manage-alert-error">
+                  {authError || fetchError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={authLoading}
-                className="btn-white"
-                style={{ width: '100%', padding: '0.72rem 1.25rem', marginTop: '0.25rem' }}
+                disabled={authLoading || loading}
+                className="manage-btn-primary"
+                style={{ width: '100%', padding: '0.68rem 1rem', justifyContent: 'center' }}
               >
-                {authLoading ? 'Verifying...' : 'Unlock Management Portal'}
+                {authLoading ? 'Verifying...' : loading ? 'Loading Portal...' : 'Unlock Portal'}
               </button>
             </form>
           </div>
@@ -384,11 +627,12 @@ export default function ManagePortal() {
     not_selected: 0
   };
   const maxDailyCount = Math.max(1, ...(stats?.byDate || []).map((d) => d.count));
+  const allFilteredSelected =
+    filteredSubmissions.length > 0 && filteredSubmissions.every((s) => selectedIds.has(s.id));
 
   return (
-    <main className="section" style={{ minHeight: '84vh', paddingTop: '2.5rem', paddingBottom: '4.5rem' }}>
+    <main className="section manage-main">
       <div className="container">
-        {/* Toast Notification */}
         {toast && (
           <div className={`manage-toast ${toast.type === 'error' ? 'is-error' : 'is-success'}`}>
             {toast.message}
@@ -398,44 +642,62 @@ export default function ManagePortal() {
         {/* Header Row */}
         <div className="manage-header-row">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-              <span className="pulse-indicator-emerald"></span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent-ice)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                Live Tally Sync {formId ? `• Form ${formId}` : ''}
+            <div className="manage-meta-row">
+              <span className="manage-meta-tag">
+                Form {formId || cohortConfig.tallyFormId}
               </span>
               {storageMode && (
-                <span className="manage-storage-tag" title={storageMode === 'mongodb' ? 'Statuses persisted in MongoDB' : 'Temporary storage; configure MONGODB_URI for permanent cloud persistence'}>
-                  {storageMode === 'mongodb' ? 'Cloud DB Synced' : 'Temp Storage (No MONGODB_URI)'}
+                <span
+                  className={`manage-meta-tag ${storageMode === 'mongodb' ? 'is-ok' : 'is-warn'}`}
+                  title={storageMode === 'mongodb' ? 'Statuses persisted in MongoDB' : 'Temporary storage; set MONGODB_URI for permanent cloud persistence'}
+                >
+                  {storageMode === 'mongodb' ? 'MongoDB Synced' : 'Temp Storage'}
                 </span>
               )}
+              <span className="manage-meta-tag">
+                {cohortConfig.intakesOpen ? 'Intakes Open' : 'Intakes Closed'}
+              </span>
             </div>
-            <h1 className="font-serif" style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.75rem)', color: 'var(--text-primary)', lineHeight: 1.15 }}>
-              Winter 2K27 <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Management</span>
+            <h1 className="font-serif manage-page-title">
+              {cohortConfig.cohortName} <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Applicants</span>
             </h1>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <div className="manage-header-actions">
+            <button
+              type="button"
+              onClick={() => setShowAnalytics((v) => !v)}
+              className={`manage-btn ${showAnalytics ? 'is-active' : ''}`}
+            >
+              {showAnalytics ? 'Hide Stats' : 'Analytics'}
+            </button>
+            <button
+              type="button"
+              onClick={openSettingsModal}
+              className="manage-btn"
+            >
+              Cohort Settings
+            </button>
             <button
               type="button"
               onClick={() => fetchData(secretKey)}
               disabled={loading}
-              className="btn-outline btn-sm"
+              className="manage-btn"
             >
-              {loading ? 'Syncing...' : 'Refresh Tally'}
+              {loading ? 'Syncing...' : 'Refresh'}
             </button>
             <button
               type="button"
               onClick={handleExportCSV}
               disabled={submissions.length === 0}
-              className="btn-white btn-sm"
+              className="manage-btn-primary"
             >
               Export CSV
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="btn-outline btn-sm"
-              style={{ borderColor: 'rgba(244, 63, 94, 0.35)', color: '#fda4af' }}
+              className="manage-btn is-danger"
             >
               Lock
             </button>
@@ -444,73 +706,45 @@ export default function ManagePortal() {
 
         {/* Error Banner */}
         {fetchError && (
-          <div className="claude-card" style={{ padding: '1.15rem 1.4rem', marginBottom: '1.5rem', borderColor: 'rgba(244, 63, 94, 0.45)', background: 'rgba(127, 29, 29, 0.25)' }}>
-            <div style={{ color: '#fecdd3', fontWeight: 600, fontSize: '0.92rem' }}>
-              Could not load submissions
-            </div>
-            <div style={{ color: '#fda4af', fontSize: '0.84rem', marginTop: '0.25rem' }}>
-              {fetchError}
-            </div>
+          <div className="manage-alert-error" style={{ marginBottom: '1rem' }}>
+            <strong>Could not load submissions:</strong> {fetchError}
           </div>
         )}
 
-        {/* Top KPI Stats Grid */}
-        <div className="manage-stats-grid">
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Total Applicants</div>
-            <div className="manage-stat-value">{stats?.total ?? 0}</div>
-            <div className="manage-stat-sub">
-              {stats?.completed ?? 0} completed &bull; {stats?.partial ?? 0} partial
-            </div>
-          </div>
-
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Shortlisted</div>
-            <div className="manage-stat-value" style={{ color: '#38bdf8' }}>{byStatus.shortlisted}</div>
-            <div className="manage-stat-sub">
-              {stats?.total ? `${Math.round((byStatus.shortlisted / stats.total) * 100)}% of total` : '0% of total'}
-            </div>
-          </div>
-
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Selected</div>
-            <div className="manage-stat-value" style={{ color: '#34d399' }}>{byStatus.selected}</div>
-            <div className="manage-stat-sub">
-              {stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% final rate` : '0% final rate'}
-            </div>
-          </div>
-
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Pending Review</div>
-            <div className="manage-stat-value" style={{ color: '#e2e8f0' }}>{byStatus.pending}</div>
-            <div className="manage-stat-sub">Awaiting decision</div>
-          </div>
-
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Not Shortlisted</div>
-            <div className="manage-stat-value" style={{ color: '#fb923c' }}>{byStatus.not_shortlisted}</div>
-            <div className="manage-stat-sub">Screened out</div>
-          </div>
-
-          <div className="claude-card manage-stat-card">
-            <div className="manage-stat-label">Not Selected</div>
-            <div className="manage-stat-value" style={{ color: '#f43f5e' }}>{byStatus.not_selected}</div>
-            <div className="manage-stat-sub">Final round rejected</div>
-          </div>
+        {/* Compact Interactive KPI Strip (click any metric to filter) */}
+        <div className="manage-kpi-strip">
+          {[
+            { key: 'all', label: 'Total', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} complete`, color: 'var(--text-primary)' },
+            { key: 'pending', label: 'Pending', value: byStatus.pending, sub: 'Awaiting review', color: '#cbd5e1' },
+            { key: 'shortlisted', label: 'Shortlisted', value: byStatus.shortlisted, sub: stats?.total ? `${Math.round((byStatus.shortlisted / stats.total) * 100)}%` : '0%', color: '#38bdf8' },
+            { key: 'not_shortlisted', label: 'Not Shortlisted', value: byStatus.not_shortlisted, sub: 'Screened out', color: '#fb923c' },
+            { key: 'selected', label: 'Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}%` : '0%', color: '#34d399' },
+            { key: 'not_selected', label: 'Not Selected', value: byStatus.not_selected, sub: 'Final rejected', color: '#f43f5e' }
+          ].map((kpi) => (
+            <button
+              key={kpi.key}
+              type="button"
+              onClick={() => setStatusFilter(kpi.key)}
+              className={`manage-kpi-cell ${statusFilter === kpi.key ? 'is-selected' : ''}`}
+            >
+              <span className="manage-kpi-label">{kpi.label}</span>
+              <span className="manage-kpi-value" style={{ color: kpi.color }}>{kpi.value}</span>
+              <span className="manage-kpi-sub">{kpi.sub}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Analytics & Breakdowns Section */}
-        {stats && (stats.byDate.length > 0 || stats.breakdowns.length > 0) && (
+        {/* Collapsible Analytics Panel */}
+        {showAnalytics && stats && (stats.byDate.length > 0 || stats.breakdowns.length > 0) && (
           <div className="manage-analytics-grid">
-            {/* Submissions Over Time */}
             {stats.byDate.length > 0 && (
-              <div className="claude-card" style={{ padding: '1.35rem' }}>
-                <div className="manage-panel-title">Daily Submissions</div>
+              <div className="claude-card manage-panel">
+                <div className="manage-panel-title">Submissions by Day</div>
                 <div className="manage-bar-chart">
                   {stats.byDate.slice(-14).map((d) => {
                     const pct = Math.max(8, Math.round((d.count / maxDailyCount) * 100));
                     return (
-                      <div key={d.date} className="manage-bar-col" title={`${d.date}: ${d.count} submissions`}>
+                      <div key={d.date} className="manage-bar-col" title={`${d.date}: ${d.count}`}>
                         <span className="manage-bar-count">{d.count}</span>
                         <div className="manage-bar-track">
                           <div className="manage-bar-fill" style={{ height: `${pct}%` }} />
@@ -523,27 +757,26 @@ export default function ManagePortal() {
               </div>
             )}
 
-            {/* Dynamic Choice Question Breakdowns */}
             {stats.breakdowns.slice(0, 2).map((bd) => (
-              <div key={bd.questionId} className="claude-card" style={{ padding: '1.35rem' }}>
+              <div key={bd.questionId} className="claude-card manage-panel">
                 <div className="manage-panel-title" title={bd.title}>
                   {bd.title}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.85rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.8rem' }}>
                   {bd.items.slice(0, 6).map((item) => {
                     const pct = bd.totalResponses ? Math.round((item.count / bd.totalResponses) * 100) : 0;
                     return (
                       <div key={item.label}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.2rem', gap: '0.5rem' }}>
                           <span style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.label}
                           </span>
-                          <span style={{ color: 'var(--accent-ice)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+                          <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                             {item.count} ({pct}%)
                           </span>
                         </div>
-                        <div style={{ height: '6px', background: 'rgba(148, 163, 184, 0.14)', borderRadius: '999px', overflow: 'hidden' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #f43f5e)', borderRadius: '999px' }} />
+                        <div style={{ height: '5px', background: 'rgba(148, 163, 184, 0.14)', borderRadius: '3px', overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: '#38bdf8', borderRadius: '3px' }} />
                         </div>
                       </div>
                     );
@@ -554,10 +787,10 @@ export default function ManagePortal() {
           </div>
         )}
 
-        {/* Filters & Candidate Table */}
-        <div className="claude-card" style={{ padding: '1.35rem' }}>
+        {/* Workspace Card */}
+        <div className="claude-card manage-workspace-card">
+          {/* Toolbar */}
           <div className="manage-toolbar">
-            {/* Status Filter Tabs */}
             <div className="manage-filter-tabs">
               {[
                 { key: 'all', label: `All (${stats?.total ?? submissions.length})` },
@@ -578,7 +811,6 @@ export default function ManagePortal() {
               ))}
             </div>
 
-            {/* Search & Choice Filter */}
             <div className="manage-search-group">
               {primaryBreakdown && (
                 <select
@@ -595,149 +827,322 @@ export default function ManagePortal() {
                   ))}
                 </select>
               )}
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="manage-select"
+                aria-label="Sort submissions"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="name">Name (A–Z)</option>
+                <option value="status">Status</option>
+              </select>
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, email, roll no, answers..."
+                placeholder="Search (press /)..."
                 className="manage-input manage-search-input"
               />
             </div>
           </div>
 
+          {/* Bulk Action Bar */}
+          {selectedIds.size > 0 && (
+            <div className="manage-bulk-bar">
+              <span className="manage-bulk-count">
+                {selectedIds.size} selected
+              </span>
+              <div className="manage-bulk-actions">
+                <button type="button" disabled={bulkBusy} onClick={() => handleBulkStatus('shortlisted')} className="manage-act-btn is-shortlist">
+                  Shortlist
+                </button>
+                <button type="button" disabled={bulkBusy} onClick={() => handleBulkStatus('not_shortlisted')} className="manage-act-btn is-not-shortlist">
+                  Not Shortlist
+                </button>
+                <button type="button" disabled={bulkBusy} onClick={() => handleBulkStatus('selected')} className="manage-act-btn is-select">
+                  Select
+                </button>
+                <button type="button" disabled={bulkBusy} onClick={() => handleBulkStatus('not_selected')} className="manage-act-btn is-not-select">
+                  Not Select
+                </button>
+                <button type="button" disabled={bulkBusy} onClick={() => handleBulkStatus('pending')} className="manage-act-btn">
+                  Reset Pending
+                </button>
+                <button type="button" onClick={() => setSelectedIds(new Set())} className="manage-act-btn">
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Content */}
           {loading && submissions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-secondary)' }}>
+            <div className="manage-empty-state">
               Fetching submissions from Tally API...
             </div>
           ) : filteredSubmissions.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted)' }}>
+            <div className="manage-empty-state">
               No submissions match your current filters.
             </div>
           ) : (
-            <div className="manage-table-wrap">
-              <table className="manage-table">
-                <thead>
-                  <tr>
-                    <th>Candidate</th>
-                    <th>Contact / ID</th>
-                    <th>Track / Details</th>
-                    <th>Submitted</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredSubmissions.map((sub) => {
-                    const meta = STATUS_META[sub.status] || STATUS_META.pending;
-                    const busy = updatingId === sub.id;
-                    return (
-                      <tr key={sub.id}>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() => openCandidateModal(sub)}
-                            className="manage-candidate-btn"
-                          >
-                            {sub.summary.name}
-                          </button>
-                          {sub.note && (
-                            <div style={{ fontSize: '0.74rem', color: 'var(--accent-ice)', marginTop: '0.15rem' }}>
-                              Note: {sub.note.length > 42 ? `${sub.note.slice(0, 42)}...` : sub.note}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <div style={{ fontSize: '0.84rem', color: 'var(--text-primary)' }}>
-                            {sub.summary.email || '—'}
-                          </div>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                            {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || sub.id}
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                            {sub.summary.domain || (sub.answers[0]?.value ? sub.answers[0].value : '—')}
-                          </div>
-                          {sub.summary.year && (
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                              {sub.summary.year}
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {formatDateTime(sub.submittedAt)}
-                        </td>
-                        <td>
-                          <span
-                            className="manage-status-badge"
-                            style={{
-                              color: meta.color,
-                              background: meta.bg,
-                              borderColor: meta.border
-                            }}
-                          >
-                            {meta.label}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="manage-row-actions">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleStatusChange(sub.id, 'shortlisted')}
-                              className={`manage-act-btn is-shortlist ${sub.status === 'shortlisted' ? 'is-current' : ''}`}
-                              title="Mark Shortlisted"
-                            >
-                              Shortlist
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleStatusChange(sub.id, 'not_shortlisted')}
-                              className={`manage-act-btn is-not-shortlist ${sub.status === 'not_shortlisted' ? 'is-current' : ''}`}
-                              title="Mark Not Shortlisted"
-                            >
-                              Not Shortlist
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleStatusChange(sub.id, 'selected')}
-                              className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
-                              title="Mark Selected"
-                            >
-                              Select
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleStatusChange(sub.id, 'not_selected')}
-                              className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
-                              title="Mark Not Selected"
-                            >
-                              Not Select
-                            </button>
+            <>
+              {/* Desktop Table */}
+              <div className="manage-table-wrap manage-desktop-only">
+                <table className="manage-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '36px' }}>
+                        <input
+                          type="checkbox"
+                          checked={allFilteredSelected}
+                          onChange={toggleSelectAllFiltered}
+                          aria-label="Select all visible candidates"
+                          className="manage-checkbox"
+                        />
+                      </th>
+                      <th>Candidate</th>
+                      <th>Contact / ID</th>
+                      <th>Track / Info</th>
+                      <th>Submitted</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSubmissions.map((sub) => {
+                      const meta = STATUS_META[sub.status] || STATUS_META.pending;
+                      const busy = updatingId === sub.id || bulkBusy;
+                      const checked = selectedIds.has(sub.id);
+                      return (
+                        <tr key={sub.id} className={checked ? 'is-checked' : ''}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleSelectOne(sub.id)}
+                              aria-label={`Select ${sub.summary.name}`}
+                              className="manage-checkbox"
+                            />
+                          </td>
+                          <td>
                             <button
                               type="button"
                               onClick={() => openCandidateModal(sub)}
-                              className="manage-act-btn"
-                              title="View full application"
+                              className="manage-candidate-btn"
                             >
-                              Details
+                              {sub.summary.name}
                             </button>
+                            {sub.note && (
+                              <div className="manage-row-note">
+                                {sub.note.length > 44 ? `${sub.note.slice(0, 44)}...` : sub.note}
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <div style={{ fontSize: '0.83rem', color: 'var(--text-primary)' }}>
+                              {sub.summary.email || '—'}
+                            </div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                              {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || sub.id}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
+                              {sub.summary.domain || (sub.answers[0]?.value ? sub.answers[0].value : '—')}
+                            </div>
+                            {sub.summary.year && (
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                {sub.summary.year}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '0.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                            {formatShortDate(sub.submittedAt)}
+                          </td>
+                          <td>
+                            <span
+                              className="manage-status-badge"
+                              style={{
+                                color: meta.color,
+                                background: meta.bg,
+                                borderColor: meta.border
+                              }}
+                            >
+                              {meta.label}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="manage-row-actions">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleStatusChange(sub.id, 'shortlisted')}
+                                className={`manage-act-btn is-shortlist ${sub.status === 'shortlisted' ? 'is-current' : ''}`}
+                              >
+                                Shortlist
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleStatusChange(sub.id, 'not_shortlisted')}
+                                className={`manage-act-btn is-not-shortlist ${sub.status === 'not_shortlisted' ? 'is-current' : ''}`}
+                              >
+                                Not Shortlist
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleStatusChange(sub.id, 'selected')}
+                                className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
+                              >
+                                Select
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleStatusChange(sub.id, 'not_selected')}
+                                className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
+                              >
+                                Not Select
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openCandidateModal(sub)}
+                                className="manage-act-btn"
+                              >
+                                View
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List (replaces cramped horizontal table on mobile) */}
+              <div className="manage-mobile-list manage-mobile-only">
+                <div className="manage-mobile-select-all">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAllFiltered}
+                      className="manage-checkbox"
+                    />
+                    <span>Select all ({filteredSubmissions.length})</span>
+                  </label>
+                </div>
+
+                {filteredSubmissions.map((sub) => {
+                  const meta = STATUS_META[sub.status] || STATUS_META.pending;
+                  const busy = updatingId === sub.id || bulkBusy;
+                  const checked = selectedIds.has(sub.id);
+                  return (
+                    <div key={sub.id} className={`manage-mobile-card ${checked ? 'is-checked' : ''}`}>
+                      <div className="manage-mobile-card-top">
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', minWidth: 0 }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleSelectOne(sub.id)}
+                            className="manage-checkbox"
+                            style={{ marginTop: '3px' }}
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() => openCandidateModal(sub)}
+                              className="manage-candidate-btn"
+                            >
+                              {sub.summary.name}
+                            </button>
+                            <div className="manage-mobile-sub">
+                              {sub.summary.email || sub.id}
+                            </div>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                        <span
+                          className="manage-status-badge"
+                          style={{
+                            color: meta.color,
+                            background: meta.bg,
+                            borderColor: meta.border,
+                            flexShrink: 0
+                          }}
+                        >
+                          {meta.label}
+                        </span>
+                      </div>
+
+                      <div className="manage-mobile-meta">
+                        <span>{sub.summary.domain || sub.answers[0]?.value || '—'}</span>
+                        <span>&bull;</span>
+                        <span>{formatShortDate(sub.submittedAt)}</span>
+                      </div>
+
+                      {sub.note && (
+                        <div className="manage-row-note" style={{ marginBottom: '0.6rem' }}>
+                          Note: {sub.note}
+                        </div>
+                      )}
+
+                      <div className="manage-mobile-actions">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(sub.id, 'shortlisted')}
+                          className={`manage-act-btn is-shortlist ${sub.status === 'shortlisted' ? 'is-current' : ''}`}
+                        >
+                          Shortlist
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(sub.id, 'not_shortlisted')}
+                          className={`manage-act-btn is-not-shortlist ${sub.status === 'not_shortlisted' ? 'is-current' : ''}`}
+                        >
+                          Not Shortlist
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(sub.id, 'selected')}
+                          className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
+                        >
+                          Select
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleStatusChange(sub.id, 'not_selected')}
+                          className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
+                        >
+                          Not Select
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openCandidateModal(sub)}
+                        className="manage-btn"
+                        style={{ width: '100%', justifyContent: 'center', marginTop: '0.45rem' }}
+                      >
+                        View Full Application
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Candidate Detail Modal */}
+      {/* Candidate Detail Modal with Prev/Next Fast Review */}
       {activeCandidate &&
         ReactDOM.createPortal(
           <div className="manage-modal-backdrop" onClick={() => setActiveCandidate(null)}>
@@ -750,28 +1155,49 @@ export default function ManagePortal() {
             >
               <div className="manage-modal-header">
                 <div>
-                  <div style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--accent-ice)' }}>
-                    Submission {activeCandidate.id} &bull; {formatDateTime(activeCandidate.submittedAt)}
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                    {activeIndex >= 0 ? `${activeIndex + 1} / ${filteredSubmissions.length} • ` : ''}
+                    ID {activeCandidate.id} &bull; {formatDateTime(activeCandidate.submittedAt)}
                   </div>
-                  <h2 className="font-serif" style={{ fontSize: '1.7rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <h2 className="font-serif" style={{ fontSize: '1.6rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                     {activeCandidate.summary.name}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveCandidate(null)}
-                  className="btn-outline btn-sm"
-                >
-                  Close
-                </button>
+                <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    disabled={activeIndex <= 0}
+                    onClick={() => stepCandidate(-1)}
+                    className="manage-btn"
+                    title="Previous candidate (Left Arrow)"
+                  >
+                    &larr;
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeIndex < 0 || activeIndex >= filteredSubmissions.length - 1}
+                    onClick={() => stepCandidate(1)}
+                    className="manage-btn"
+                    title="Next candidate (Right Arrow)"
+                  >
+                    &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCandidate(null)}
+                    className="manage-btn"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
 
               {/* Status Controls */}
-              <div style={{ marginBottom: '1.25rem', paddingBottom: '1.15rem', borderBottom: '1px solid rgba(186, 230, 253, 0.1)' }}>
-                <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
+              <div style={{ marginBottom: '1.15rem', paddingBottom: '1rem', borderBottom: '1px solid rgba(186, 230, 253, 0.1)' }}>
+                <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
                   Review Decision
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
                   {Object.entries(STATUS_META).map(([key, meta]) => {
                     const active = activeCandidate.status === key;
                     return (
@@ -796,25 +1222,25 @@ export default function ManagePortal() {
               </div>
 
               {/* Reviewer Note */}
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase' }}>
+              <div style={{ marginBottom: '1.35rem' }}>
+                <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
                   Reviewer Note
                 </label>
-                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <input
                     id="reviewer-note"
                     type="text"
                     value={noteDraft}
                     onChange={(e) => setNoteDraft(e.target.value)}
-                    placeholder="Add interview feedback, panel notes, or remarks..."
+                    placeholder="Add interview feedback or remarks..."
                     className="manage-input"
-                    style={{ flex: '1 1 240px' }}
+                    style={{ flex: '1 1 220px' }}
                   />
                   <button
                     type="button"
                     disabled={savingNote}
                     onClick={handleSaveNote}
-                    className="btn-white btn-sm"
+                    className="manage-btn-primary"
                   >
                     {savingNote ? 'Saving...' : 'Save Note'}
                   </button>
@@ -822,8 +1248,8 @@ export default function ManagePortal() {
               </div>
 
               {/* All Tally Responses */}
-              <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.65rem', textTransform: 'uppercase' }}>
-                Tally Form Responses
+              <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
+                Responses
               </div>
               <div className="manage-answers-list">
                 {activeCandidate.answers.map((ans) => (
@@ -847,6 +1273,118 @@ export default function ManagePortal() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Cohort Settings & DB Modal */}
+      {settingsOpen &&
+        ReactDOM.createPortal(
+          <div className="manage-modal-backdrop" onClick={() => setSettingsOpen(false)}>
+            <div
+              className="claude-card manage-modal-card"
+              style={{ maxWidth: '520px' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cohort Settings"
+            >
+              <div className="manage-modal-header">
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                    PORTAL CONFIGURATION
+                  </div>
+                  <h2 className="font-serif" style={{ fontSize: '1.55rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                    Cohort &amp; Database Settings
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="manage-btn"
+                >
+                  Close
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveCohortSettings} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
+                <div>
+                  <label htmlFor="cfg-cohort-name" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                    Cohort / Hiring Name (e.g. Winter 2K27, Fall 2K27)
+                  </label>
+                  <input
+                    id="cfg-cohort-name"
+                    type="text"
+                    value={cfgName}
+                    onChange={(e) => setCfgName(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%' }}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-tally-id" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                    Tally Form ID (from tally.so/embed/&lt;ID&gt;)
+                  </label>
+                  <input
+                    id="cfg-tally-id"
+                    type="text"
+                    value={cfgFormId}
+                    onChange={(e) => setCfgFormId(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%', fontFamily: 'var(--font-mono)' }}
+                    required
+                  />
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.86rem', color: 'var(--text-primary)' }}>
+                  <input
+                    type="checkbox"
+                    checked={cfgOpen}
+                    onChange={(e) => setCfgOpen(e.target.checked)}
+                    className="manage-checkbox"
+                  />
+                  <span>Intakes Open (uncheck to close public portal)</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                  <button type="submit" disabled={savingCfg} className="manage-btn-primary">
+                    {savingCfg ? 'Saving...' : 'Save Settings'}
+                  </button>
+                  <button type="button" disabled={savingCfg} onClick={handleResetCohortToEnv} className="manage-btn">
+                    Reset to Env Defaults
+                  </button>
+                </div>
+              </form>
+
+              <div style={{ marginTop: '1.35rem', paddingTop: '1.1rem', borderTop: '1px solid rgba(186, 230, 253, 0.1)' }}>
+                <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase' }}>
+                  MongoDB Connection &amp; Cache
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.7rem' }}>
+                  {dbInfo ? (
+                    dbInfo.connected ? (
+                      <span>Connected to <strong style={{ color: '#34d399' }}>{dbInfo.dbName || 'MongoDB'}</strong> ({dbInfo.host})</span>
+                    ) : dbInfo.configured ? (
+                      <span style={{ color: '#fda4af' }}>Configured but disconnected: {dbInfo.error || 'Unknown error'}</span>
+                    ) : (
+                      <span>MONGODB_URI not set (using temporary storage)</span>
+                    )
+                  ) : (
+                    <span>Storage mode: {storageMode || 'checking...'}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={resettingDb}
+                  onClick={handleResetDbCache}
+                  className="manage-btn"
+                >
+                  {resettingDb ? 'Reconnecting...' : 'Reconnect DB & Clear Cache'}
+                </button>
               </div>
             </div>
           </div>,
