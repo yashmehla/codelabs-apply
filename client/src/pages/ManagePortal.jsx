@@ -172,6 +172,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       });
       if (res.status === 401) {
         sessionStorage.removeItem(STORAGE_KEY);
+        hasSetDefaultTabRef.current = false;
         setAuthToken('');
         setCurrentUser(null);
         setIsAuthed(false);
@@ -191,8 +192,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         if (!hasSetDefaultTabRef.current) {
           hasSetDefaultTabRef.current = true;
           if (data.user.role === 'hiring_team') setStatusFilter('pending');
-          else if (data.user.role === 'admin') setStatusFilter('admin_queue');
-          else setStatusFilter('all');
+          else setStatusFilter('admin_queue');
         }
       }
       if (data.cohortConfig) {
@@ -334,6 +334,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         return;
       }
       sessionStorage.setItem(STORAGE_KEY, data.token);
+      if (data.user) {
+        hasSetDefaultTabRef.current = true;
+        setStatusFilter(data.user.role === 'hiring_team' ? 'pending' : 'admin_queue');
+      }
       setCurrentUser(data.user || null);
       setIsAuthed(true);
       setAuthToken(data.token);
@@ -347,6 +351,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
   const handleLogout = () => {
     sessionStorage.removeItem(STORAGE_KEY);
+    hasSetDefaultTabRef.current = false;
     setAuthToken('');
     setCurrentUser(null);
     setIsAuthed(false);
@@ -1505,7 +1510,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               fontSize: '0.8rem',
               marginBottom: '0.85rem'
             }}>
-              Post-interview selection &amp; rejection is locked until <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
+              Interview selection &amp; rejection unlocks on <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
             </div>
           )}
 
@@ -1589,7 +1594,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                         />
                       </th>
                       <th>Candidate</th>
-                      <th>Contact</th>
+                      <th>Roll No / Email</th>
                       <th>Track / Info</th>
                       <th>Reviewed By</th>
                       <th>Status</th>
@@ -1620,24 +1625,24 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {sub.summary.name}
                             </button>
-                            <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: '0.15rem' }}>
-                              {sub.id}
+                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem' }}>
+                              ID: {sub.id}
                             </div>
                           </td>
                           <td>
-                            <div style={{ fontSize: '0.83rem', color: 'var(--text-primary)' }}>
+                            <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                              {sub.summary.rollNo || '—'}
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.12rem' }}>
                               {sub.summary.email || '—'}
                             </div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                              {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || '—'}
-                            </div>
                           </td>
                           <td>
-                            <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 500 }}>
                               {sub.summary.domain || (sub.answers[0]?.value ? sub.answers[0].value : '—')}
                             </div>
                             {sub.summary.year && (
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '0.82rem', color: '#d4d4d8', marginTop: '0.12rem' }}>
                                 {sub.summary.year}
                               </div>
                             )}
@@ -2426,7 +2431,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
                 <div>
                   <label htmlFor="cfg-unlock-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    Post-Interview Selection Unlock Date &amp; Time in IST (optional)
+                    Interview Date &amp; Time in IST (optional &mdash; unlocks Select / Reject on Interview)
                   </label>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input
