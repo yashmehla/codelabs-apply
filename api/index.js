@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 const {
   ALLOWED_STATUSES,
   getAllStatuses,
+  getCandidateReview,
   setCandidateStatus,
   getActiveCohortConfig,
   saveActiveCohortConfig,
@@ -44,7 +45,8 @@ function getEnvCohortDefaults() {
   const tallyFormId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
-  return { cohortName, tallyFormId, intakesOpen };
+  const selectionUnlockAt = cleanEnv(process.env.SELECTION_UNLOCK_AT) || '';
+  return { cohortName, tallyFormId, intakesOpen, selectionUnlockAt };
 }
 
 function slugifyCohort(name) {
@@ -549,8 +551,8 @@ app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (r
 // Update active cohort config from /manage (Superadmin only)
 app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
-    const { cohortName, tallyFormId, intakesOpen } = req.body || {};
-    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen });
+    const { cohortName, tallyFormId, intakesOpen, selectionUnlockAt } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, selectionUnlockAt });
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({
@@ -675,6 +677,36 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
     const cohortSlug = slugifyCohort(activeConfig.cohortName);
+    const currentReview = await getCandidateReview(targetFormId, submissionId);
+    const currentStatus = currentReview.status || 'pending';
+
+    // Stage-gating: Post-interview selection/rejection requires candidate to be Interview Confirmed first
+    if (['selected', 'not_selected'].includes(status)) {
+      if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Candidate must be shortlisted and confirmed for interview before final selection or rejection.'
+        });
+      }
+
+      if (activeConfig.selectionUnlockAt && req.user.role !== 'superadmin') {
+        const unlockMs = new Date(activeConfig.selectionUnlockAt).getTime();
+        if (!Number.isNaN(unlockMs) && Date.now() < unlockMs) {
+          return res.status(403).json({
+            success: false,
+            message: `Post-interview selection is locked until ${new Date(unlockMs).toLocaleString('en-IN')}.`
+          });
+        }
+      }
+    }
+
+    // Stage-gating: Double-confirming for interview requires candidate to be shortlisted first
+    if (status === 'shortlist_confirmed' && currentStatus === 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: 'Candidate must be shortlisted first before confirming for interview.'
+      });
+    }
 
     const result = await setCandidateStatus(
       targetFormId,
