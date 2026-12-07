@@ -52,8 +52,9 @@ function getEnvCohortDefaults() {
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
   const intakeStartAt = normalizeIstIso(cleanEnv(process.env.INTAKE_START_AT)) || '';
+  const intakeEndAt = normalizeIstIso(cleanEnv(process.env.INTAKE_END_AT)) || '';
   const selectionUnlockAt = normalizeIstIso(cleanEnv(process.env.SELECTION_UNLOCK_AT)) || '';
-  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt };
+  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt };
 }
 
 function slugifyCohort(name) {
@@ -558,8 +559,8 @@ app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (r
 // Update active cohort config from /manage (Superadmin only)
 app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
-    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt } = req.body || {};
-    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt });
+    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt });
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({
@@ -597,13 +598,37 @@ app.post('/api/manage/db-reset', requireAuth, requireSuperadmin, async (req, res
   }
 });
 
+async function resolveReviewerDisplayNames(statuses) {
+  if (!statuses || typeof statuses !== 'object') return statuses;
+  const displayMap = new Map([['admin', 'Superadmin']]);
+  try {
+    const staff = await listStaffUsers();
+    for (const s of staff) {
+      if (s.userId && s.displayName) {
+        displayMap.set(String(s.userId).toLowerCase(), s.displayName);
+      }
+    }
+  } catch {
+    // ignore staff lookup failure; keep stored reviewedBy
+  }
+  const out = {};
+  for (const [id, rec] of Object.entries(statuses)) {
+    if (!rec) continue;
+    const rawBy = rec.reviewedBy || '';
+    const mappedBy = rawBy ? displayMap.get(String(rawBy).toLowerCase()) || rawBy : '';
+    out[id] = { ...rec, reviewedBy: mappedBy };
+  }
+  return out;
+}
+
 // Fetch Tally submissions + review statuses + stats (scoped by user role & allowedDomains)
 app.get('/api/manage/submissions', requireAuth, async (req, res) => {
   try {
     const { formId, activeConfig, questions, submissions: rawSubmissions } =
       await fetchAllTallySubmissions(req.query.formId);
 
-    const { statuses, storageMode } = await getAllStatuses(formId);
+    const { statuses: rawStatuses, storageMode } = await getAllStatuses(formId);
+    const statuses = await resolveReviewerDisplayNames(rawStatuses);
 
     const { orderedQuestions, normalized } = normalizeSubmissions(
       questions,
@@ -638,7 +663,8 @@ app.get('/api/manage/reviews-sync', requireAuth, async (req, res) => {
   try {
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const formId = cleanEnv(req.query.formId) || activeConfig.tallyFormId;
-    const { statuses, storageMode } = await getAllStatuses(formId);
+    const { statuses: rawStatuses, storageMode } = await getAllStatuses(formId);
+    const statuses = await resolveReviewerDisplayNames(rawStatuses);
     res.json({
       success: true,
       formId,
@@ -716,11 +742,27 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     const currentReview = await getCandidateReview(targetFormId, submissionId);
     const currentStatus = currentReview.status || 'pending';
 
+    // Hiring team members cannot edit a candidate once already reviewed
+    if (req.user.role === 'hiring_team' && currentStatus !== 'pending') {
+      return res.status(403).json({
+        success: false,
+        message: 'This application has already been reviewed and is locked for Hiring Team members.'
+      });
+    }
+
     // Admin cannot act on Pending applications until a Hiring Team member shortlists them first
     if (req.user.role === 'admin' && currentStatus === 'pending') {
       return res.status(403).json({
         success: false,
         message: 'Pending applications must be shortlisted by the Hiring Team before an Admin can confirm or decide.'
+      });
+    }
+
+    // Admin cannot edit final or rejected decisions once recorded (Superadmin only)
+    if (req.user.role === 'admin' && ['selected', 'not_selected', 'not_shortlisted'].includes(currentStatus)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Final decision has already been recorded.'
       });
     }
 
@@ -752,13 +794,14 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
+    const reviewerName = req.user.displayName || req.user.userId;
     const result = await setCandidateStatus(
       targetFormId,
       cohortSlug,
       submissionId,
       status,
       note,
-      req.user.userId,
+      reviewerName,
       req.user.role
     );
     res.json({
