@@ -3,8 +3,15 @@ const cors = require('cors');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
 const {
+  parseIstDate,
+  normalizeIstIso,
+  formatIstDateTime,
+  getIstDateKey
+} = require('./istTime');
+const {
   ALLOWED_STATUSES,
   getAllStatuses,
+  getCandidateReview,
   setCandidateStatus,
   getActiveCohortConfig,
   saveActiveCohortConfig,
@@ -44,7 +51,9 @@ function getEnvCohortDefaults() {
   const tallyFormId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
-  return { cohortName, tallyFormId, intakesOpen };
+  const intakeStartAt = normalizeIstIso(cleanEnv(process.env.INTAKE_START_AT)) || '';
+  const selectionUnlockAt = normalizeIstIso(cleanEnv(process.env.SELECTION_UNLOCK_AT)) || '';
+  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt };
 }
 
 function slugifyCohort(name) {
@@ -359,8 +368,8 @@ function buildStats(orderedQuestions, submissions) {
     else partial += 1;
 
     if (sub.submittedAt) {
-      const day = new Date(sub.submittedAt).toISOString().slice(0, 10);
-      dateCounts.set(day, (dateCounts.get(day) || 0) + 1);
+      const day = getIstDateKey(sub.submittedAt);
+      if (day) dateCounts.set(day, (dateCounts.get(day) || 0) + 1);
     }
   }
 
@@ -549,8 +558,8 @@ app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (r
 // Update active cohort config from /manage (Superadmin only)
 app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
-    const { cohortName, tallyFormId, intakesOpen } = req.body || {};
-    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen });
+    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt });
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({
@@ -624,6 +633,29 @@ app.get('/api/manage/submissions', requireAuth, async (req, res) => {
   }
 });
 
+// Fast MongoDB-only sync endpoint (no Tally API call) for near real-time multi-panel updates
+app.get('/api/manage/reviews-sync', requireAuth, async (req, res) => {
+  try {
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const formId = cleanEnv(req.query.formId) || activeConfig.tallyFormId;
+    const { statuses, storageMode } = await getAllStatuses(formId);
+    res.json({
+      success: true,
+      formId,
+      cohortConfig: activeConfig,
+      storageMode,
+      statuses,
+      syncedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error('[GET /api/manage/reviews-sync]', err);
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to sync review statuses.'
+    });
+  }
+});
+
 // Update candidate shortlist/selection status & optional reviewer note
 app.patch('/api/manage/status', requireAuth, async (req, res) => {
   try {
@@ -675,6 +707,44 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
     const cohortSlug = slugifyCohort(activeConfig.cohortName);
+    const currentReview = await getCandidateReview(targetFormId, submissionId);
+    const currentStatus = currentReview.status || 'pending';
+
+    // Admin cannot act on Pending applications until a Hiring Team member shortlists them first
+    if (req.user.role === 'admin' && currentStatus === 'pending') {
+      return res.status(403).json({
+        success: false,
+        message: 'Pending applications must be shortlisted by the Hiring Team before an Admin can confirm or decide.'
+      });
+    }
+
+    // Stage-gating: On-spot selection/rejection requires candidate to be shortlisted or confirmed first
+    if (['selected', 'not_selected'].includes(status)) {
+      if (!['shortlisted', 'shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Candidate must be shortlisted before selection or rejection.'
+        });
+      }
+
+      if (activeConfig.selectionUnlockAt && req.user.role !== 'superadmin') {
+        const unlockDate = parseIstDate(activeConfig.selectionUnlockAt);
+        if (unlockDate && Date.now() < unlockDate.getTime()) {
+          return res.status(403).json({
+            success: false,
+            message: `On-spot selection is locked until ${formatIstDateTime(unlockDate)}.`
+          });
+        }
+      }
+    }
+
+    // Stage-gating: Double-confirming requires candidate to be shortlisted first
+    if (status === 'shortlist_confirmed' && currentStatus === 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: 'Candidate must be shortlisted first before double-confirming.'
+      });
+    }
 
     const result = await setCandidateStatus(
       targetFormId,

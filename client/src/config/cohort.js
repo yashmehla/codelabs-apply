@@ -1,16 +1,31 @@
+import { parseIstDate } from '../utils/istTime';
+
 /**
  * Central Cohort / Hiring Configuration
  * -----------------------------------
  * Defaults can be overridden via:
- *   1) Vercel / Vite environment variables (VITE_COHORT_NAME, VITE_TALLY_FORM_ID, VITE_INTAKES_OPEN)
+ *   1) Vercel / Vite environment variables (VITE_COHORT_NAME, VITE_TALLY_FORM_ID, VITE_INTAKES_OPEN, VITE_INTAKE_START_AT)
  *   2) Runtime Cohort Settings saved in /manage (persisted in MongoDB when MONGODB_URI is set)
  */
 
 export const DEFAULT_COHORT_CONFIG = {
   cohortName: (import.meta.env.VITE_COHORT_NAME || 'Winter 2K27').trim(),
   tallyFormId: (import.meta.env.VITE_TALLY_FORM_ID || 'e5aP7o').trim(),
-  intakesOpen: String(import.meta.env.VITE_INTAKES_OPEN || 'true').toLowerCase() !== 'false'
+  intakesOpen: String(import.meta.env.VITE_INTAKES_OPEN || 'true').toLowerCase() !== 'false',
+  intakeStartAt: (import.meta.env.VITE_INTAKE_START_AT || '').trim(),
+  selectionUnlockAt: ''
 };
+
+export function getIntakeState(config) {
+  if (!config || config.intakesOpen === false) return 'closed';
+  if (config.intakeStartAt) {
+    const startDate = parseIstDate(config.intakeStartAt);
+    if (startDate && Date.now() < startDate.getTime()) {
+      return 'upcoming';
+    }
+  }
+  return 'open';
+}
 
 export function getTallyEmbedUrl(formId) {
   const cleanId = (formId || DEFAULT_COHORT_CONFIG.tallyFormId).trim();

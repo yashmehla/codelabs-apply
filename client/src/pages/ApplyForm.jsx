@@ -1,12 +1,18 @@
 import React, { useEffect } from 'react';
-import { DEFAULT_COHORT_CONFIG, getTallyEmbedUrl } from '../config/cohort';
+import { DEFAULT_COHORT_CONFIG, getIntakeState, getTallyEmbedUrl } from '../config/cohort';
+import { formatIstDateTime } from '../utils/istTime';
+
+function formatOpeningDate(iso) {
+  return formatIstDateTime(iso, '');
+}
 
 export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
-  const { cohortName, tallyFormId, intakesOpen } = cohortConfig;
+  const { cohortName, tallyFormId, intakeStartAt } = cohortConfig;
+  const intakeState = getIntakeState(cohortConfig);
   const tallyEmbedUrl = getTallyEmbedUrl(tallyFormId);
 
   useEffect(() => {
-    if (!intakesOpen) return;
+    if (intakeState !== 'open') return;
     // Initialize the Tally embed script
     if (window.Tally) {
       window.Tally.loadEmbeds();
@@ -19,7 +25,7 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
       };
       document.body.appendChild(script);
     }
-  }, [tallyEmbedUrl, intakesOpen]);
+  }, [tallyEmbedUrl, intakeState]);
 
   return (
     <main className="section apply-section">
@@ -40,11 +46,18 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         <div className="claude-card apply-card">
           {/* Top Live Status Bar */}
           <div className="apply-status-bar">
-            {intakesOpen ? (
+            {intakeState === 'open' ? (
               <>
                 <span className="status-dot is-open"></span>
                 <span className="apply-status-text">
                   Intakes Open &bull; CodeLABS Hirings {cohortName}
+                </span>
+              </>
+            ) : intakeState === 'upcoming' ? (
+              <>
+                <span className="status-dot" style={{ background: '#fbbf24' }}></span>
+                <span className="apply-status-text">
+                  Not Open Yet &bull; Opens {formatOpeningDate(intakeStartAt)}
                 </span>
               </>
             ) : (
@@ -57,7 +70,7 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             )}
           </div>
 
-          {intakesOpen ? (
+          {intakeState === 'open' ? (
             <iframe
               key={tallyEmbedUrl}
               data-tally-src={tallyEmbedUrl}
@@ -75,6 +88,15 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 background: 'transparent'
               }}
             ></iframe>
+          ) : intakeState === 'upcoming' ? (
+            <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+              <h2 className="font-serif" style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
+                Applications for {cohortName} are not open yet
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', fontSize: '0.95rem', lineHeight: 1.6 }}>
+                The application window opens on <strong>{formatOpeningDate(intakeStartAt)}</strong>. Please check back then to submit your application.
+              </p>
+            </div>
           ) : (
             <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
               <h2 className="font-serif" style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>

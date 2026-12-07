@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { parseIstDate, normalizeIstIso } = require('./istTime');
 
 const ALLOWED_STATUSES = [
   'pending',
@@ -158,6 +159,8 @@ async function getModels() {
         cohortName: { type: String, required: true },
         tallyFormId: { type: String, required: true },
         intakesOpen: { type: Boolean, default: true },
+        intakeStartAt: { type: String, default: '' },
+        selectionUnlockAt: { type: String, default: '' },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_configs' }
@@ -306,6 +309,24 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
 }
 
 /**
+ * Get a single candidate's current review status record.
+ */
+async function getCandidateReview(formId, submissionId) {
+  try {
+    const models = await getModels();
+    if (models) {
+      const doc = await models.HiringReviewModel.findOne({ formId, submissionId }).lean();
+      return doc ? { status: doc.status || 'pending', note: doc.note || '' } : { status: 'pending', note: '' };
+    }
+  } catch (err) {
+    console.warn('[statusStore] getCandidateReview failed:', err.message);
+  }
+  const tmp = loadTmpStore();
+  const rec = (tmp.reviews || {})[`${formId}:${submissionId}`];
+  return rec ? { status: rec.status || 'pending', note: rec.note || '' } : { status: 'pending', note: '' };
+}
+
+/**
  * Get active cohort config (MongoDB override -> env defaults).
  */
 async function getActiveCohortConfig(envDefaults) {
@@ -318,6 +339,8 @@ async function getActiveCohortConfig(envDefaults) {
           cohortName: doc.cohortName || envDefaults.cohortName,
           tallyFormId: doc.tallyFormId || envDefaults.tallyFormId,
           intakesOpen: typeof doc.intakesOpen === 'boolean' ? doc.intakesOpen : envDefaults.intakesOpen,
+          intakeStartAt: doc.intakeStartAt !== undefined ? normalizeIstIso(doc.intakeStartAt) : normalizeIstIso(envDefaults.intakeStartAt),
+          selectionUnlockAt: doc.selectionUnlockAt !== undefined ? normalizeIstIso(doc.selectionUnlockAt) : normalizeIstIso(envDefaults.selectionUnlockAt),
           source: 'mongodb'
         };
       }
@@ -344,13 +367,29 @@ async function getActiveCohortConfig(envDefaults) {
 /**
  * Save active cohort config (persists in MongoDB or /tmp fallback).
  */
-async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen }) {
+async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt }) {
   const cleanName = String(cohortName || '').trim().slice(0, 60);
   const cleanFormId = String(tallyFormId || '').trim().slice(0, 40);
   if (!cleanName || !cleanFormId) {
     throw new Error('Cohort Name and Tally Form ID are required.');
   }
   const openBool = Boolean(intakesOpen);
+  let cleanStart = '';
+  if (intakeStartAt && String(intakeStartAt).trim()) {
+    const parsedStart = parseIstDate(intakeStartAt);
+    if (!parsedStart) {
+      throw new Error('Invalid Application Start Date.');
+    }
+    cleanStart = parsedStart.toISOString();
+  }
+  let cleanUnlock = '';
+  if (selectionUnlockAt && String(selectionUnlockAt).trim()) {
+    const parsed = parseIstDate(selectionUnlockAt);
+    if (!parsed) {
+      throw new Error('Invalid Selection Unlock Date.');
+    }
+    cleanUnlock = parsed.toISOString();
+  }
   const now = new Date();
 
   const models = await getModels();
@@ -362,6 +401,8 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen }) 
           cohortName: cleanName,
           tallyFormId: cleanFormId,
           intakesOpen: openBool,
+          intakeStartAt: cleanStart,
+          selectionUnlockAt: cleanUnlock,
           updatedAt: now
         }
       },
@@ -372,6 +413,8 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen }) 
         cohortName: doc.cohortName,
         tallyFormId: doc.tallyFormId,
         intakesOpen: doc.intakesOpen,
+        intakeStartAt: doc.intakeStartAt || '',
+        selectionUnlockAt: doc.selectionUnlockAt || '',
         source: 'mongodb'
       }
     };
@@ -382,6 +425,8 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen }) 
     cohortName: cleanName,
     tallyFormId: cleanFormId,
     intakesOpen: openBool,
+    intakeStartAt: cleanStart,
+    selectionUnlockAt: cleanUnlock,
     updatedAt: now.toISOString()
   };
   saveTmpStore(tmp);
@@ -390,6 +435,8 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen }) 
       cohortName: cleanName,
       tallyFormId: cleanFormId,
       intakesOpen: openBool,
+      intakeStartAt: cleanStart,
+      selectionUnlockAt: cleanUnlock,
       source: 'ephemeral'
     }
   };
@@ -599,6 +646,7 @@ module.exports = {
   ALLOWED_STATUSES,
   STAFF_ROLES,
   getAllStatuses,
+  getCandidateReview,
   setCandidateStatus,
   getActiveCohortConfig,
   saveActiveCohortConfig,
