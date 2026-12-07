@@ -1625,7 +1625,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {sub.summary.name}
                             </button>
-                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem', whiteSpace: 'nowrap' }}>
                               ID: {sub.id}
                             </div>
                           </td>
