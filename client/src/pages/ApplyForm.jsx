@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
+import { DEFAULT_COHORT_CONFIG, getTallyEmbedUrl } from '../config/cohort';
 
-const TALLY_EMBED_URL = "https://tally.so/embed/e5aP7o?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1";
+export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
+  const { cohortName, tallyFormId, intakesOpen } = cohortConfig;
+  const tallyEmbedUrl = getTallyEmbedUrl(tallyFormId);
 
-export default function ApplyForm() {
   useEffect(() => {
+    if (!intakesOpen) return;
     // Initialize the Tally embed script
     if (window.Tally) {
       window.Tally.loadEmbeds();
@@ -16,7 +19,7 @@ export default function ApplyForm() {
       };
       document.body.appendChild(script);
     }
-  }, []);
+  }, [tallyEmbedUrl, intakesOpen]);
 
   return (
     <main className="section" style={{ minHeight: '82vh', paddingBottom: '4.5rem', paddingTop: '3.5rem' }}>
@@ -29,7 +32,7 @@ export default function ApplyForm() {
           </h1>
           
           <p style={{ maxWidth: '660px', margin: '0 auto', fontSize: '1.02rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-            Welcome to the official intake portal for <strong>CodeLABS</strong> at <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>. Submit your candidate credentials and technical domain preference for the <strong>Winter 2K27</strong> intake below.
+            Welcome to the official intake portal for <strong>CodeLABS</strong> at <strong>Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT)</strong>. Submit your candidate credentials and technical domain preference for the <strong>{cohortName}</strong> intake below.
           </p>
         </div>
 
@@ -50,29 +53,58 @@ export default function ApplyForm() {
             borderBottom: '1px solid rgba(186, 230, 253, 0.1)',
             gap: '0.65rem'
           }}>
-            <span className="pulse-indicator-emerald"></span>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
-              Intakes Open &bull; CodeLABS Hirings Winter 2K27
-            </span>
+            {intakesOpen ? (
+              <>
+                <span className="pulse-indicator-emerald"></span>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
+                  Intakes Open &bull; CodeLABS Hirings {cohortName}
+                </span>
+              </>
+            ) : (
+              <>
+                <span style={{
+                  width: '9px',
+                  height: '9px',
+                  borderRadius: '50%',
+                  background: '#f43f5e',
+                  display: 'inline-block',
+                  boxShadow: '0 0 10px rgba(244, 63, 94, 0.75)'
+                }}></span>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '0.01em' }}>
+                  Intakes Closed &bull; CodeLABS Hirings {cohortName}
+                </span>
+              </>
+            )}
           </div>
 
-          {/* Tally Responsive Iframe */}
-          <iframe
-            data-tally-src={TALLY_EMBED_URL}
-            loading="lazy"
-            width="100%"
-            height="700"
-            frameBorder="0"
-            marginHeight="0"
-            marginWidth="0"
-            title="CodeLABS Candidate Application Winter 2K27 • JMIT Radaur"
-            style={{
-              border: 'none',
-              width: '100%',
-              minHeight: '600px',
-              background: 'transparent'
-            }}
-          ></iframe>
+          {intakesOpen ? (
+            <iframe
+              key={tallyEmbedUrl}
+              data-tally-src={tallyEmbedUrl}
+              loading="lazy"
+              width="100%"
+              height="700"
+              frameBorder="0"
+              marginHeight="0"
+              marginWidth="0"
+              title={`CodeLABS Candidate Application ${cohortName} • JMIT Radaur`}
+              style={{
+                border: 'none',
+                width: '100%',
+                minHeight: '600px',
+                background: 'transparent'
+              }}
+            ></iframe>
+          ) : (
+            <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+              <h2 className="font-serif" style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
+                Applications for {cohortName} are now closed
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', fontSize: '0.95rem', lineHeight: 1.6 }}>
+                Thank you for your interest in CodeLABS. Follow our official channels for announcements regarding the next hiring cohort.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </main>

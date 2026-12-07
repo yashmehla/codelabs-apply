@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import ReactDOM from 'react-dom';
+import { DEFAULT_COHORT_CONFIG, slugifyCohort } from '../config/cohort';
 
 const STORAGE_KEY = 'codelabs_manage_secret';
 
@@ -62,7 +63,7 @@ async function parseJsonSafe(res) {
   }
 }
 
-export default function ManagePortal() {
+export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onConfigUpdated }) {
   const [secretKey, setSecretKey] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [passwordInput, setPasswordInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -75,6 +76,14 @@ export default function ManagePortal() {
   const [stats, setStats] = useState(null);
   const [storageMode, setStorageMode] = useState('');
   const [formId, setFormId] = useState('');
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cfgName, setCfgName] = useState(cohortConfig.cohortName || 'Winter 2K27');
+  const [cfgFormId, setCfgFormId] = useState(cohortConfig.tallyFormId || 'e5aP7o');
+  const [cfgOpen, setCfgOpen] = useState(cohortConfig.intakesOpen !== false);
+  const [savingCfg, setSavingCfg] = useState(false);
+  const [dbInfo, setDbInfo] = useState(null);
+  const [resettingDb, setResettingDb] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [breakdownFilter, setBreakdownFilter] = useState('all');
@@ -119,6 +128,12 @@ export default function ManagePortal() {
       setStats(data.stats || null);
       setStorageMode(data.storageMode || '');
       setFormId(data.formId || '');
+      if (data.cohortConfig) {
+        setCfgName(data.cohortConfig.cohortName || 'Winter 2K27');
+        setCfgFormId(data.cohortConfig.tallyFormId || 'e5aP7o');
+        setCfgOpen(data.cohortConfig.intakesOpen !== false);
+        if (onConfigUpdated) onConfigUpdated(data.cohortConfig);
+      }
       setIsAuthed(true);
     } catch (err) {
       setFetchError(err.message || 'Unable to connect to management API.');
@@ -277,7 +292,8 @@ export default function ManagePortal() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'CodeLABS_Winter2K27_Applicants.csv');
+      const slug = slugifyCohort(cohortConfig.cohortName) || 'cohort';
+      link.setAttribute('download', `CodeLABS_${slug}_Applicants.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -318,6 +334,98 @@ export default function ManagePortal() {
     setNoteDraft(candidate.note || '');
   };
 
+  const openSettingsModal = async () => {
+    setCfgName(cohortConfig.cohortName || 'Winter 2K27');
+    setCfgFormId(cohortConfig.tallyFormId || 'e5aP7o');
+    setCfgOpen(cohortConfig.intakesOpen !== false);
+    setSettingsOpen(true);
+    try {
+      const res = await fetch('/api/manage/db-status', {
+        headers: { 'x-management-key': secretKey }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDbInfo(data.db || null);
+      }
+    } catch {
+      // ignore diagnostics error
+    }
+  };
+
+  const handleSaveCohortSettings = async (e) => {
+    e.preventDefault();
+    setSavingCfg(true);
+    try {
+      const res = await fetch('/api/manage/config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-management-key': secretKey
+        },
+        body: JSON.stringify({
+          cohortName: cfgName,
+          tallyFormId: cfgFormId,
+          intakesOpen: cfgOpen
+        })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to save cohort settings.');
+      }
+      if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+      showToast('success', `Active cohort updated to ${data.config.cohortName}`);
+      setSettingsOpen(false);
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'Could not save cohort settings.');
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleResetCohortToEnv = async () => {
+    setSavingCfg(true);
+    try {
+      const res = await fetch('/api/manage/config', {
+        method: 'DELETE',
+        headers: { 'x-management-key': secretKey }
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to reset cohort settings.');
+      }
+      if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+      showToast('success', 'Reverted to Vercel environment defaults.');
+      setSettingsOpen(false);
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'Reset failed.');
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleResetDbCache = async () => {
+    setResettingDb(true);
+    try {
+      const res = await fetch('/api/manage/db-reset', {
+        method: 'POST',
+        headers: { 'x-management-key': secretKey }
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'DB reconnect failed.');
+      }
+      setDbInfo(data.db || null);
+      showToast('success', data.db?.connected ? 'MongoDB reconnected cleanly.' : 'DB cache cleared.');
+      fetchData(secretKey);
+    } catch (err) {
+      showToast('error', err.message || 'DB reset failed.');
+    } finally {
+      setResettingDb(false);
+    }
+  };
+
   // Unauthenticated Passkey Gate
   if (!isAuthed) {
     return (
@@ -332,7 +440,7 @@ export default function ManagePortal() {
                 textTransform: 'uppercase',
                 color: 'var(--accent-ice)'
               }}>
-                CodeLABS &bull; Winter 2K27
+                CodeLABS &bull; {cohortConfig.cohortName}
               </span>
               <h1 className="font-serif" style={{ fontSize: '2rem', color: 'var(--text-primary)', marginTop: '0.35rem', lineHeight: 1.2 }}>
                 Management <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
@@ -382,7 +490,118 @@ export default function ManagePortal() {
             </form>
           </div>
         </div>
-      </main>
+        {/* Cohort Settings & DB Modal */}
+      {settingsOpen &&
+        ReactDOM.createPortal(
+          <div className="manage-modal-backdrop" onClick={() => setSettingsOpen(false)}>
+            <div
+              className="claude-card manage-modal-card"
+              style={{ maxWidth: '540px' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cohort Settings"
+            >
+              <div className="manage-modal-header">
+                <div>
+                  <div style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--accent-ice)' }}>
+                    PORTAL CONFIGURATION
+                  </div>
+                  <h2 className="font-serif" style={{ fontSize: '1.6rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                    Cohort &amp; Database Settings
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="btn-outline btn-sm"
+                >
+                  Close
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveCohortSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div>
+                  <label htmlFor="cfg-cohort-name" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                    Cohort / Hiring Name (e.g. Winter 2K27, Fall 2K27)
+                  </label>
+                  <input
+                    id="cfg-cohort-name"
+                    type="text"
+                    value={cfgName}
+                    onChange={(e) => setCfgName(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%' }}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-tally-id" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                    Tally Form ID (from tally.so/embed/&lt;ID&gt;)
+                  </label>
+                  <input
+                    id="cfg-tally-id"
+                    type="text"
+                    value={cfgFormId}
+                    onChange={(e) => setCfgFormId(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%', fontFamily: 'var(--font-mono)' }}
+                    required
+                  />
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  <input
+                    type="checkbox"
+                    checked={cfgOpen}
+                    onChange={(e) => setCfgOpen(e.target.checked)}
+                    style={{ width: '16px', height: '16px', accentColor: '#38bdf8' }}
+                  />
+                  <span>Intakes Open (uncheck to close public portal)</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                  <button type="submit" disabled={savingCfg} className="btn-white btn-sm">
+                    {savingCfg ? 'Saving...' : 'Save Cohort Settings'}
+                  </button>
+                  <button type="button" disabled={savingCfg} onClick={handleResetCohortToEnv} className="btn-outline btn-sm">
+                    Reset to Env Defaults
+                  </button>
+                </div>
+              </form>
+
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(186, 230, 253, 0.1)' }}>
+                <div style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                  MongoDB Connection &amp; Cache
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+                  {dbInfo ? (
+                    dbInfo.connected ? (
+                      <span>Connected to <strong style={{ color: '#34d399' }}>{dbInfo.dbName || 'MongoDB'}</strong> ({dbInfo.host})</span>
+                    ) : dbInfo.configured ? (
+                      <span style={{ color: '#fda4af' }}>Configured but disconnected: {dbInfo.error || 'Unknown error'}</span>
+                    ) : (
+                      <span>MONGODB_URI not set (using temporary storage)</span>
+                    )
+                  ) : (
+                    <span>Storage mode: {storageMode || 'checking...'}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={resettingDb}
+                  onClick={handleResetDbCache}
+                  className="btn-outline btn-sm"
+                >
+                  {resettingDb ? 'Reconnecting...' : 'Reconnect DB & Clear Cache'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </main>
     );
   }
 
@@ -420,11 +639,18 @@ export default function ManagePortal() {
               )}
             </div>
             <h1 className="font-serif" style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.75rem)', color: 'var(--text-primary)', lineHeight: 1.15 }}>
-              Winter 2K27 <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Management</span>
+              {cohortConfig.cohortName} <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Management</span>
             </h1>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={openSettingsModal}
+              className="btn-outline btn-sm"
+            >
+              Cohort Settings
+            </button>
             <button
               type="button"
               onClick={() => fetchData(secretKey)}
@@ -857,6 +1083,117 @@ export default function ManagePortal() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+      {/* Cohort Settings & DB Modal */}
+      {settingsOpen &&
+        ReactDOM.createPortal(
+          <div className="manage-modal-backdrop" onClick={() => setSettingsOpen(false)}>
+            <div
+              className="claude-card manage-modal-card"
+              style={{ maxWidth: '540px' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cohort Settings"
+            >
+              <div className="manage-modal-header">
+                <div>
+                  <div style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--accent-ice)' }}>
+                    PORTAL CONFIGURATION
+                  </div>
+                  <h2 className="font-serif" style={{ fontSize: '1.6rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                    Cohort &amp; Database Settings
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="btn-outline btn-sm"
+                >
+                  Close
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveCohortSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div>
+                  <label htmlFor="cfg-cohort-name" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                    Cohort / Hiring Name (e.g. Winter 2K27, Fall 2K27)
+                  </label>
+                  <input
+                    id="cfg-cohort-name"
+                    type="text"
+                    value={cfgName}
+                    onChange={(e) => setCfgName(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%' }}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-tally-id" style={{ display: 'block', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                    Tally Form ID (from tally.so/embed/&lt;ID&gt;)
+                  </label>
+                  <input
+                    id="cfg-tally-id"
+                    type="text"
+                    value={cfgFormId}
+                    onChange={(e) => setCfgFormId(e.target.value)}
+                    className="manage-input"
+                    style={{ width: '100%', fontFamily: 'var(--font-mono)' }}
+                    required
+                  />
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  <input
+                    type="checkbox"
+                    checked={cfgOpen}
+                    onChange={(e) => setCfgOpen(e.target.checked)}
+                    style={{ width: '16px', height: '16px', accentColor: '#38bdf8' }}
+                  />
+                  <span>Intakes Open (uncheck to close public portal)</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                  <button type="submit" disabled={savingCfg} className="btn-white btn-sm">
+                    {savingCfg ? 'Saving...' : 'Save Cohort Settings'}
+                  </button>
+                  <button type="button" disabled={savingCfg} onClick={handleResetCohortToEnv} className="btn-outline btn-sm">
+                    Reset to Env Defaults
+                  </button>
+                </div>
+              </form>
+
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(186, 230, 253, 0.1)' }}>
+                <div style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                  MongoDB Connection &amp; Cache
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+                  {dbInfo ? (
+                    dbInfo.connected ? (
+                      <span>Connected to <strong style={{ color: '#34d399' }}>{dbInfo.dbName || 'MongoDB'}</strong> ({dbInfo.host})</span>
+                    ) : dbInfo.configured ? (
+                      <span style={{ color: '#fda4af' }}>Configured but disconnected: {dbInfo.error || 'Unknown error'}</span>
+                    ) : (
+                      <span>MONGODB_URI not set (using temporary storage)</span>
+                    )
+                  ) : (
+                    <span>Storage mode: {storageMode || 'checking...'}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={resettingDb}
+                  onClick={handleResetDbCache}
+                  className="btn-outline btn-sm"
+                >
+                  {resettingDb ? 'Reconnecting...' : 'Reconnect DB & Clear Cache'}
+                </button>
               </div>
             </div>
           </div>,
