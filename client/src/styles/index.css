@@ -1313,9 +1313,9 @@ body {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 600;
-  padding: 0.18rem 0.5rem;
+  padding: 0.14rem 0.42rem;
   border-radius: 4px;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -1324,22 +1324,53 @@ body {
 .manage-row-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.3rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: nowrap;
 }
 
 .manage-act-btn {
   background: #18181b;
   border: 1px solid #27272a;
-  color: #d4d4d8;
+  color: #e4e4e7;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  padding: 0.26rem 0.52rem;
-  border-radius: 5px;
+  padding: 0.34rem 0.68rem;
+  border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.14s ease;
+}
+
+.manage-act-btn.is-lg {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.manage-act-btn.is-approve-white {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #09090b;
+}
+
+.manage-act-btn.is-approve-white:hover:not(:disabled) {
+  background: #e4e4e7;
+  border-color: #e4e4e7;
+  color: #09090b;
+}
+
+.manage-act-btn.is-reject-black {
+  background: #09090b;
+  border-color: #3f3f46;
+  color: #fafafa;
+}
+
+.manage-act-btn.is-reject-black:hover:not(:disabled) {
+  background: #18181b;
+  border-color: #71717a;
+  color: #ffffff;
 }
 
 .manage-act-btn:hover:not(:disabled) {
@@ -1354,9 +1385,9 @@ body {
 }
 
 .manage-act-btn.is-shortlist.is-current {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: #38bdf8;
-  color: #e0f2fe;
+  background: rgba(250, 204, 21, 0.16);
+  border-color: #facc15;
+  color: #fef08a;
 }
 
 .manage-act-btn.is-not-shortlist.is-current {
@@ -1366,9 +1397,9 @@ body {
 }
 
 .manage-act-btn.is-confirmed.is-current {
-  background: rgba(167, 139, 250, 0.18);
-  border-color: #a78bfa;
-  color: #ede9fe;
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #e0f2fe;
 }
 
 .manage-act-btn.is-select.is-current {
