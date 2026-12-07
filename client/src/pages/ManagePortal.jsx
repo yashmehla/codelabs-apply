@@ -1625,7 +1625,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {sub.summary.name}
                             </button>
-                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem', whiteSpace: 'nowrap' }}>
                               ID: {sub.id}
                             </div>
                           </td>
@@ -1958,6 +1958,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 ) : role === 'admin' && ['selected', 'not_selected', 'not_shortlisted'].includes(activeCandidate.status) ? (
                   <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
                     Already marked as <strong style={{ color: (STATUS_META[activeCandidate.status] || STATUS_META.pending).color }}>{STATUS_META[activeCandidate.status]?.label || activeCandidate.status}</strong>.
+                  </div>
+                ) : role === 'admin' && activeCandidate.status === 'shortlist_confirmed' && statusFilter !== 'shortlist_confirmed' ? (
+                  <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
+                    Approved for <strong style={{ color: STATUS_META.shortlist_confirmed.color }}>Interview</strong>. Open from the <strong>Interview</strong> tab to Select or Reject.
                   </div>
                 ) : (
                   <>

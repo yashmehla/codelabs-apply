@@ -33,12 +33,22 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         
         {/* Header Intro */}
         <div className="apply-hero">
-          <h1 className="hero-title font-serif" style={{ fontSize: 'clamp(2.1rem, 5vw, 3.5rem)', marginBottom: '0.75rem', lineHeight: 1.12 }}>
-            Candidate Application <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
+          <h1
+            className="hero-title"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontWeight: 700,
+              letterSpacing: '-0.03em',
+              fontSize: 'clamp(2.1rem, 5vw, 3.4rem)',
+              marginBottom: '0.7rem',
+              lineHeight: 1.1
+            }}
+          >
+            Candidate Application <span style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
           </h1>
           
           <p className="apply-subtitle">
-            Official intake portal for <strong>CodeLABS</strong> at <strong>JMIT Radaur</strong> &mdash; <strong>{cohortName}</strong>.
+            Official intake portal for <strong>CodeLABS</strong> at <strong>JMIT Radaur</strong> &bull; <strong>{cohortName}</strong>.
           </p>
         </div>
 
@@ -90,7 +100,7 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             ></iframe>
           ) : intakeState === 'upcoming' ? (
             <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
-              <h2 className="font-serif" style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.02em', fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
                 Applications for {cohortName} are not open yet
               </h2>
               <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', fontSize: '0.95rem', lineHeight: 1.6 }}>
@@ -99,7 +109,7 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             </div>
           ) : (
             <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
-              <h2 className="font-serif" style={{ fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.02em', fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
                 Applications for {cohortName} are now closed
               </h2>
               <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', fontSize: '0.95rem', lineHeight: 1.6 }}>
