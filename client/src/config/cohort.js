@@ -13,6 +13,7 @@ export const DEFAULT_COHORT_CONFIG = {
   tallyFormId: (import.meta.env.VITE_TALLY_FORM_ID || 'e5aP7o').trim(),
   intakesOpen: String(import.meta.env.VITE_INTAKES_OPEN || 'true').toLowerCase() !== 'false',
   intakeStartAt: (import.meta.env.VITE_INTAKE_START_AT || '').trim(),
+  intakeEndAt: (import.meta.env.VITE_INTAKE_END_AT || '').trim(),
   selectionUnlockAt: ''
 };
 
@@ -22,6 +23,12 @@ export function getIntakeState(config) {
     const startDate = parseIstDate(config.intakeStartAt);
     if (startDate && Date.now() < startDate.getTime()) {
       return 'upcoming';
+    }
+  }
+  if (config.intakeEndAt) {
+    const endDate = parseIstDate(config.intakeEndAt);
+    if (endDate && Date.now() >= endDate.getTime()) {
+      return 'closed';
     }
   }
   return 'open';

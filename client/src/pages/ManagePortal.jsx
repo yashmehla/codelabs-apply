@@ -104,6 +104,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const [cfgFormId, setCfgFormId] = useState(cohortConfig.tallyFormId || 'e5aP7o');
   const [cfgOpen, setCfgOpen] = useState(cohortConfig.intakesOpen !== false);
   const [cfgStartAt, setCfgStartAt] = useState(toLocalDatetimeInput(cohortConfig.intakeStartAt));
+  const [cfgEndAt, setCfgEndAt] = useState(toLocalDatetimeInput(cohortConfig.intakeEndAt));
   const [cfgUnlockAt, setCfgUnlockAt] = useState(toLocalDatetimeInput(cohortConfig.selectionUnlockAt));
   const [savingCfg, setSavingCfg] = useState(false);
   const [dbInfo, setDbInfo] = useState(null);
@@ -199,6 +200,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         setCfgFormId(data.cohortConfig.tallyFormId || 'e5aP7o');
         setCfgOpen(data.cohortConfig.intakesOpen !== false);
         setCfgStartAt(toLocalDatetimeInput(data.cohortConfig.intakeStartAt));
+        setCfgEndAt(toLocalDatetimeInput(data.cohortConfig.intakeEndAt));
         setCfgUnlockAt(toLocalDatetimeInput(data.cohortConfig.selectionUnlockAt));
         if (onConfigUpdatedRef.current) onConfigUpdatedRef.current(data.cohortConfig);
       }
@@ -839,6 +841,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     setCfgFormId(cohortConfig.tallyFormId || 'e5aP7o');
     setCfgOpen(cohortConfig.intakesOpen !== false);
     setCfgStartAt(toLocalDatetimeInput(cohortConfig.intakeStartAt));
+    setCfgEndAt(toLocalDatetimeInput(cohortConfig.intakeEndAt));
     setCfgUnlockAt(toLocalDatetimeInput(cohortConfig.selectionUnlockAt));
     setSettingsOpen(true);
     try {
@@ -869,6 +872,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           tallyFormId: cfgFormId,
           intakesOpen: cfgOpen,
           intakeStartAt: fromIstDatetimeInput(cfgStartAt),
+          intakeEndAt: fromIstDatetimeInput(cfgEndAt),
           selectionUnlockAt: fromIstDatetimeInput(cfgUnlockAt)
         })
       });
@@ -882,6 +886,38 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       fetchData(authToken);
     } catch (err) {
       showToast('error', err.message || 'Could not save cohort settings.');
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleToggleImmediateClose = async (nextOpen) => {
+    setSavingCfg(true);
+    try {
+      const res = await fetch('/api/manage/config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-management-key': authToken
+        },
+        body: JSON.stringify({
+          cohortName: cfgName,
+          tallyFormId: cfgFormId,
+          intakesOpen: nextOpen,
+          intakeStartAt: fromIstDatetimeInput(cfgStartAt),
+          intakeEndAt: fromIstDatetimeInput(cfgEndAt),
+          selectionUnlockAt: fromIstDatetimeInput(cfgUnlockAt)
+        })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update portal status.');
+      }
+      setCfgOpen(nextOpen);
+      if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+      showToast('success', nextOpen ? 'Application portal reopened.' : 'Application portal closed immediately.');
+    } catch (err) {
+      showToast('error', err.message || 'Could not update portal status.');
     } finally {
       setSavingCfg(false);
     }
@@ -1051,32 +1087,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     }
 
     if (role === 'hiring_team') {
+      // Hiring team cannot re-edit already reviewed candidates
       return (
-        <>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'shortlisted' })}
-            className={`manage-act-btn is-shortlist ${sub.status === 'shortlisted' ? 'is-current' : ''}`}
-          >
-            Shortlist
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_shortlisted' })}
-            className={`manage-act-btn is-not-shortlist ${sub.status === 'not_shortlisted' ? 'is-current' : ''}`}
-          >
-            Reject
-          </button>
-          <button
-            type="button"
-            onClick={() => openCandidateModal(sub)}
-            className="manage-act-btn"
-          >
-            View
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => openCandidateModal(sub)}
+          className="manage-act-btn is-lg"
+        >
+          View
+        </button>
       );
     }
 
@@ -1495,14 +1514,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               </span>
               <div className="manage-bulk-actions">
                 {role === 'hiring_team' ? (
-                  <>
-                    <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'shortlisted' })} className="manage-act-btn is-shortlist">
-                      Shortlist
-                    </button>
-                    <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_shortlisted' })} className="manage-act-btn is-not-shortlist">
-                      Reject
-                    </button>
-                  </>
+                  statusFilter === 'pending' ? (
+                    <>
+                      <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'shortlisted' })} className="manage-act-btn is-approve-white">
+                        Shortlist
+                      </button>
+                      <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_shortlisted' })} className="manage-act-btn is-reject-black">
+                        Reject
+                      </button>
+                    </>
+                  ) : null
                 ) : statusFilter === 'shortlist_confirmed' ? (
                   <>
                     <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
@@ -1726,38 +1747,23 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                         </div>
                       )}
 
-                      {!isReviewed ? (
+                      {!isReviewed || role === 'hiring_team' ? (
                         <button
                           type="button"
                           onClick={() => openCandidateModal(sub)}
-                          className={`manage-btn ${role === 'admin' ? '' : 'is-active'}`}
+                          className={`manage-btn ${role === 'admin' || isReviewed ? '' : 'is-active'}`}
                           style={{ width: '100%', justifyContent: 'center' }}
                         >
-                          {role === 'admin' ? 'View Only (Awaiting Hiring Team)' : 'Review Application'}
+                          {role === 'admin'
+                            ? 'View Only (Awaiting Hiring Team)'
+                            : isReviewed
+                              ? 'View Application (Reviewed)'
+                              : 'Review Application'}
                         </button>
                       ) : (
                         <>
                           <div className="manage-mobile-actions">
-                            {role === 'hiring_team' ? (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'shortlisted' })}
-                                  className={`manage-act-btn is-shortlist ${sub.status === 'shortlisted' ? 'is-current' : ''}`}
-                                >
-                                  Shortlist
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_shortlisted' })}
-                                  className={`manage-act-btn is-not-shortlist ${sub.status === 'not_shortlisted' ? 'is-current' : ''}`}
-                                >
-                                  Reject
-                                </button>
-                              </>
-                            ) : ['admin_queue', 'shortlisted'].includes(statusFilter) && sub.status === 'shortlisted' ? (
+                            {['admin_queue', 'shortlisted'].includes(statusFilter) && sub.status === 'shortlisted' ? (
                               <>
                                 <button
                                   type="button"
@@ -1932,53 +1938,55 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
               {/* Reviewer Note & Decision Buttons at Bottom */}
               <div style={{ paddingTop: '1.1rem', borderTop: '1px solid #27272a' }}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                    {role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
-                      ? <>Decision Note <span style={{ color: '#f43f5e' }}>* (Required)</span></>
-                      : 'Decision Note (Optional for Shortlist Approval)'}
-                  </label>
-                  <input
-                    ref={noteInputRef}
-                    id="reviewer-note"
-                    type="text"
-                    value={noteDraft}
-                    onChange={(e) => {
-                      setNoteDraft(e.target.value);
-                      if (noteError) setNoteError('');
-                    }}
-                    placeholder={
-                      role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
-                        ? 'Enter your note before clicking a decision...'
-                        : 'Optional note (goes with your decision)...'
-                    }
-                    className="manage-input"
-                    style={{ width: '100%', borderColor: noteError ? '#f43f5e' : undefined }}
-                  />
-                  {noteError && (
-                    <div style={{ color: '#fda4af', fontSize: '0.78rem', marginTop: '0.35rem' }}>
-                      {noteError}
-                    </div>
-                  )}
-                </div>
-
-                {/* Status Controls (Role & Stage Specific) */}
-                <div>
-                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                    {role === 'hiring_team'
-                      ? 'Stage 1: Decision (Shortlist or Not Shortlisted)'
-                      : role === 'admin' && activeCandidate.status === 'pending'
-                        ? 'Pending Application (Awaiting Hiring Team Shortlist)'
-                        : role === 'admin' && activeCandidate.status === 'shortlisted'
-                          ? 'Stage 2: Shortlist Confirmation (Approve for Interview or Reject)'
-                          : 'Stage 3: Interview Decision (Select or Reject)'}
+                {role === 'hiring_team' && activeCandidate.status !== 'pending' ? (
+                  <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
+                    Already reviewed as <strong style={{ color: (STATUS_META[activeCandidate.status] || STATUS_META.pending).color }}>{STATUS_META[activeCandidate.status]?.label || activeCandidate.status}</strong>. Hiring Team members cannot edit a decision once submitted.
                   </div>
-                  {role === 'admin' && activeCandidate.status === 'pending' ? (
-                    <div style={{ fontSize: '0.82rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
-                      This application is still <strong>Pending</strong>. An Admin can approve or reject once a Hiring Team member shortlists it.
+                ) : role === 'admin' && activeCandidate.status === 'pending' ? (
+                  <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
+                    This application is still <strong>Pending</strong>. An Admin can approve or reject once a Hiring Team member shortlists it.
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ marginBottom: '1rem' }}>
+                      <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                        {role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
+                          ? <>Decision Note <span style={{ color: '#f43f5e' }}>* (Required)</span></>
+                          : 'Decision Note (Optional for Shortlist Approval)'}
+                      </label>
+                      <input
+                        ref={noteInputRef}
+                        id="reviewer-note"
+                        type="text"
+                        value={noteDraft}
+                        onChange={(e) => {
+                          setNoteDraft(e.target.value);
+                          if (noteError) setNoteError('');
+                        }}
+                        placeholder={
+                          role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
+                            ? 'Enter your note before clicking a decision...'
+                            : 'Optional note (goes with your decision)...'
+                        }
+                        className="manage-input"
+                        style={{ width: '100%', borderColor: noteError ? '#f43f5e' : undefined }}
+                      />
+                      {noteError && (
+                        <div style={{ color: '#fda4af', fontSize: '0.78rem', marginTop: '0.35rem' }}>
+                          {noteError}
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <>
+
+                    {/* Status Controls (Role & Stage Specific) */}
+                    <div>
+                      <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                        {role === 'hiring_team'
+                          ? 'Stage 1: Decision (Shortlist or Not Shortlisted)'
+                          : role === 'admin' && activeCandidate.status === 'shortlisted'
+                            ? 'Stage 2: Shortlist Confirmation (Approve for Interview or Reject)'
+                            : 'Stage 3: Interview Decision (Select or Reject)'}
+                      </div>
                       {selectionLocked && ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status) && (
                         <div style={{ fontSize: '0.78rem', color: '#fbbf24', marginBottom: '0.55rem' }}>
                           Interview selection &amp; rejection unlocks on {formatDateTime(cohortConfig.selectionUnlockAt)}.
@@ -2043,9 +2051,9 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             );
                           })}
                       </div>
-                    </>
-                  )}
-                </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>,
@@ -2388,6 +2396,27 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </div>
 
                 <div>
+                  <label htmlFor="cfg-end-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                    Application Close Date &amp; Time in IST (optional — auto-closes portal then)
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      id="cfg-end-at"
+                      type="datetime-local"
+                      value={cfgEndAt}
+                      onChange={(e) => setCfgEndAt(e.target.value)}
+                      className="manage-input"
+                      style={{ flex: 1 }}
+                    />
+                    {cfgEndAt && (
+                      <button type="button" onClick={() => setCfgEndAt('')} className="manage-btn">
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
                   <label htmlFor="cfg-unlock-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
                     Post-Interview Selection Unlock Date &amp; Time in IST (optional)
                   </label>
@@ -2408,15 +2437,31 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   </div>
                 </div>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.86rem', color: 'var(--text-primary)' }}>
-                  <input
-                    type="checkbox"
-                    checked={cfgOpen}
-                    onChange={(e) => setCfgOpen(e.target.checked)}
-                    className="manage-checkbox"
-                  />
-                  <span>Intakes Open (uncheck to close public portal)</span>
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.55rem', padding: '0.65rem 0.85rem', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '0.82rem', color: cfgOpen ? '#34d399' : '#fda4af', fontFamily: 'var(--font-mono)' }}>
+                    Portal Status: {cfgOpen ? 'OPEN' : 'CLOSED IMMEDIATELY'}
+                  </span>
+                  {cfgOpen ? (
+                    <button
+                      type="button"
+                      disabled={savingCfg}
+                      onClick={() => handleToggleImmediateClose(false)}
+                      className="manage-act-btn is-reject-black"
+                      style={{ borderColor: '#f43f5e', color: '#fda4af' }}
+                    >
+                      Close Immediately
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={savingCfg}
+                      onClick={() => handleToggleImmediateClose(true)}
+                      className="manage-act-btn is-approve-white"
+                    >
+                      Reopen Portal
+                    </button>
+                  )}
+                </div>
 
                 <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
                   <button type="submit" disabled={savingCfg} className="manage-btn-primary">

@@ -160,6 +160,7 @@ async function getModels() {
         tallyFormId: { type: String, required: true },
         intakesOpen: { type: Boolean, default: true },
         intakeStartAt: { type: String, default: '' },
+        intakeEndAt: { type: String, default: '' },
         selectionUnlockAt: { type: String, default: '' },
         updatedAt: { type: Date, default: Date.now }
       },
@@ -340,6 +341,7 @@ async function getActiveCohortConfig(envDefaults) {
           tallyFormId: doc.tallyFormId || envDefaults.tallyFormId,
           intakesOpen: typeof doc.intakesOpen === 'boolean' ? doc.intakesOpen : envDefaults.intakesOpen,
           intakeStartAt: doc.intakeStartAt !== undefined ? normalizeIstIso(doc.intakeStartAt) : normalizeIstIso(envDefaults.intakeStartAt),
+          intakeEndAt: doc.intakeEndAt !== undefined ? normalizeIstIso(doc.intakeEndAt) : normalizeIstIso(envDefaults.intakeEndAt),
           selectionUnlockAt: doc.selectionUnlockAt !== undefined ? normalizeIstIso(doc.selectionUnlockAt) : normalizeIstIso(envDefaults.selectionUnlockAt),
           source: 'mongodb'
         };
@@ -367,7 +369,7 @@ async function getActiveCohortConfig(envDefaults) {
 /**
  * Save active cohort config (persists in MongoDB or /tmp fallback).
  */
-async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt }) {
+async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt }) {
   const cleanName = String(cohortName || '').trim().slice(0, 60);
   const cleanFormId = String(tallyFormId || '').trim().slice(0, 40);
   if (!cleanName || !cleanFormId) {
@@ -381,6 +383,14 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
       throw new Error('Invalid Application Start Date.');
     }
     cleanStart = parsedStart.toISOString();
+  }
+  let cleanEnd = '';
+  if (intakeEndAt && String(intakeEndAt).trim()) {
+    const parsedEnd = parseIstDate(intakeEndAt);
+    if (!parsedEnd) {
+      throw new Error('Invalid Application Close Date.');
+    }
+    cleanEnd = parsedEnd.toISOString();
   }
   let cleanUnlock = '';
   if (selectionUnlockAt && String(selectionUnlockAt).trim()) {
@@ -402,6 +412,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
           tallyFormId: cleanFormId,
           intakesOpen: openBool,
           intakeStartAt: cleanStart,
+          intakeEndAt: cleanEnd,
           selectionUnlockAt: cleanUnlock,
           updatedAt: now
         }
@@ -414,6 +425,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
         tallyFormId: doc.tallyFormId,
         intakesOpen: doc.intakesOpen,
         intakeStartAt: doc.intakeStartAt || '',
+        intakeEndAt: doc.intakeEndAt || '',
         selectionUnlockAt: doc.selectionUnlockAt || '',
         source: 'mongodb'
       }
@@ -426,6 +438,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
     tallyFormId: cleanFormId,
     intakesOpen: openBool,
     intakeStartAt: cleanStart,
+    intakeEndAt: cleanEnd,
     selectionUnlockAt: cleanUnlock,
     updatedAt: now.toISOString()
   };
@@ -436,6 +449,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
       tallyFormId: cleanFormId,
       intakesOpen: openBool,
       intakeStartAt: cleanStart,
+      intakeEndAt: cleanEnd,
       selectionUnlockAt: cleanUnlock,
       source: 'ephemeral'
     }

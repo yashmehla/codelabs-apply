@@ -52,8 +52,9 @@ function getEnvCohortDefaults() {
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
   const intakeStartAt = normalizeIstIso(cleanEnv(process.env.INTAKE_START_AT)) || '';
+  const intakeEndAt = normalizeIstIso(cleanEnv(process.env.INTAKE_END_AT)) || '';
   const selectionUnlockAt = normalizeIstIso(cleanEnv(process.env.SELECTION_UNLOCK_AT)) || '';
-  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt };
+  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt };
 }
 
 function slugifyCohort(name) {
@@ -558,8 +559,8 @@ app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (r
 // Update active cohort config from /manage (Superadmin only)
 app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
-    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt } = req.body || {};
-    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt });
+    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, intakeEndAt, selectionUnlockAt });
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({
@@ -715,6 +716,14 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     const cohortSlug = slugifyCohort(activeConfig.cohortName);
     const currentReview = await getCandidateReview(targetFormId, submissionId);
     const currentStatus = currentReview.status || 'pending';
+
+    // Hiring team members cannot edit a candidate once already reviewed
+    if (req.user.role === 'hiring_team' && currentStatus !== 'pending') {
+      return res.status(403).json({
+        success: false,
+        message: 'This application has already been reviewed and is locked for Hiring Team members.'
+      });
+    }
 
     // Admin cannot act on Pending applications until a Hiring Team member shortlists them first
     if (req.user.role === 'admin' && currentStatus === 'pending') {
