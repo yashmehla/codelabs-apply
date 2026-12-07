@@ -1130,8 +1130,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       );
     }
 
-    // Admin & Superadmin in Interview tab (`shortlist_confirmed` / `selected` / `not_selected`): Select or Reject
-    if (['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) && ['shortlist_confirmed', 'selected', 'not_selected'].includes(sub.status)) {
+    // Admin in Interview tab (`shortlist_confirmed`): Select or Reject (Superadmin can also edit selected/not_selected)
+    if (
+      ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
+      (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status)))
+    ) {
       return (
         <>
           <button
@@ -1782,7 +1785,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                   Reject
                                 </button>
                               </>
-                            ) : ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) && ['shortlist_confirmed', 'selected', 'not_selected'].includes(sub.status) ? (
+                            ) : ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
+                              (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status))) ? (
                               <>
                                 <button
                                   type="button"
@@ -1945,6 +1949,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 ) : role === 'admin' && activeCandidate.status === 'pending' ? (
                   <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
                     This application is still <strong>Pending</strong> to review by Hiring team.
+                  </div>
+                ) : role === 'admin' && ['selected', 'not_selected', 'not_shortlisted'].includes(activeCandidate.status) ? (
+                  <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
+                    Already marked as <strong style={{ color: (STATUS_META[activeCandidate.status] || STATUS_META.pending).color }}>{STATUS_META[activeCandidate.status]?.label || activeCandidate.status}</strong>.
                   </div>
                 ) : (
                   <>

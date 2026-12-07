@@ -758,6 +758,14 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
+    // Admin cannot edit final or rejected decisions once recorded (Superadmin only)
+    if (req.user.role === 'admin' && ['selected', 'not_selected', 'not_shortlisted'].includes(currentStatus)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Final decision has already been recorded.'
+      });
+    }
+
     // Stage-gating: Final selection/rejection requires candidate to be approved for interview first
     if (['selected', 'not_selected'].includes(status)) {
       if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
