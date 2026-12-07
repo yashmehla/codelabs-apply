@@ -1,17 +1,9 @@
 import React, { useEffect } from 'react';
 import { DEFAULT_COHORT_CONFIG, getIntakeState, getTallyEmbedUrl } from '../config/cohort';
+import { formatIstDateTime } from '../utils/istTime';
 
 function formatOpeningDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return formatIstDateTime(iso, '');
 }
 
 export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {

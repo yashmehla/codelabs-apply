@@ -3,6 +3,12 @@ const cors = require('cors');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
 const {
+  parseIstDate,
+  normalizeIstIso,
+  formatIstDateTime,
+  getIstDateKey
+} = require('./istTime');
+const {
   ALLOWED_STATUSES,
   getAllStatuses,
   getCandidateReview,
@@ -45,8 +51,8 @@ function getEnvCohortDefaults() {
   const tallyFormId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
-  const intakeStartAt = cleanEnv(process.env.INTAKE_START_AT) || '';
-  const selectionUnlockAt = cleanEnv(process.env.SELECTION_UNLOCK_AT) || '';
+  const intakeStartAt = normalizeIstIso(cleanEnv(process.env.INTAKE_START_AT)) || '';
+  const selectionUnlockAt = normalizeIstIso(cleanEnv(process.env.SELECTION_UNLOCK_AT)) || '';
   return { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt };
 }
 
@@ -362,8 +368,8 @@ function buildStats(orderedQuestions, submissions) {
     else partial += 1;
 
     if (sub.submittedAt) {
-      const day = new Date(sub.submittedAt).toISOString().slice(0, 10);
-      dateCounts.set(day, (dateCounts.get(day) || 0) + 1);
+      const day = getIstDateKey(sub.submittedAt);
+      if (day) dateCounts.set(day, (dateCounts.get(day) || 0) + 1);
     }
   }
 
@@ -722,11 +728,11 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       }
 
       if (activeConfig.selectionUnlockAt && req.user.role !== 'superadmin') {
-        const unlockMs = new Date(activeConfig.selectionUnlockAt).getTime();
-        if (!Number.isNaN(unlockMs) && Date.now() < unlockMs) {
+        const unlockDate = parseIstDate(activeConfig.selectionUnlockAt);
+        if (unlockDate && Date.now() < unlockDate.getTime()) {
           return res.status(403).json({
             success: false,
-            message: `On-spot selection is locked until ${new Date(unlockMs).toLocaleString('en-IN')}.`
+            message: `On-spot selection is locked until ${formatIstDateTime(unlockDate)}.`
           });
         }
       }

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { parseIstDate, normalizeIstIso } = require('./istTime');
 
 const ALLOWED_STATUSES = [
   'pending',
@@ -338,8 +339,8 @@ async function getActiveCohortConfig(envDefaults) {
           cohortName: doc.cohortName || envDefaults.cohortName,
           tallyFormId: doc.tallyFormId || envDefaults.tallyFormId,
           intakesOpen: typeof doc.intakesOpen === 'boolean' ? doc.intakesOpen : envDefaults.intakesOpen,
-          intakeStartAt: doc.intakeStartAt !== undefined ? String(doc.intakeStartAt || '') : (envDefaults.intakeStartAt || ''),
-          selectionUnlockAt: doc.selectionUnlockAt !== undefined ? String(doc.selectionUnlockAt || '') : (envDefaults.selectionUnlockAt || ''),
+          intakeStartAt: doc.intakeStartAt !== undefined ? normalizeIstIso(doc.intakeStartAt) : normalizeIstIso(envDefaults.intakeStartAt),
+          selectionUnlockAt: doc.selectionUnlockAt !== undefined ? normalizeIstIso(doc.selectionUnlockAt) : normalizeIstIso(envDefaults.selectionUnlockAt),
           source: 'mongodb'
         };
       }
@@ -375,16 +376,16 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
   const openBool = Boolean(intakesOpen);
   let cleanStart = '';
   if (intakeStartAt && String(intakeStartAt).trim()) {
-    const parsedStart = new Date(intakeStartAt);
-    if (Number.isNaN(parsedStart.getTime())) {
+    const parsedStart = parseIstDate(intakeStartAt);
+    if (!parsedStart) {
       throw new Error('Invalid Application Start Date.');
     }
     cleanStart = parsedStart.toISOString();
   }
   let cleanUnlock = '';
   if (selectionUnlockAt && String(selectionUnlockAt).trim()) {
-    const parsed = new Date(selectionUnlockAt);
-    if (Number.isNaN(parsed.getTime())) {
+    const parsed = parseIstDate(selectionUnlockAt);
+    if (!parsed) {
       throw new Error('Invalid Selection Unlock Date.');
     }
     cleanUnlock = parsed.toISOString();

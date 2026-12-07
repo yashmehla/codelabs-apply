@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { DEFAULT_COHORT_CONFIG, getIntakeState, slugifyCohort } from '../config/cohort';
+import {
+  parseIstDate,
+  formatIstDateTime,
+  formatIstShortDate,
+  formatIstTime,
+  toIstDatetimeInput,
+  fromIstDatetimeInput
+} from '../utils/istTime';
 
 const STORAGE_KEY = 'codelabs_manage_token';
 
@@ -50,26 +58,11 @@ const ROLE_LABELS = {
 };
 
 function formatDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return formatIstDateTime(iso, '—');
 }
 
 function formatShortDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short'
-  });
+  return formatIstShortDate(iso, '—');
 }
 
 function isUrl(value) {
@@ -77,11 +70,7 @@ function isUrl(value) {
 }
 
 function toLocalDatetimeInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return toIstDatetimeInput(iso);
 }
 
 async function parseJsonSafe(res) {
@@ -878,8 +867,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           cohortName: cfgName,
           tallyFormId: cfgFormId,
           intakesOpen: cfgOpen,
-          intakeStartAt: cfgStartAt ? new Date(cfgStartAt).toISOString() : '',
-          selectionUnlockAt: cfgUnlockAt ? new Date(cfgUnlockAt).toISOString() : ''
+          intakeStartAt: fromIstDatetimeInput(cfgStartAt),
+          selectionUnlockAt: fromIstDatetimeInput(cfgUnlockAt)
         })
       });
       const data = await parseJsonSafe(res);
@@ -1025,7 +1014,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const allFilteredSelected =
     filteredSubmissions.length > 0 && filteredSubmissions.every((s) => selectedIds.has(s.id));
 
-  const selectionUnlockMs = cohortConfig.selectionUnlockAt ? new Date(cohortConfig.selectionUnlockAt).getTime() : NaN;
+  const selectionUnlockDate = parseIstDate(cohortConfig.selectionUnlockAt);
+  const selectionUnlockMs = selectionUnlockDate ? selectionUnlockDate.getTime() : NaN;
   const selectionLocked = Boolean(!Number.isNaN(selectionUnlockMs) && !isSuperadmin && Date.now() < selectionUnlockMs);
 
   // Helper for rendering inline table/card action buttons according to role, stage, and active tab
@@ -1205,8 +1195,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </span>
               )}
               {lastSyncedAt && (
-                <span className="manage-meta-tag" title="Auto-refreshes every 2 minutes">
-                  Synced {lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                <span className="manage-meta-tag" title="Reviews sync every 5s; Tally auto-refreshes every 2 minutes">
+                  Synced {formatIstTime(lastSyncedAt)}
                 </span>
               )}
             </div>
@@ -2323,7 +2313,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
                 <div>
                   <label htmlFor="cfg-start-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    Application Start Date &amp; Time (optional — shows &ldquo;Not Open Yet&rdquo; until then)
+                    Application Start Date &amp; Time in IST (optional — shows &ldquo;Not Open Yet&rdquo; until then)
                   </label>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input
@@ -2344,7 +2334,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
                 <div>
                   <label htmlFor="cfg-unlock-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    Post-Interview Selection Unlock Date (optional)
+                    Post-Interview Selection Unlock Date &amp; Time in IST (optional)
                   </label>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input

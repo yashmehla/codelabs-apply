@@ -1,3 +1,5 @@
+import { parseIstDate } from '../utils/istTime';
+
 /**
  * Central Cohort / Hiring Configuration
  * -----------------------------------
@@ -17,8 +19,8 @@ export const DEFAULT_COHORT_CONFIG = {
 export function getIntakeState(config) {
   if (!config || config.intakesOpen === false) return 'closed';
   if (config.intakeStartAt) {
-    const startMs = new Date(config.intakeStartAt).getTime();
-    if (!Number.isNaN(startMs) && Date.now() < startMs) {
+    const startDate = parseIstDate(config.intakeStartAt);
+    if (startDate && Date.now() < startDate.getTime()) {
       return 'upcoming';
     }
   }
