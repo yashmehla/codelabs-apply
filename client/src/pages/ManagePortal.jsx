@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { DEFAULT_COHORT_CONFIG, slugifyCohort } from '../config/cohort';
+import { DEFAULT_COHORT_CONFIG, getIntakeState, slugifyCohort } from '../config/cohort';
 
 const STORAGE_KEY = 'codelabs_manage_token';
 
@@ -114,6 +114,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const [cfgName, setCfgName] = useState(cohortConfig.cohortName || 'Winter 2K27');
   const [cfgFormId, setCfgFormId] = useState(cohortConfig.tallyFormId || 'e5aP7o');
   const [cfgOpen, setCfgOpen] = useState(cohortConfig.intakesOpen !== false);
+  const [cfgStartAt, setCfgStartAt] = useState(toLocalDatetimeInput(cohortConfig.intakeStartAt));
   const [cfgUnlockAt, setCfgUnlockAt] = useState(toLocalDatetimeInput(cohortConfig.selectionUnlockAt));
   const [savingCfg, setSavingCfg] = useState(false);
   const [dbInfo, setDbInfo] = useState(null);
@@ -199,6 +200,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         setCfgName(data.cohortConfig.cohortName || 'Winter 2K27');
         setCfgFormId(data.cohortConfig.tallyFormId || 'e5aP7o');
         setCfgOpen(data.cohortConfig.intakesOpen !== false);
+        setCfgStartAt(toLocalDatetimeInput(data.cohortConfig.intakeStartAt));
+        setCfgUnlockAt(toLocalDatetimeInput(data.cohortConfig.selectionUnlockAt));
         if (onConfigUpdatedRef.current) onConfigUpdatedRef.current(data.cohortConfig);
       }
       setIsAuthed(true);
@@ -763,6 +766,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     setCfgName(cohortConfig.cohortName || 'Winter 2K27');
     setCfgFormId(cohortConfig.tallyFormId || 'e5aP7o');
     setCfgOpen(cohortConfig.intakesOpen !== false);
+    setCfgStartAt(toLocalDatetimeInput(cohortConfig.intakeStartAt));
     setCfgUnlockAt(toLocalDatetimeInput(cohortConfig.selectionUnlockAt));
     setSettingsOpen(true);
     try {
@@ -792,6 +796,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           cohortName: cfgName,
           tallyFormId: cfgFormId,
           intakesOpen: cfgOpen,
+          intakeStartAt: cfgStartAt ? new Date(cfgStartAt).toISOString() : '',
           selectionUnlockAt: cfgUnlockAt ? new Date(cfgUnlockAt).toISOString() : ''
         })
       });
@@ -1095,6 +1100,13 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               )}
               <span className="manage-meta-tag">
                 Form {formId || cohortConfig.tallyFormId}
+              </span>
+              <span className="manage-meta-tag">
+                {getIntakeState(cohortConfig) === 'upcoming'
+                  ? 'Not Open Yet'
+                  : getIntakeState(cohortConfig) === 'open'
+                    ? 'Intakes Open'
+                    : 'Intakes Closed'}
               </span>
               {storageMode && (
                 <span
@@ -2219,6 +2231,27 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     style={{ width: '100%', fontFamily: 'var(--font-mono)' }}
                     required
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="cfg-start-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                    Application Start Date &amp; Time (optional — shows &ldquo;Not Open Yet&rdquo; until then)
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      id="cfg-start-at"
+                      type="datetime-local"
+                      value={cfgStartAt}
+                      onChange={(e) => setCfgStartAt(e.target.value)}
+                      className="manage-input"
+                      style={{ flex: 1 }}
+                    />
+                    {cfgStartAt && (
+                      <button type="button" onClick={() => setCfgStartAt('')} className="manage-btn">
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div>

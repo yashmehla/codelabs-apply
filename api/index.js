@@ -45,8 +45,9 @@ function getEnvCohortDefaults() {
   const tallyFormId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
   const intakesRaw = cleanEnv(process.env.INTAKES_OPEN);
   const intakesOpen = intakesRaw ? intakesRaw.toLowerCase() !== 'false' : true;
+  const intakeStartAt = cleanEnv(process.env.INTAKE_START_AT) || '';
   const selectionUnlockAt = cleanEnv(process.env.SELECTION_UNLOCK_AT) || '';
-  return { cohortName, tallyFormId, intakesOpen, selectionUnlockAt };
+  return { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt };
 }
 
 function slugifyCohort(name) {
@@ -551,8 +552,8 @@ app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (r
 // Update active cohort config from /manage (Superadmin only)
 app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
-    const { cohortName, tallyFormId, intakesOpen, selectionUnlockAt } = req.body || {};
-    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, selectionUnlockAt });
+    const { cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt } = req.body || {};
+    const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt });
     res.json({ success: true, ...result });
   } catch (err) {
     res.status(400).json({

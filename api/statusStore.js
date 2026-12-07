@@ -158,6 +158,7 @@ async function getModels() {
         cohortName: { type: String, required: true },
         tallyFormId: { type: String, required: true },
         intakesOpen: { type: Boolean, default: true },
+        intakeStartAt: { type: String, default: '' },
         selectionUnlockAt: { type: String, default: '' },
         updatedAt: { type: Date, default: Date.now }
       },
@@ -337,6 +338,7 @@ async function getActiveCohortConfig(envDefaults) {
           cohortName: doc.cohortName || envDefaults.cohortName,
           tallyFormId: doc.tallyFormId || envDefaults.tallyFormId,
           intakesOpen: typeof doc.intakesOpen === 'boolean' ? doc.intakesOpen : envDefaults.intakesOpen,
+          intakeStartAt: doc.intakeStartAt !== undefined ? String(doc.intakeStartAt || '') : (envDefaults.intakeStartAt || ''),
           selectionUnlockAt: doc.selectionUnlockAt !== undefined ? String(doc.selectionUnlockAt || '') : (envDefaults.selectionUnlockAt || ''),
           source: 'mongodb'
         };
@@ -364,13 +366,21 @@ async function getActiveCohortConfig(envDefaults) {
 /**
  * Save active cohort config (persists in MongoDB or /tmp fallback).
  */
-async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, selectionUnlockAt }) {
+async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, intakeStartAt, selectionUnlockAt }) {
   const cleanName = String(cohortName || '').trim().slice(0, 60);
   const cleanFormId = String(tallyFormId || '').trim().slice(0, 40);
   if (!cleanName || !cleanFormId) {
     throw new Error('Cohort Name and Tally Form ID are required.');
   }
   const openBool = Boolean(intakesOpen);
+  let cleanStart = '';
+  if (intakeStartAt && String(intakeStartAt).trim()) {
+    const parsedStart = new Date(intakeStartAt);
+    if (Number.isNaN(parsedStart.getTime())) {
+      throw new Error('Invalid Application Start Date.');
+    }
+    cleanStart = parsedStart.toISOString();
+  }
   let cleanUnlock = '';
   if (selectionUnlockAt && String(selectionUnlockAt).trim()) {
     const parsed = new Date(selectionUnlockAt);
@@ -390,6 +400,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, se
           cohortName: cleanName,
           tallyFormId: cleanFormId,
           intakesOpen: openBool,
+          intakeStartAt: cleanStart,
           selectionUnlockAt: cleanUnlock,
           updatedAt: now
         }
@@ -401,6 +412,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, se
         cohortName: doc.cohortName,
         tallyFormId: doc.tallyFormId,
         intakesOpen: doc.intakesOpen,
+        intakeStartAt: doc.intakeStartAt || '',
         selectionUnlockAt: doc.selectionUnlockAt || '',
         source: 'mongodb'
       }
@@ -412,6 +424,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, se
     cohortName: cleanName,
     tallyFormId: cleanFormId,
     intakesOpen: openBool,
+    intakeStartAt: cleanStart,
     selectionUnlockAt: cleanUnlock,
     updatedAt: now.toISOString()
   };
@@ -421,6 +434,7 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, se
       cohortName: cleanName,
       tallyFormId: cleanFormId,
       intakesOpen: openBool,
+      intakeStartAt: cleanStart,
       selectionUnlockAt: cleanUnlock,
       source: 'ephemeral'
     }
