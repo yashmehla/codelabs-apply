@@ -846,20 +846,14 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   if (!isAuthed) {
     return (
       <main className="section" style={{ minHeight: '76vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="container" style={{ maxWidth: '430px' }}>
-          <div className="claude-card" style={{ padding: '2rem' }}>
+        <div className="container" style={{ maxWidth: '420px' }}>
+          <div className="dash-card" style={{ padding: '2rem' }}>
             <div style={{ marginBottom: '1.35rem' }}>
-              <div style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.72rem',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)'
-              }}>
+              <div className="dash-kicker">
                 CodeLABS &bull; {cohortConfig.cohortName}
               </div>
-              <h1 className="font-serif" style={{ fontSize: '1.9rem', color: 'var(--text-primary)', marginTop: '0.25rem', lineHeight: 1.2 }}>
-                Management <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Portal</span>
+              <h1 className="dash-heading" style={{ fontSize: '1.65rem', marginTop: '0.3rem' }}>
+                Management Portal
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', marginTop: '0.45rem' }}>
                 Sign in with <strong>admin</strong> (Superadmin) or your assigned staff User ID.
@@ -1063,8 +1057,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </span>
               )}
             </div>
-            <h1 className="font-serif manage-page-title">
-              {cohortConfig.cohortName} <span className="serif-italic" style={{ color: 'var(--accent-red-bright)' }}>Applicants</span>
+            <h1 className="dash-heading manage-page-title">
+              {cohortConfig.cohortName} <span className="dash-heading-sub">Hiring Dashboard</span>
             </h1>
           </div>
 
@@ -1127,34 +1121,77 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           </div>
         )}
 
-        {/* Compact Interactive KPI Strip */}
-        <div className="manage-kpi-strip">
+        {/* Modern Stat Showcase */}
+        <div className="dash-stats-grid">
           {[
-            { key: 'all', label: 'Total', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} complete`, color: 'var(--text-primary)' },
-            { key: 'pending', label: 'Pending', value: byStatus.pending, sub: 'Needs review', color: '#cbd5e1' },
-            { key: 'shortlisted', label: 'Team Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin', color: '#38bdf8' },
-            { key: 'shortlist_confirmed', label: 'Interview', value: byStatus.shortlist_confirmed, sub: 'Confirmed', color: '#a78bfa' },
-            { key: 'selected', label: 'Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}%` : '0%', color: '#34d399' },
-            { key: 'not_selected', label: 'Rejected', value: byStatus.not_shortlisted + byStatus.not_selected, sub: `${byStatus.not_shortlisted} screen • ${byStatus.not_selected} panel`, color: '#f43f5e' }
-          ].map((kpi) => (
-            <button
-              key={kpi.key}
-              type="button"
-              onClick={() => setStatusFilter(kpi.key)}
-              className={`manage-kpi-cell ${statusFilter === kpi.key ? 'is-selected' : ''}`}
-            >
-              <span className="manage-kpi-label">{kpi.label}</span>
-              <span className="manage-kpi-value" style={{ color: kpi.color }}>{kpi.value}</span>
-              <span className="manage-kpi-sub">{kpi.sub}</span>
-            </button>
-          ))}
+            { key: 'all', label: 'Total Applicants', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} completed`, dot: '#fafafa' },
+            { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Awaiting screening', dot: '#71717a' },
+            { key: 'shortlisted', label: 'Team Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin', dot: '#38bdf8' },
+            { key: 'shortlist_confirmed', label: 'Interview Ready', value: byStatus.shortlist_confirmed, sub: 'Admin confirmed', dot: '#a78bfa' },
+            { key: 'selected', label: 'Final Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% selection rate` : '0% rate', dot: '#34d399' },
+            { key: 'not_selected', label: 'Rejected', value: byStatus.not_shortlisted + byStatus.not_selected, sub: `${byStatus.not_shortlisted} screen • ${byStatus.not_selected} panel`, dot: '#f43f5e' }
+          ].map((kpi) => {
+            const pct = stats?.total && kpi.key !== 'all' ? Math.round((kpi.value / stats.total) * 100) : null;
+            return (
+              <button
+                key={kpi.key}
+                type="button"
+                onClick={() => setStatusFilter(kpi.key)}
+                className={`dash-card dash-stat-card ${statusFilter === kpi.key ? 'is-selected' : ''}`}
+              >
+                <div className="dash-stat-top">
+                  <span className="dash-stat-label">
+                    <span className="dash-dot" style={{ background: kpi.dot }} />
+                    {kpi.label}
+                  </span>
+                  {pct !== null && <span className="dash-stat-pct">{pct}%</span>}
+                </div>
+                <div className="dash-stat-value">{kpi.value}</div>
+                <div className="dash-stat-sub">{kpi.sub}</div>
+              </button>
+            );
+          })}
         </div>
+
+        {/* Hiring Pipeline Distribution Bar */}
+        {stats && stats.total > 0 && (
+          <div className="dash-card dash-pipeline-card">
+            <div className="dash-pipeline-header">
+              <span>Pipeline Distribution</span>
+              <span className="dash-pipeline-meta">
+                {Math.round(((stats.total - byStatus.pending) / stats.total) * 100)}% reviewed ({stats.total - byStatus.pending}/{stats.total})
+              </span>
+            </div>
+            <div className="dash-pipeline-track">
+              {[
+                { count: byStatus.selected, color: '#34d399', label: 'Selected' },
+                { count: byStatus.shortlist_confirmed, color: '#a78bfa', label: 'Interview Confirmed' },
+                { count: byStatus.shortlisted, color: '#38bdf8', label: 'Team Shortlisted' },
+                { count: byStatus.pending, color: '#3f3f46', label: 'Pending' },
+                { count: byStatus.not_shortlisted, color: '#fb923c', label: 'Screening Rejected' },
+                { count: byStatus.not_selected, color: '#f43f5e', label: 'Panel Rejected' }
+              ]
+                .filter((seg) => seg.count > 0)
+                .map((seg) => (
+                  <div
+                    key={seg.label}
+                    title={`${seg.label}: ${seg.count}`}
+                    style={{
+                      width: `${(seg.count / stats.total) * 100}%`,
+                      background: seg.color,
+                      height: '100%'
+                    }}
+                  />
+                ))}
+            </div>
+          </div>
+        )}
 
         {/* Collapsible Analytics Panel */}
         {showAnalytics && stats && (stats.byDate.length > 0 || stats.breakdowns.length > 0) && (
           <div className="manage-analytics-grid">
             {stats.byDate.length > 0 && (
-              <div className="claude-card manage-panel">
+              <div className="dash-card manage-panel">
                 <div className="manage-panel-title">Submissions by Day</div>
                 <div className="manage-bar-chart">
                   {stats.byDate.slice(-14).map((d) => {
@@ -1174,7 +1211,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             )}
 
             {stats.breakdowns.slice(0, 2).map((bd) => (
-              <div key={bd.questionId} className="claude-card manage-panel">
+              <div key={bd.questionId} className="dash-card manage-panel">
                 <div className="manage-panel-title" title={bd.title}>
                   {bd.title}
                 </div>
@@ -1183,16 +1220,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     const pct = bd.totalResponses ? Math.round((item.count / bd.totalResponses) * 100) : 0;
                     return (
                       <div key={item.label}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.2rem', gap: '0.5rem' }}>
-                          <span style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                          <span style={{ color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.label}
                           </span>
-                          <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                          <span style={{ color: '#a1a1aa', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                             {item.count} ({pct}%)
                           </span>
                         </div>
-                        <div style={{ height: '5px', background: 'rgba(148, 163, 184, 0.14)', borderRadius: '3px', overflow: 'hidden' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', background: '#38bdf8', borderRadius: '3px' }} />
+                        <div style={{ height: '5px', background: '#27272a', borderRadius: '2px', overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: '#fafafa', borderRadius: '2px' }} />
                         </div>
                       </div>
                     );
@@ -1204,7 +1241,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         )}
 
         {/* Workspace Card */}
-        <div className="claude-card manage-workspace-card">
+        <div className="dash-card manage-workspace-card">
           {/* Toolbar */}
           <div className="manage-toolbar">
             <div className="manage-filter-tabs">
@@ -1589,7 +1626,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         ReactDOM.createPortal(
           <div className="manage-modal-backdrop" onClick={() => setActiveCandidate(null)}>
             <div
-              className="claude-card manage-modal-card"
+              className="dash-card manage-modal-card"
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
@@ -1602,7 +1639,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     ID {activeCandidate.id} &bull; {formatDateTime(activeCandidate.submittedAt)}
                     {activeCandidate.reviewedBy ? ` • Reviewed by ${activeCandidate.reviewedBy}` : ''}
                   </div>
-                  <h2 className="font-serif" style={{ fontSize: '1.6rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <h2 className="dash-modal-title">
                     {activeCandidate.summary.name}
                   </h2>
                 </div>
@@ -1782,7 +1819,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         ReactDOM.createPortal(
           <div className="manage-modal-backdrop" onClick={() => setTeamOpen(false)}>
             <div
-              className="claude-card manage-modal-card"
+              className="dash-card manage-modal-card"
               style={{ maxWidth: '760px' }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
@@ -1794,7 +1831,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                     SUPERADMIN ACCESS CONTROL
                   </div>
-                  <h2 className="font-serif" style={{ fontSize: '1.55rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <h2 className="dash-modal-title">
                     Team &amp; Permissions
                   </h2>
                 </div>
@@ -2035,7 +2072,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         ReactDOM.createPortal(
           <div className="manage-modal-backdrop" onClick={() => setSettingsOpen(false)}>
             <div
-              className="claude-card manage-modal-card"
+              className="dash-card manage-modal-card"
               style={{ maxWidth: '520px' }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
@@ -2047,7 +2084,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                     PORTAL CONFIGURATION
                   </div>
-                  <h2 className="font-serif" style={{ fontSize: '1.55rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <h2 className="dash-modal-title">
                     Cohort &amp; Database Settings
                   </h2>
                 </div>
@@ -2147,7 +2184,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         ReactDOM.createPortal(
           <div className="manage-modal-backdrop" onClick={() => setPendingDecision(null)}>
             <div
-              className="claude-card manage-modal-card"
+              className="dash-card manage-modal-card"
               style={{ maxWidth: '460px' }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
@@ -2159,7 +2196,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                     MANDATORY REVIEW NOTE
                   </div>
-                  <h2 className="font-serif" style={{ fontSize: '1.45rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+                  <h2 className="dash-modal-title">
                     {STATUS_META[pendingDecision.targetStatus]?.label || pendingDecision.targetStatus}
                   </h2>
                 </div>
