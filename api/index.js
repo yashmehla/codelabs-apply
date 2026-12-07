@@ -780,7 +780,7 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
         if (unlockDate && Date.now() < unlockDate.getTime()) {
           return res.status(403).json({
             success: false,
-            message: `On-spot selection is locked until ${formatIstDateTime(unlockDate)}.`
+            message: `Interview selection & rejection unlocks on ${formatIstDateTime(unlockDate)}.`
           });
         }
       }

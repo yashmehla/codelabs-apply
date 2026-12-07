@@ -1510,7 +1510,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               fontSize: '0.8rem',
               marginBottom: '0.85rem'
             }}>
-              Post-interview selection &amp; rejection is locked until <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
+              Interview selection &amp; rejection unlocks on <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
             </div>
           )}
 
@@ -2431,7 +2431,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
                 <div>
                   <label htmlFor="cfg-unlock-at" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    Post-Interview Selection Unlock Date &amp; Time in IST (optional)
+                    Interview Date &amp; Time in IST (optional &mdash; unlocks Select / Reject on Interview)
                   </label>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input
