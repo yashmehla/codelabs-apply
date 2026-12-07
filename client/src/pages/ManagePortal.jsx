@@ -1940,11 +1940,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               <div style={{ paddingTop: '1.1rem', borderTop: '1px solid #27272a' }}>
                 {role === 'hiring_team' && activeCandidate.status !== 'pending' ? (
                   <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
-                    Already reviewed as <strong style={{ color: (STATUS_META[activeCandidate.status] || STATUS_META.pending).color }}>{STATUS_META[activeCandidate.status]?.label || activeCandidate.status}</strong>. Hiring Team members cannot edit a decision once submitted.
+                    Already marked as <strong style={{ color: (STATUS_META[activeCandidate.status] || STATUS_META.pending).color }}>{STATUS_META[activeCandidate.status]?.label || activeCandidate.status}</strong>.
                   </div>
                 ) : role === 'admin' && activeCandidate.status === 'pending' ? (
                   <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
-                    This application is still <strong>Pending</strong>. An Admin can approve or reject once a Hiring Team member shortlists it.
+                    This application is still <strong>Pending</strong> to review by Hiring team.
                   </div>
                 ) : (
                   <>
