@@ -1354,9 +1354,9 @@ body {
 }
 
 .manage-act-btn.is-shortlist.is-current {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: #38bdf8;
-  color: #e0f2fe;
+  background: rgba(250, 204, 21, 0.16);
+  border-color: #facc15;
+  color: #fef08a;
 }
 
 .manage-act-btn.is-not-shortlist.is-current {
@@ -1366,9 +1366,9 @@ body {
 }
 
 .manage-act-btn.is-confirmed.is-current {
-  background: rgba(167, 139, 250, 0.18);
-  border-color: #a78bfa;
-  color: #ede9fe;
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #e0f2fe;
 }
 
 .manage-act-btn.is-select.is-current {

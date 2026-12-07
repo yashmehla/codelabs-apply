@@ -718,12 +718,12 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
-    // Stage-gating: On-spot selection/rejection requires candidate to be shortlisted or confirmed first
+    // Stage-gating: Final selection/rejection requires candidate to be approved for interview first
     if (['selected', 'not_selected'].includes(status)) {
-      if (!['shortlisted', 'shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
+      if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
         return res.status(400).json({
           success: false,
-          message: 'Candidate must be shortlisted before selection or rejection.'
+          message: 'Candidate must be approved for interview before selection or rejection.'
         });
       }
 
@@ -738,11 +738,11 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       }
     }
 
-    // Stage-gating: Double-confirming requires candidate to be shortlisted first
+    // Stage-gating: Approving for interview requires candidate to be shortlisted first
     if (status === 'shortlist_confirmed' && currentStatus === 'pending') {
       return res.status(400).json({
         success: false,
-        message: 'Candidate must be shortlisted first before double-confirming.'
+        message: 'Candidate must be shortlisted first before approving for interview.'
       });
     }
 
