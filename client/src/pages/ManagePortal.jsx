@@ -20,19 +20,13 @@ const STATUS_META = {
     border: 'rgba(148, 163, 184, 0.25)'
   },
   shortlisted: {
-    label: 'Team Shortlisted',
+    label: 'Shortlisted',
     color: '#38bdf8',
     bg: 'rgba(56, 189, 248, 0.12)',
     border: 'rgba(56, 189, 248, 0.35)'
   },
-  not_shortlisted: {
-    label: 'Screening Rejected',
-    color: '#fb923c',
-    bg: 'rgba(251, 146, 60, 0.12)',
-    border: 'rgba(251, 146, 60, 0.32)'
-  },
   shortlist_confirmed: {
-    label: 'Interview Confirmed',
+    label: 'Confirmed Shortlist',
     color: '#a78bfa',
     bg: 'rgba(167, 139, 250, 0.14)',
     border: 'rgba(167, 139, 250, 0.4)'
@@ -43,8 +37,14 @@ const STATUS_META = {
     bg: 'rgba(52, 211, 153, 0.14)',
     border: 'rgba(52, 211, 153, 0.38)'
   },
+  not_shortlisted: {
+    label: 'Not Shortlisted',
+    color: '#fb923c',
+    bg: 'rgba(251, 146, 60, 0.12)',
+    border: 'rgba(251, 146, 60, 0.32)'
+  },
   not_selected: {
-    label: 'Panel Rejected',
+    label: 'Rejected',
     color: '#f43f5e',
     bg: 'rgba(244, 63, 94, 0.12)',
     border: 'rgba(244, 63, 94, 0.34)'
@@ -439,6 +439,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               }
             : null
         );
+        setNoteDraft('');
+        setNoteError('');
       }
 
       showToast('success', `Marked as ${STATUS_META[newStatus]?.label || newStatus}`);
@@ -623,7 +625,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
   const openCandidateModal = useCallback((candidate) => {
     setActiveCandidate(candidate);
-    setNoteDraft(candidate.note || '');
+    setNoteDraft('');
+    setNoteError('');
   }, []);
 
   const activeIndex = useMemo(() => {
@@ -1268,11 +1271,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         <div className="dash-stats-grid">
           {[
             { key: 'all', label: 'Total Applicants', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} completed`, dot: '#fafafa' },
-            { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Awaiting screening', dot: '#71717a' },
-            { key: 'shortlisted', label: 'Team Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin', dot: '#38bdf8' },
-            { key: 'shortlist_confirmed', label: 'Interview Ready', value: byStatus.shortlist_confirmed, sub: 'Admin confirmed', dot: '#a78bfa' },
+            { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Awaiting initial review', dot: '#71717a' },
+            { key: 'shortlisted', label: 'Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin', dot: '#38bdf8' },
+            { key: 'shortlist_confirmed', label: 'Confirmed Shortlist', value: byStatus.shortlist_confirmed, sub: 'Admin confirmed', dot: '#a78bfa' },
             { key: 'selected', label: 'Final Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% selection rate` : '0% rate', dot: '#34d399' },
-            { key: 'not_selected', label: 'Rejected', value: byStatus.not_shortlisted + byStatus.not_selected, sub: `${byStatus.not_shortlisted} screen • ${byStatus.not_selected} panel`, dot: '#f43f5e' }
+            { key: 'not_selected', label: 'Rejected', value: byStatus.not_shortlisted + byStatus.not_selected, sub: `${byStatus.not_shortlisted} not shortlisted • ${byStatus.not_selected} rejected`, dot: '#f43f5e' }
           ].map((kpi) => {
             const pct = stats?.total && kpi.key !== 'all' ? Math.round((kpi.value / stats.total) * 100) : null;
             return (
@@ -1308,11 +1311,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             <div className="dash-pipeline-track">
               {[
                 { count: byStatus.selected, color: '#34d399', label: 'Selected' },
-                { count: byStatus.shortlist_confirmed, color: '#a78bfa', label: 'Interview Confirmed' },
-                { count: byStatus.shortlisted, color: '#38bdf8', label: 'Team Shortlisted' },
+                { count: byStatus.shortlist_confirmed, color: '#a78bfa', label: 'Confirmed Shortlist' },
+                { count: byStatus.shortlisted, color: '#38bdf8', label: 'Shortlisted' },
                 { count: byStatus.pending, color: '#3f3f46', label: 'Pending' },
-                { count: byStatus.not_shortlisted, color: '#fb923c', label: 'Screening Rejected' },
-                { count: byStatus.not_selected, color: '#f43f5e', label: 'Panel Rejected' }
+                { count: byStatus.not_shortlisted, color: '#fb923c', label: 'Not Shortlisted' },
+                { count: byStatus.not_selected, color: '#f43f5e', label: 'Rejected' }
               ]
                 .filter((seg) => seg.count > 0)
                 .map((seg) => (
@@ -1393,10 +1396,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   ? [{ key: 'admin_queue', label: `Admin Queue (${byStatus.shortlisted + byStatus.shortlist_confirmed})` }]
                   : []),
                 { key: 'pending', label: role === 'admin' ? `Pending (View Only: ${byStatus.pending})` : `Pending (${byStatus.pending})` },
-                { key: 'shortlisted', label: `Team Shortlisted (${byStatus.shortlisted})` },
+                { key: 'shortlisted', label: `Shortlisted (${byStatus.shortlisted})` },
                 { key: 'shortlist_confirmed', label: `Confirmed (${byStatus.shortlist_confirmed})` },
-                { key: 'not_shortlisted', label: `Screen Rejected (${byStatus.not_shortlisted})` },
                 { key: 'selected', label: `Selected (${byStatus.selected})` },
+                { key: 'not_shortlisted', label: `Not Shortlisted (${byStatus.not_shortlisted})` },
                 { key: 'not_selected', label: `Rejected (${byStatus.not_selected})` },
                 { key: 'all', label: `All (${stats?.total ?? submissions.length})` }
               ].map((tab) => (
@@ -1833,100 +1836,32 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </div>
               </div>
 
-              {/* Reviewer Note (Mandatory for every decision) */}
-              <div style={{ marginBottom: '1.15rem' }}>
-                <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                  Reviewer Note <span style={{ color: '#f43f5e' }}>* (Mandatory for all decisions)</span>
-                </label>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <input
-                    ref={noteInputRef}
-                    id="reviewer-note"
-                    type="text"
-                    value={noteDraft}
-                    onChange={(e) => {
-                      setNoteDraft(e.target.value);
-                      if (noteError) setNoteError('');
-                    }}
-                    placeholder="Write reason / evaluation note before clicking a decision..."
-                    className="manage-input"
-                    style={{ flex: '1 1 220px', borderColor: noteError ? '#f43f5e' : undefined }}
-                  />
-                  <button
-                    type="button"
-                    disabled={savingNote}
-                    onClick={handleSaveNote}
-                    className="manage-btn-primary"
-                  >
-                    {savingNote ? 'Saving...' : 'Save Note'}
-                  </button>
-                </div>
-                {noteError && (
-                  <div style={{ color: '#fda4af', fontSize: '0.78rem', marginTop: '0.35rem' }}>
-                    {noteError}
-                  </div>
-                )}
+              {/* All Tally Responses */}
+              <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
+                Responses
               </div>
-
-              {/* Status Controls (Role & Stage Specific) */}
-              <div style={{ marginBottom: '1.35rem', paddingBottom: '1rem', borderBottom: '1px solid #27272a' }}>
-                <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                  {role === 'hiring_team'
-                    ? 'Stage 1: Hiring Team Decision (Shortlist or Reject)'
-                    : role === 'admin' && activeCandidate.status === 'pending'
-                      ? 'Pending Application (Awaiting Hiring Team Screening)'
-                      : 'On-Spot Admin Decision (Double Confirm, Approve / Select, or Reject)'}
-                </div>
-                {role === 'admin' && activeCandidate.status === 'pending' ? (
-                  <div style={{ fontSize: '0.82rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
-                    This application is still <strong>Pending</strong>. An Admin can double-confirm, approve, or reject once a Hiring Team member shortlists it.
-                  </div>
-                ) : (
-                  <>
-                    {selectionLocked && ['shortlisted', 'shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status) && (
-                      <div style={{ fontSize: '0.78rem', color: '#fbbf24', marginBottom: '0.55rem' }}>
-                        On-spot selection &amp; rejection unlocks on {formatDateTime(cohortConfig.selectionUnlockAt)}.
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                      {Object.entries(STATUS_META)
-                        .filter(([key]) => {
-                          if (role === 'hiring_team') {
-                            return ['shortlisted', 'not_shortlisted'].includes(key);
-                          }
-                          if (role === 'admin') {
-                            // Admin on shortlisted/confirmed can double-confirm, select, or reject on the spot
-                            return ['shortlist_confirmed', 'selected', 'not_selected', 'not_shortlisted'].includes(key);
-                          }
-                          // Superadmin
-                          return true;
-                        })
-                        .map(([key, meta]) => {
-                          const active = activeCandidate.status === key;
-                          const isFinalBtn = ['selected', 'not_selected'].includes(key);
-                          const disabled = updatingId === activeCandidate.id || (isFinalBtn && selectionLocked);
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              disabled={disabled}
-                              onClick={() => handleStatusChange(activeCandidate.id, key, noteDraft)}
-                              className="manage-decision-btn"
-                              style={{
-                                color: active ? '#09090b' : meta.color,
-                                background: active ? meta.color : meta.bg,
-                                borderColor: meta.border,
-                                fontWeight: active ? 700 : 500,
-                                opacity: disabled ? 0.45 : 1
-                              }}
-                            >
-                              {meta.label}
-                            </button>
-                          );
-                        })}
+              <div className="manage-answers-list" style={{ marginBottom: '1.35rem' }}>
+                {activeCandidate.answers.map((ans) => (
+                  <div key={ans.questionId} className="manage-answer-item">
+                    <div className="manage-answer-q">{ans.title}</div>
+                    <div className="manage-answer-a">
+                      {!ans.value ? (
+                        <span style={{ color: 'var(--text-dim)' }}>No response</span>
+                      ) : isUrl(ans.value) ? (
+                        <a
+                          href={ans.value.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--accent-ice)', textDecoration: 'underline', wordBreak: 'break-all' }}
+                        >
+                          {ans.value.trim()}
+                        </a>
+                      ) : (
+                        ans.value
+                      )}
                     </div>
-                  </>
-                )}
+                  </div>
+                ))}
               </div>
 
               {/* Audit / Review History Trail */}
@@ -1965,32 +1900,122 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </div>
               )}
 
-              {/* All Tally Responses */}
-              <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
-                Responses
-              </div>
-              <div className="manage-answers-list">
-                {activeCandidate.answers.map((ans) => (
-                  <div key={ans.questionId} className="manage-answer-item">
-                    <div className="manage-answer-q">{ans.title}</div>
-                    <div className="manage-answer-a">
-                      {!ans.value ? (
-                        <span style={{ color: 'var(--text-dim)' }}>No response</span>
-                      ) : isUrl(ans.value) ? (
-                        <a
-                          href={ans.value.trim()}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: 'var(--accent-ice)', textDecoration: 'underline', wordBreak: 'break-all' }}
-                        >
-                          {ans.value.trim()}
-                        </a>
-                      ) : (
-                        ans.value
-                      )}
-                    </div>
+              {/* Reviewer Note & Decision Buttons at Bottom */}
+              <div style={{ paddingTop: '1.1rem', borderTop: '1px solid #27272a' }}>
+                {activeCandidate.note && (
+                  <div style={{ marginBottom: '0.9rem', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.6rem 0.85rem', fontSize: '0.82rem' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', display: 'block', marginBottom: '0.25rem' }}>
+                      Latest Note {activeCandidate.reviewedBy ? `(${activeCandidate.reviewedBy})` : ''}
+                    </span>
+                    <span style={{ color: 'var(--text-primary)' }}>{activeCandidate.note}</span>
                   </div>
-                ))}
+                )}
+
+                <div style={{ marginBottom: '1rem' }}>
+                  <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                    Your Reviewer Note <span style={{ color: '#f43f5e' }}>* (Mandatory for all decisions)</span>
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <input
+                      ref={noteInputRef}
+                      id="reviewer-note"
+                      type="text"
+                      value={noteDraft}
+                      onChange={(e) => {
+                        setNoteDraft(e.target.value);
+                        if (noteError) setNoteError('');
+                      }}
+                      placeholder="Write your own evaluation note (or click a decision button to prompt)..."
+                      className="manage-input"
+                      style={{ flex: '1 1 220px', borderColor: noteError ? '#f43f5e' : undefined }}
+                    />
+                    <button
+                      type="button"
+                      disabled={savingNote}
+                      onClick={handleSaveNote}
+                      className="manage-btn-primary"
+                    >
+                      {savingNote ? 'Saving...' : 'Save Note'}
+                    </button>
+                  </div>
+                  {noteError && (
+                    <div style={{ color: '#fda4af', fontSize: '0.78rem', marginTop: '0.35rem' }}>
+                      {noteError}
+                    </div>
+                  )}
+                </div>
+
+                {/* Status Controls (Role & Stage Specific) */}
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                    {role === 'hiring_team'
+                      ? 'Stage 1: Decision (Shortlist or Not Shortlisted)'
+                      : role === 'admin' && activeCandidate.status === 'pending'
+                        ? 'Pending Application (Awaiting Hiring Team Shortlist)'
+                        : 'On-Spot Admin Decision (Confirm, Approve / Select, or Reject)'}
+                  </div>
+                  {role === 'admin' && activeCandidate.status === 'pending' ? (
+                    <div style={{ fontSize: '0.82rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
+                      This application is still <strong>Pending</strong>. An Admin can confirm, approve, or reject once a Hiring Team member shortlists it.
+                    </div>
+                  ) : (
+                    <>
+                      {selectionLocked && ['shortlisted', 'shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status) && (
+                        <div style={{ fontSize: '0.78rem', color: '#fbbf24', marginBottom: '0.55rem' }}>
+                          On-spot selection &amp; rejection unlocks on {formatDateTime(cohortConfig.selectionUnlockAt)}.
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                        {Object.entries(STATUS_META)
+                          .filter(([key]) => {
+                            if (role === 'hiring_team') {
+                              return ['shortlisted', 'not_shortlisted'].includes(key);
+                            }
+                            if (role === 'admin') {
+                              // Admin on shortlisted/confirmed: Confirm Shortlist & Approve/Select first, then Rejections
+                              return ['shortlist_confirmed', 'selected', 'not_selected', 'not_shortlisted'].includes(key);
+                            }
+                            // Superadmin
+                            return true;
+                          })
+                          .map(([key, meta]) => {
+                            const active = activeCandidate.status === key;
+                            const isFinalBtn = ['selected', 'not_selected'].includes(key);
+                            const disabled = updatingId === activeCandidate.id || (isFinalBtn && selectionLocked);
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => {
+                                  if (key !== 'pending' && !noteDraft.trim()) {
+                                    requestQuickDecision({
+                                      mode: 'single',
+                                      submissionId: activeCandidate.id,
+                                      name: activeCandidate.summary.name,
+                                      targetStatus: key
+                                    });
+                                    return;
+                                  }
+                                  handleStatusChange(activeCandidate.id, key, noteDraft);
+                                }}
+                                className="manage-decision-btn"
+                                style={{
+                                  color: active ? '#09090b' : meta.color,
+                                  background: active ? meta.color : meta.bg,
+                                  borderColor: meta.border,
+                                  fontWeight: active ? 700 : 500,
+                                  opacity: disabled ? 0.45 : 1
+                                }}
+                              >
+                                {meta.label}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>,
