@@ -53,6 +53,15 @@ function isUrl(value) {
   return typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
 }
 
+async function parseJsonSafe(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Server returned ${res.status} ${res.statusText || 'Error'}: ${text.slice(0, 140)}`);
+  }
+}
+
 export default function ManagePortal() {
   const [secretKey, setSecretKey] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [passwordInput, setPasswordInput] = useState('');
@@ -95,7 +104,6 @@ export default function ManagePortal() {
       const res = await fetch('/api/manage/submissions', {
         headers: { 'x-management-key': keyToUse }
       });
-      const data = await res.json();
       if (res.status === 401) {
         sessionStorage.removeItem(STORAGE_KEY);
         setSecretKey('');
@@ -103,6 +111,7 @@ export default function ManagePortal() {
         setAuthError('Session expired or invalid password.');
         return;
       }
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Failed to load submissions from Tally.');
       }
@@ -154,16 +163,17 @@ export default function ManagePortal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: trimmed })
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         setAuthError(data.message || 'Invalid management password.');
         return;
       }
       sessionStorage.setItem(STORAGE_KEY, trimmed);
+      setIsAuthed(true);
       setSecretKey(trimmed);
       setPasswordInput('');
     } catch (err) {
-      setAuthError('Unable to reach authentication server.');
+      setAuthError(err.message || 'Unable to reach authentication server.');
     } finally {
       setAuthLoading(false);
     }
@@ -348,7 +358,7 @@ export default function ManagePortal() {
                 />
               </div>
 
-              {authError && (
+              {(authError || fetchError) && (
                 <div style={{
                   background: 'rgba(244, 63, 94, 0.12)',
                   border: '1px solid rgba(244, 63, 94, 0.35)',
@@ -357,17 +367,17 @@ export default function ManagePortal() {
                   borderRadius: '8px',
                   fontSize: '0.84rem'
                 }}>
-                  {authError}
+                  {authError || fetchError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={authLoading}
+                disabled={authLoading || loading}
                 className="btn-white"
                 style={{ width: '100%', padding: '0.72rem 1.25rem', marginTop: '0.25rem' }}
               >
-                {authLoading ? 'Verifying...' : 'Unlock Management Portal'}
+                {authLoading ? 'Verifying...' : loading ? 'Loading Portal...' : 'Unlock Management Portal'}
               </button>
             </form>
           </div>

@@ -89,18 +89,22 @@ async function getMongoModel() {
  * Retrieve all saved candidate review statuses keyed by submissionId.
  */
 async function getAllStatuses() {
-  const model = await getMongoModel();
-  if (model) {
-    const docs = await model.find({}).lean();
-    const map = {};
-    for (const doc of docs) {
-      map[doc.submissionId] = {
-        status: ALLOWED_STATUSES.includes(doc.status) ? doc.status : 'pending',
-        note: doc.note || '',
-        updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
-      };
+  try {
+    const model = await getMongoModel();
+    if (model) {
+      const docs = await model.find({}).lean();
+      const map = {};
+      for (const doc of docs) {
+        map[doc.submissionId] = {
+          status: ALLOWED_STATUSES.includes(doc.status) ? doc.status : 'pending',
+          note: doc.note || '',
+          updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
+        };
+      }
+      return { statuses: map, storageMode: 'mongodb' };
     }
-    return { statuses: map, storageMode: 'mongodb' };
+  } catch (err) {
+    console.warn('[statusStore] MongoDB read failed, using ephemeral fallback:', err.message);
   }
 
   return { statuses: loadTmpStatuses(), storageMode: 'ephemeral' };

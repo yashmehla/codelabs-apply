@@ -19,8 +19,12 @@ app.use(
 );
 app.use(express.json({ limit: '2mb' }));
 
+function cleanEnv(val) {
+  return (val || '').trim().replace(/^["']|["']$/g, '');
+}
+
 function getConfiguredSecret() {
-  return (process.env.MANAGEMENT_SECRET || process.env.ADMIN_SECRET_KEY || '').trim();
+  return cleanEnv(process.env.MANAGEMENT_SECRET || process.env.ADMIN_SECRET_KEY);
 }
 
 function safeCompareSecret(provided, expected) {
@@ -80,14 +84,14 @@ function formatAnswerValue(raw, formatted) {
 }
 
 async function fetchAllTallySubmissions() {
-  const apiKey = (process.env.TALLY_API_KEY || '').trim();
+  const apiKey = cleanEnv(process.env.TALLY_API_KEY);
   if (!apiKey) {
     const err = new Error('Server misconfiguration: TALLY_API_KEY environment variable is not set.');
     err.statusCode = 500;
     throw err;
   }
 
-  const formId = (process.env.TALLY_FORM_ID || DEFAULT_FORM_ID).trim();
+  const formId = cleanEnv(process.env.TALLY_FORM_ID) || DEFAULT_FORM_ID;
   const allSubmissions = [];
   let questions = [];
   let totalMeta = null;
