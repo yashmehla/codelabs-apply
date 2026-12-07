@@ -1,13 +1,17 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ALLOWED_STATUSES = [
   'pending',
   'shortlisted',
   'not_shortlisted',
+  'shortlist_confirmed',
   'selected',
   'not_selected'
 ];
+
+const STAFF_ROLES = ['hiring_team', 'admin'];
 
 const TMP_FILE = path.join('/tmp', 'codelabs-hiring-store-v2.json');
 
@@ -23,6 +27,22 @@ let memoryStore = {
 let mongooseModule = null;
 let HiringReviewModel = null;
 let HiringConfigModel = null;
+let HiringUserModel = null;
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!password || !storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const expectedBuf = Buffer.from(keyHex, 'hex');
+  const actualBuf = crypto.scryptSync(String(password), salt, 64);
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
 
 function cleanEnv(val) {
   return (val || '').trim().replace(/^["']|["']$/g, '');
@@ -108,6 +128,19 @@ async function getModels() {
           default: 'pending'
         },
         note: { type: String, default: '', maxlength: 2000 },
+        reviewedBy: { type: String, default: '' },
+        history: {
+          type: [
+            {
+              status: String,
+              note: String,
+              by: String,
+              role: String,
+              at: Date
+            }
+          ],
+          default: []
+        },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_reviews' }
@@ -134,7 +167,27 @@ async function getModels() {
       m.models.HiringConfig || m.model('HiringConfig', configSchema);
   }
 
-  return { HiringReviewModel, HiringConfigModel, mongoose: m };
+  if (!HiringUserModel) {
+    const userSchema = new m.Schema(
+      {
+        userId: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+        displayName: { type: String, default: '', trim: true },
+        role: { type: String, enum: STAFF_ROLES, default: 'hiring_team' },
+        passwordHash: { type: String, required: true },
+        scopeType: { type: String, enum: ['all', 'domains'], default: 'all' },
+        allowedDomains: { type: [String], default: [] },
+        active: { type: Boolean, default: true },
+        createdAt: { type: Date, default: Date.now },
+        updatedAt: { type: Date, default: Date.now }
+      },
+      { collection: 'hiring_users' }
+    );
+
+    HiringUserModel =
+      m.models.HiringUser || m.model('HiringUser', userSchema);
+  }
+
+  return { HiringReviewModel, HiringConfigModel, HiringUserModel, mongoose: m };
 }
 
 /**
@@ -150,6 +203,8 @@ async function getAllStatuses(formId) {
         map[doc.submissionId] = {
           status: ALLOWED_STATUSES.includes(doc.status) ? doc.status : 'pending',
           note: doc.note || '',
+          reviewedBy: doc.reviewedBy || '',
+          history: Array.isArray(doc.history) ? doc.history : [],
           updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
         };
       }
@@ -173,7 +228,7 @@ async function getAllStatuses(formId) {
 /**
  * Update (upsert) a candidate's review status and/or note scoped to formId.
  */
-async function setCandidateStatus(formId, cohortSlug, submissionId, status, note) {
+async function setCandidateStatus(formId, cohortSlug, submissionId, status, note, reviewedBy, reviewerRole) {
   if (!formId || typeof formId !== 'string') {
     throw new Error('Invalid formId.');
   }
@@ -184,23 +239,35 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
     throw new Error(`Invalid status. Must be one of: ${ALLOWED_STATUSES.join(', ')}`);
   }
 
-  const cleanNote = typeof note === 'string' ? note.slice(0, 2000) : undefined;
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 2000) : '';
   const now = new Date();
+  const historyEntry = {
+    status,
+    note: cleanNote,
+    by: reviewedBy || 'unknown',
+    role: reviewerRole || '',
+    at: now
+  };
 
   const models = await getModels();
   if (models) {
     const update = {
       status,
       cohortSlug: cohortSlug || '',
+      reviewedBy: reviewedBy || '',
       updatedAt: now
     };
-    if (cleanNote !== undefined) {
+    if (cleanNote) {
       update.note = cleanNote;
     }
 
     const doc = await models.HiringReviewModel.findOneAndUpdate(
       { formId, submissionId },
-      { $set: update, $setOnInsert: { formId, submissionId } },
+      {
+        $set: update,
+        $push: { history: historyEntry },
+        $setOnInsert: { formId, submissionId }
+      },
       { upsert: true, new: true, lean: true }
     );
 
@@ -209,6 +276,8 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
         submissionId: doc.submissionId,
         status: doc.status,
         note: doc.note || '',
+        reviewedBy: doc.reviewedBy || '',
+        history: Array.isArray(doc.history) ? doc.history : [],
         updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : now.toISOString()
       },
       storageMode: 'mongodb'
@@ -218,9 +287,12 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
   const tmp = loadTmpStore();
   const key = `${formId}:${submissionId}`;
   const prev = (tmp.reviews && tmp.reviews[key]) || {};
+  const prevHistory = Array.isArray(prev.history) ? prev.history : [];
   const nextRecord = {
     status,
-    note: cleanNote !== undefined ? cleanNote : prev.note || '',
+    note: cleanNote || prev.note || '',
+    reviewedBy: reviewedBy || prev.reviewedBy || '',
+    history: [...prevHistory, { ...historyEntry, at: now.toISOString() }],
     updatedAt: now.toISOString()
   };
   tmp.reviews = tmp.reviews || {};
@@ -384,16 +456,159 @@ async function resetDbCache() {
   cache.lastError = null;
   HiringReviewModel = null;
   HiringConfigModel = null;
+  HiringUserModel = null;
   return getDbDiagnostics();
+}
+
+function sanitizeUserDoc(doc) {
+  return {
+    userId: doc.userId,
+    displayName: doc.displayName || doc.userId,
+    role: doc.role,
+    scopeType: doc.scopeType || 'all',
+    allowedDomains: Array.isArray(doc.allowedDomains) ? doc.allowedDomains : [],
+    active: doc.active !== false,
+    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
+    updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
+  };
+}
+
+async function listStaffUsers() {
+  const models = await getModels();
+  if (!models) {
+    throw new Error('MONGODB_URI is required to manage staff accounts.');
+  }
+  const docs = await models.HiringUserModel.find({}).sort({ createdAt: -1 }).lean();
+  return docs.map(sanitizeUserDoc);
+}
+
+async function getStaffUser(userId) {
+  const cleanId = String(userId || '').trim().toLowerCase();
+  if (!cleanId) return null;
+  const models = await getModels();
+  if (!models) return null;
+  const doc = await models.HiringUserModel.findOne({ userId: cleanId }).lean();
+  return doc ? sanitizeUserDoc(doc) : null;
+}
+
+async function authenticateStaffUser(userId, password) {
+  const cleanId = String(userId || '').trim().toLowerCase();
+  if (!cleanId || !password) return null;
+  const models = await getModels();
+  if (!models) return null;
+  const doc = await models.HiringUserModel.findOne({ userId: cleanId }).lean();
+  if (!doc || doc.active === false) return null;
+  if (!verifyPassword(password, doc.passwordHash)) return null;
+  return sanitizeUserDoc(doc);
+}
+
+async function createStaffUser({ userId, displayName, password, role, scopeType, allowedDomains }) {
+  const models = await getModels();
+  if (!models) {
+    throw new Error('MONGODB_URI is required to create staff accounts.');
+  }
+  const cleanId = String(userId || '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{2,40}$/.test(cleanId) || cleanId === 'admin') {
+    throw new Error('User ID must be 2–40 chars (letters, numbers, ., _, -) and cannot be "admin".');
+  }
+  if (!password || String(password).length < 4) {
+    throw new Error('Password must be at least 4 characters.');
+  }
+  const cleanRole = STAFF_ROLES.includes(role) ? role : 'hiring_team';
+  const cleanScope = cleanRole === 'admin' ? 'all' : scopeType === 'domains' ? 'domains' : 'all';
+  const cleanDomains = Array.isArray(allowedDomains)
+    ? allowedDomains.map((d) => String(d).trim()).filter(Boolean)
+    : [];
+
+  const existing = await models.HiringUserModel.findOne({ userId: cleanId }).lean();
+  if (existing) {
+    throw new Error(`Staff user "${cleanId}" already exists.`);
+  }
+
+  const doc = await models.HiringUserModel.create({
+    userId: cleanId,
+    displayName: String(displayName || cleanId).trim().slice(0, 80),
+    role: cleanRole,
+    passwordHash: hashPassword(password),
+    scopeType: cleanScope,
+    allowedDomains: cleanScope === 'domains' ? cleanDomains : [],
+    active: true
+  });
+
+  return sanitizeUserDoc(doc.toObject());
+}
+
+async function updateStaffUser(userId, updates) {
+  const models = await getModels();
+  if (!models) {
+    throw new Error('MONGODB_URI is required to update staff accounts.');
+  }
+  const cleanId = String(userId || '').trim().toLowerCase();
+  const patch = { updatedAt: new Date() };
+
+  if (updates.displayName !== undefined) {
+    patch.displayName = String(updates.displayName).trim().slice(0, 80);
+  }
+  if (updates.role !== undefined && STAFF_ROLES.includes(updates.role)) {
+    patch.role = updates.role;
+    if (updates.role === 'admin') {
+      patch.scopeType = 'all';
+      patch.allowedDomains = [];
+    }
+  }
+  if (updates.scopeType !== undefined && patch.role !== 'admin') {
+    patch.scopeType = updates.scopeType === 'domains' ? 'domains' : 'all';
+  }
+  if (updates.allowedDomains !== undefined && patch.role !== 'admin') {
+    patch.allowedDomains = Array.isArray(updates.allowedDomains)
+      ? updates.allowedDomains.map((d) => String(d).trim()).filter(Boolean)
+      : [];
+  }
+  if (updates.active !== undefined) {
+    patch.active = Boolean(updates.active);
+  }
+  if (updates.password && String(updates.password).length >= 4) {
+    patch.passwordHash = hashPassword(updates.password);
+  }
+
+  const doc = await models.HiringUserModel.findOneAndUpdate(
+    { userId: cleanId },
+    { $set: patch },
+    { new: true, lean: true }
+  );
+  if (!doc) {
+    throw new Error(`Staff user "${cleanId}" not found.`);
+  }
+  return sanitizeUserDoc(doc);
+}
+
+async function deleteStaffUser(userId) {
+  const models = await getModels();
+  if (!models) {
+    throw new Error('MONGODB_URI is required to delete staff accounts.');
+  }
+  const cleanId = String(userId || '').trim().toLowerCase();
+  const res = await models.HiringUserModel.deleteOne({ userId: cleanId });
+  if (res.deletedCount === 0) {
+    throw new Error(`Staff user "${cleanId}" not found.`);
+  }
+  return { deleted: true, userId: cleanId };
 }
 
 module.exports = {
   ALLOWED_STATUSES,
+  STAFF_ROLES,
   getAllStatuses,
   setCandidateStatus,
   getActiveCohortConfig,
   saveActiveCohortConfig,
   resetCohortConfigToEnv,
   getDbDiagnostics,
-  resetDbCache
+  resetDbCache,
+  listStaffUsers,
+  getStaffUser,
+  authenticateStaffUser,
+  createStaffUser,
+  updateStaffUser,
+  deleteStaffUser
 };

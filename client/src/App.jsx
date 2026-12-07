@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import CyberLaserCanvas from './components/CyberLaserCanvas';
 import ApplyNavbar from './components/ApplyNavbar';
 import Footer from './components/Footer';
@@ -10,6 +10,8 @@ import ManagePortal from './pages/ManagePortal';
 
 export default function App() {
   const [cohortConfig, setCohortConfig] = useState(DEFAULT_COHORT_CONFIG);
+  const location = useLocation();
+  const isManageRoute = location.pathname === '/manage' || location.pathname.startsWith('/manage/');
 
   const loadCohortConfig = useCallback(async () => {
     try {
@@ -32,15 +34,21 @@ export default function App() {
   }, [loadCohortConfig]);
 
   useEffect(() => {
-    if (cohortConfig.cohortName) {
+    if (isManageRoute) {
+      document.title = `Management Dashboard • ${cohortConfig.cohortName} • CodeLABS`;
+    } else if (cohortConfig.cohortName) {
       document.title = `Apply • CodeLABS Hirings ${cohortConfig.cohortName} • JMIT Radaur`;
     }
-  }, [cohortConfig.cohortName]);
+  }, [cohortConfig.cohortName, isManageRoute]);
+
+  const handleConfigUpdated = useCallback((nextConfig) => {
+    setCohortConfig((prev) => ({ ...prev, ...nextConfig }));
+  }, []);
 
   return (
-    <div className="app-layout">
-      {/* Calm Ambient Background */}
-      <CyberLaserCanvas />
+    <div className={`app-layout ${isManageRoute ? 'dashboard-shell' : ''}`}>
+      {/* Ambient Winter Mountain Background (public portal only) */}
+      {!isManageRoute && <CyberLaserCanvas />}
 
       {/* Navigation Header */}
       <ApplyNavbar />
@@ -54,16 +62,7 @@ export default function App() {
             element={
               <ManagePortal
                 cohortConfig={cohortConfig}
-                onConfigUpdated={(nextConfig) => setCohortConfig((prev) => ({ ...prev, ...nextConfig }))}
-              />
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ManagePortal
-                cohortConfig={cohortConfig}
-                onConfigUpdated={(nextConfig) => setCohortConfig((prev) => ({ ...prev, ...nextConfig }))}
+                onConfigUpdated={handleConfigUpdated}
               />
             }
           />
@@ -71,7 +70,7 @@ export default function App() {
         </Routes>
       </div>
 
-      {/* Full Claude Footer */}
+      {/* Footer */}
       <Footer />
     </div>
   );

@@ -10,7 +10,13 @@ const {
   saveActiveCohortConfig,
   resetCohortConfigToEnv,
   getDbDiagnostics,
-  resetDbCache
+  resetDbCache,
+  listStaffUsers,
+  getStaffUser,
+  authenticateStaffUser,
+  createStaffUser,
+  updateStaffUser,
+  deleteStaffUser
 } = require('./statusStore');
 
 dotenv.config();
@@ -59,7 +65,39 @@ function safeCompareSecret(provided, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function requireManagementAuth(req, res, next) {
+function createSessionToken(userPayload) {
+  const secret = getConfiguredSecret();
+  const payload = {
+    userId: userPayload.userId,
+    displayName: userPayload.displayName,
+    role: userPayload.role,
+    exp: Date.now() + 24 * 60 * 60 * 1000
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifySessionToken(token) {
+  if (!token || !token.includes('.')) return null;
+  const secret = getConfiguredSecret();
+  if (!secret) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function requireAuth(req, res, next) {
   const expected = getConfiguredSecret();
   if (!expected) {
     return res.status(500).json({
@@ -71,18 +109,81 @@ function requireManagementAuth(req, res, next) {
   const provided =
     req.headers['x-management-key'] ||
     (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim() ||
-    (req.body && req.body.password) ||
     '';
 
-  if (!safeCompareSecret(provided, expected)) {
-    return res.status(401).json({
-      success: false,
-      message: 'Invalid management password.'
-    });
+  if (!provided) {
+    return res.status(401).json({ success: false, message: 'Authentication required.' });
   }
 
+  // Backward-compatible direct superadmin secret check
+  if (safeCompareSecret(provided, expected)) {
+    req.user = {
+      userId: 'admin',
+      displayName: 'Superadmin',
+      role: 'superadmin',
+      scopeType: 'all',
+      allowedDomains: []
+    };
+    return next();
+  }
+
+  const parsed = verifySessionToken(provided);
+  if (!parsed) {
+    return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
+  }
+
+  if (parsed.role === 'superadmin') {
+    req.user = {
+      userId: 'admin',
+      displayName: 'Superadmin',
+      role: 'superadmin',
+      scopeType: 'all',
+      allowedDomains: []
+    };
+    return next();
+  }
+
+  // Fetch fresh staff permissions from MongoDB so updates by superadmin apply immediately
+  const staff = await getStaffUser(parsed.userId);
+  if (!staff || !staff.active) {
+    return res.status(401).json({ success: false, message: 'Staff account is disabled or removed.' });
+  }
+
+  req.user = staff;
   return next();
 }
+
+function requireSuperadmin(req, res, next) {
+  if (!req.user || req.user.role !== 'superadmin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Superadmin access required.'
+    });
+  }
+  return next();
+}
+
+function matchesUserScope(sub, user) {
+  if (!user || user.role === 'superadmin' || user.role === 'admin' || user.scopeType !== 'domains') {
+    return true;
+  }
+  const allowed = (user.allowedDomains || []).map((d) => d.toLowerCase().trim()).filter(Boolean);
+  if (allowed.length === 0) return false;
+  const haystacks = [
+    sub.summary?.domain || '',
+    ...sub.answers.map((a) => a.value || '')
+  ].map((s) => s.toLowerCase());
+  return allowed.some((dom) => haystacks.some((h) => h.includes(dom)));
+}
+
+const HIRING_TEAM_ALLOWED_STATUSES = new Set(['shortlisted', 'not_shortlisted']);
+const ADMIN_ALLOWED_STATUSES = new Set([
+  'shortlisted',
+  'not_shortlisted',
+  'shortlist_confirmed',
+  'selected',
+  'not_selected'
+]);
 
 function formatAnswerValue(raw, formatted) {
   if (formatted !== undefined && formatted !== null && formatted !== '') {
@@ -217,6 +318,8 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       submittedAt: sub.submittedAt,
       status,
       note: saved.note || '',
+      reviewedBy: saved.reviewedBy || '',
+      history: Array.isArray(saved.history) ? saved.history : [],
       updatedAt: saved.updatedAt || null,
       summary: {
         name:
@@ -241,6 +344,7 @@ function buildStats(orderedQuestions, submissions) {
     pending: 0,
     shortlisted: 0,
     not_shortlisted: 0,
+    shortlist_confirmed: 0,
     selected: 0,
     not_selected: 0
   };
@@ -353,13 +457,97 @@ app.get('/api/config', async (req, res) => {
   }
 });
 
-// Verify management password
-app.post('/api/manage/auth', requireManagementAuth, (req, res) => {
-  res.json({ success: true, message: 'Authenticated' });
+// Authenticate Superadmin (username: admin + env password) or Staff (MongoDB userId + password)
+app.post('/api/manage/auth', async (req, res) => {
+  try {
+    const expected = getConfiguredSecret();
+    if (!expected) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server misconfiguration: MANAGEMENT_SECRET environment variable is not set.'
+      });
+    }
+
+    const username = String((req.body && req.body.username) || 'admin').trim().toLowerCase();
+    const password = String((req.body && req.body.password) || '').trim();
+
+    if (!username || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username and password are required.'
+      });
+    }
+
+    if (username === 'admin') {
+      if (!safeCompareSecret(password, expected)) {
+        return res.status(401).json({ success: false, message: 'Invalid superadmin credentials.' });
+      }
+      const user = {
+        userId: 'admin',
+        displayName: 'Superadmin',
+        role: 'superadmin',
+        scopeType: 'all',
+        allowedDomains: []
+      };
+      const token = createSessionToken(user);
+      return res.json({ success: true, token, user });
+    }
+
+    const staff = await authenticateStaffUser(username, password);
+    if (!staff) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid staff ID or password (or account disabled).'
+      });
+    }
+
+    const token = createSessionToken(staff);
+    return res.json({ success: true, token, user: staff });
+  } catch (err) {
+    console.error('[POST /api/manage/auth]', err);
+    return res.status(500).json({ success: false, message: err.message || 'Authentication error.' });
+  }
 });
 
-// Update active cohort config from /manage
-app.put('/api/manage/config', requireManagementAuth, async (req, res) => {
+// Staff & Permissions Management (Superadmin only)
+app.get('/api/manage/staff', requireAuth, requireSuperadmin, async (req, res) => {
+  try {
+    const staff = await listStaffUsers();
+    res.json({ success: true, staff });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/manage/staff', requireAuth, requireSuperadmin, async (req, res) => {
+  try {
+    const user = await createStaffUser(req.body || {});
+    res.status(201).json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.patch('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (req, res) => {
+  try {
+    const user = await updateStaffUser(req.params.userId, req.body || {});
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/manage/staff/:userId', requireAuth, requireSuperadmin, async (req, res) => {
+  try {
+    const result = await deleteStaffUser(req.params.userId);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Update active cohort config from /manage (Superadmin only)
+app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
     const { cohortName, tallyFormId, intakesOpen } = req.body || {};
     const result = await saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen });
@@ -372,8 +560,8 @@ app.put('/api/manage/config', requireManagementAuth, async (req, res) => {
   }
 });
 
-// Reset cohort config to Vercel env defaults
-app.delete('/api/manage/config', requireManagementAuth, async (req, res) => {
+// Reset cohort config to Vercel env defaults (Superadmin only)
+app.delete('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
     const result = await resetCohortConfigToEnv(getEnvCohortDefaults());
     res.json({ success: true, ...result });
@@ -385,13 +573,13 @@ app.delete('/api/manage/config', requireManagementAuth, async (req, res) => {
   }
 });
 
-// DB Diagnostics & Cache Reset
-app.get('/api/manage/db-status', requireManagementAuth, async (req, res) => {
+// DB Diagnostics & Cache Reset (Superadmin only)
+app.get('/api/manage/db-status', requireAuth, requireSuperadmin, async (req, res) => {
   const db = await getDbDiagnostics();
   res.json({ success: true, db });
 });
 
-app.post('/api/manage/db-reset', requireManagementAuth, async (req, res) => {
+app.post('/api/manage/db-reset', requireAuth, requireSuperadmin, async (req, res) => {
   try {
     const db = await resetDbCache();
     res.json({ success: true, db });
@@ -400,8 +588,8 @@ app.post('/api/manage/db-reset', requireManagementAuth, async (req, res) => {
   }
 });
 
-// Fetch all Tally submissions + review statuses + stats (scoped to active or requested formId)
-app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
+// Fetch Tally submissions + review statuses + stats (scoped by user role & allowedDomains)
+app.get('/api/manage/submissions', requireAuth, async (req, res) => {
   try {
     const { formId, activeConfig, questions, submissions: rawSubmissions } =
       await fetchAllTallySubmissions(req.query.formId);
@@ -413,15 +601,18 @@ app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
       rawSubmissions,
       statuses
     );
-    const stats = buildStats(orderedQuestions, normalized);
+
+    const visibleSubmissions = normalized.filter((sub) => matchesUserScope(sub, req.user));
+    const stats = buildStats(orderedQuestions, visibleSubmissions);
 
     res.json({
       success: true,
+      user: req.user,
       formId,
       cohortConfig: activeConfig,
       storageMode,
       questions: orderedQuestions,
-      submissions: normalized,
+      submissions: visibleSubmissions,
       stats
     });
   } catch (err) {
@@ -434,7 +625,7 @@ app.get('/api/manage/submissions', requireManagementAuth, async (req, res) => {
 });
 
 // Update candidate shortlist/selection status & optional reviewer note
-app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
+app.patch('/api/manage/status', requireAuth, async (req, res) => {
   try {
     const { submissionId, status, note, formId: bodyFormId } = req.body || {};
     if (!submissionId) {
@@ -447,11 +638,53 @@ app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
       });
     }
 
+    if (status !== 'pending' && (!note || !String(note).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'A reviewer note is mandatory for every decision.'
+      });
+    }
+
+    if (req.user.role === 'hiring_team') {
+      if (!HIRING_TEAM_ALLOWED_STATUSES.has(status)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Hiring team members can only Shortlist or Reject candidates.'
+        });
+      }
+
+      // Enforce domain/track scope if restricted
+      if (req.user.scopeType === 'domains') {
+        const { questions, submissions: rawSubmissions } = await fetchAllTallySubmissions(bodyFormId);
+        const targetRaw = rawSubmissions.filter((s) => s.id === submissionId);
+        const { normalized } = normalizeSubmissions(questions, targetRaw, {});
+        if (normalized.length === 0 || !matchesUserScope(normalized[0], req.user)) {
+          return res.status(403).json({
+            success: false,
+            message: 'You do not have permission to review this candidate.'
+          });
+        }
+      }
+    } else if (req.user.role === 'admin' && !ADMIN_ALLOWED_STATUSES.has(status)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admins cannot reset a candidate to unreviewed pending state.'
+      });
+    }
+
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
     const cohortSlug = slugifyCohort(activeConfig.cohortName);
 
-    const result = await setCandidateStatus(targetFormId, cohortSlug, submissionId, status, note);
+    const result = await setCandidateStatus(
+      targetFormId,
+      cohortSlug,
+      submissionId,
+      status,
+      note,
+      req.user.userId,
+      req.user.role
+    );
     res.json({
       success: true,
       formId: targetFormId,
@@ -467,7 +700,7 @@ app.patch('/api/manage/status', requireManagementAuth, async (req, res) => {
 });
 
 // Export CSV with all Tally fields + review status + notes
-app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
+app.get('/api/manage/export', requireAuth, async (req, res) => {
   try {
     const { formId, activeConfig, questions, submissions: rawSubmissions } =
       await fetchAllTallySubmissions(req.query.formId);
@@ -479,23 +712,26 @@ app.get('/api/manage/export', requireManagementAuth, async (req, res) => {
       rawSubmissions,
       statuses
     );
+    const visibleSubmissions = normalized.filter((sub) => matchesUserScope(sub, req.user));
 
     const headers = [
       'Submission ID',
       'Cohort',
       'Submitted At',
       'Review Status',
+      'Reviewed By',
       'Reviewer Note',
       ...orderedQuestions.map((q) => q.title)
     ];
 
-    const rows = normalized.map((sub) => {
+    const rows = visibleSubmissions.map((sub) => {
       const answerMap = new Map(sub.answers.map((a) => [a.questionId, a.value]));
       return [
         escapeCsvCell(sub.id),
         escapeCsvCell(activeConfig.cohortName),
         escapeCsvCell(sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : ''),
         escapeCsvCell(sub.status),
+        escapeCsvCell(sub.reviewedBy || ''),
         escapeCsvCell(sub.note),
         ...orderedQuestions.map((q) => escapeCsvCell(answerMap.get(q.id) || ''))
       ].join(',');
