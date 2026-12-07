@@ -1586,9 +1586,9 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                         />
                       </th>
                       <th>Candidate</th>
-                      <th>Contact / ID</th>
+                      <th>Contact</th>
                       <th>Track / Info</th>
-                      <th>Submitted</th>
+                      <th>Reviewed By</th>
                       <th>Status</th>
                       <th style={{ textAlign: 'right' }}>Action</th>
                     </tr>
@@ -1617,23 +1617,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {sub.summary.name}
                             </button>
-                            {sub.reviewedBy && (
-                              <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                                by {sub.reviewedBy}
-                              </div>
-                            )}
-                            {sub.note && (
-                              <div className="manage-row-note">
-                                {sub.note.length > 44 ? `${sub.note.slice(0, 44)}...` : sub.note}
-                              </div>
-                            )}
+                            <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: '0.15rem' }}>
+                              {sub.id}
+                            </div>
                           </td>
                           <td>
                             <div style={{ fontSize: '0.83rem', color: 'var(--text-primary)' }}>
                               {sub.summary.email || '—'}
                             </div>
                             <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                              {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || sub.id}
+                              {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || '—'}
                             </div>
                           </td>
                           <td>
@@ -1646,8 +1639,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                               </div>
                             )}
                           </td>
-                          <td style={{ fontSize: '0.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                            {formatShortDate(sub.submittedAt)}
+                          <td>
+                            <div style={{ fontSize: '0.82rem', color: sub.reviewedBy ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: sub.reviewedBy ? 500 : 400 }}>
+                              {sub.reviewedBy || '—'}
+                            </div>
+                            {sub.note && (
+                              <div className="manage-row-note">
+                                {sub.note.length > 42 ? `${sub.note.slice(0, 42)}...` : sub.note}
+                              </div>
+                            )}
                           </td>
                           <td>
                             <span

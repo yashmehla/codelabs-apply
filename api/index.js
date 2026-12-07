@@ -598,13 +598,37 @@ app.post('/api/manage/db-reset', requireAuth, requireSuperadmin, async (req, res
   }
 });
 
+async function resolveReviewerDisplayNames(statuses) {
+  if (!statuses || typeof statuses !== 'object') return statuses;
+  const displayMap = new Map([['admin', 'Superadmin']]);
+  try {
+    const staff = await listStaffUsers();
+    for (const s of staff) {
+      if (s.userId && s.displayName) {
+        displayMap.set(String(s.userId).toLowerCase(), s.displayName);
+      }
+    }
+  } catch {
+    // ignore staff lookup failure; keep stored reviewedBy
+  }
+  const out = {};
+  for (const [id, rec] of Object.entries(statuses)) {
+    if (!rec) continue;
+    const rawBy = rec.reviewedBy || '';
+    const mappedBy = rawBy ? displayMap.get(String(rawBy).toLowerCase()) || rawBy : '';
+    out[id] = { ...rec, reviewedBy: mappedBy };
+  }
+  return out;
+}
+
 // Fetch Tally submissions + review statuses + stats (scoped by user role & allowedDomains)
 app.get('/api/manage/submissions', requireAuth, async (req, res) => {
   try {
     const { formId, activeConfig, questions, submissions: rawSubmissions } =
       await fetchAllTallySubmissions(req.query.formId);
 
-    const { statuses, storageMode } = await getAllStatuses(formId);
+    const { statuses: rawStatuses, storageMode } = await getAllStatuses(formId);
+    const statuses = await resolveReviewerDisplayNames(rawStatuses);
 
     const { orderedQuestions, normalized } = normalizeSubmissions(
       questions,
@@ -639,7 +663,8 @@ app.get('/api/manage/reviews-sync', requireAuth, async (req, res) => {
   try {
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const formId = cleanEnv(req.query.formId) || activeConfig.tallyFormId;
-    const { statuses, storageMode } = await getAllStatuses(formId);
+    const { statuses: rawStatuses, storageMode } = await getAllStatuses(formId);
+    const statuses = await resolveReviewerDisplayNames(rawStatuses);
     res.json({
       success: true,
       formId,
@@ -761,13 +786,14 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
+    const reviewerName = req.user.displayName || req.user.userId;
     const result = await setCandidateStatus(
       targetFormId,
       cohortSlug,
       submissionId,
       status,
       note,
-      req.user.userId,
+      reviewerName,
       req.user.role
     );
     res.json({
