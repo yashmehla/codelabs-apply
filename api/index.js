@@ -627,6 +627,29 @@ app.get('/api/manage/submissions', requireAuth, async (req, res) => {
   }
 });
 
+// Fast MongoDB-only sync endpoint (no Tally API call) for near real-time multi-panel updates
+app.get('/api/manage/reviews-sync', requireAuth, async (req, res) => {
+  try {
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const formId = cleanEnv(req.query.formId) || activeConfig.tallyFormId;
+    const { statuses, storageMode } = await getAllStatuses(formId);
+    res.json({
+      success: true,
+      formId,
+      cohortConfig: activeConfig,
+      storageMode,
+      statuses,
+      syncedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error('[GET /api/manage/reviews-sync]', err);
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to sync review statuses.'
+    });
+  }
+});
+
 // Update candidate shortlist/selection status & optional reviewer note
 app.patch('/api/manage/status', requireAuth, async (req, res) => {
   try {
@@ -681,12 +704,20 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     const currentReview = await getCandidateReview(targetFormId, submissionId);
     const currentStatus = currentReview.status || 'pending';
 
-    // Stage-gating: Post-interview selection/rejection requires candidate to be Interview Confirmed first
+    // Admin cannot act on Pending applications until a Hiring Team member shortlists them first
+    if (req.user.role === 'admin' && currentStatus === 'pending') {
+      return res.status(403).json({
+        success: false,
+        message: 'Pending applications must be shortlisted by the Hiring Team before an Admin can confirm or decide.'
+      });
+    }
+
+    // Stage-gating: On-spot selection/rejection requires candidate to be shortlisted or confirmed first
     if (['selected', 'not_selected'].includes(status)) {
-      if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
+      if (!['shortlisted', 'shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
         return res.status(400).json({
           success: false,
-          message: 'Candidate must be shortlisted and confirmed for interview before final selection or rejection.'
+          message: 'Candidate must be shortlisted before selection or rejection.'
         });
       }
 
@@ -695,17 +726,17 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
         if (!Number.isNaN(unlockMs) && Date.now() < unlockMs) {
           return res.status(403).json({
             success: false,
-            message: `Post-interview selection is locked until ${new Date(unlockMs).toLocaleString('en-IN')}.`
+            message: `On-spot selection is locked until ${new Date(unlockMs).toLocaleString('en-IN')}.`
           });
         }
       }
     }
 
-    // Stage-gating: Double-confirming for interview requires candidate to be shortlisted first
+    // Stage-gating: Double-confirming requires candidate to be shortlisted first
     if (status === 'shortlist_confirmed' && currentStatus === 'pending') {
       return res.status(400).json({
         success: false,
-        message: 'Candidate must be shortlisted first before confirming for interview.'
+        message: 'Candidate must be shortlisted first before double-confirming.'
       });
     }
 
