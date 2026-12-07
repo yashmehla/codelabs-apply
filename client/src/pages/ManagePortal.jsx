@@ -172,6 +172,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       });
       if (res.status === 401) {
         sessionStorage.removeItem(STORAGE_KEY);
+        hasSetDefaultTabRef.current = false;
         setAuthToken('');
         setCurrentUser(null);
         setIsAuthed(false);
@@ -191,8 +192,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         if (!hasSetDefaultTabRef.current) {
           hasSetDefaultTabRef.current = true;
           if (data.user.role === 'hiring_team') setStatusFilter('pending');
-          else if (data.user.role === 'admin') setStatusFilter('admin_queue');
-          else setStatusFilter('all');
+          else setStatusFilter('admin_queue');
         }
       }
       if (data.cohortConfig) {
@@ -334,6 +334,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         return;
       }
       sessionStorage.setItem(STORAGE_KEY, data.token);
+      if (data.user) {
+        hasSetDefaultTabRef.current = true;
+        setStatusFilter(data.user.role === 'hiring_team' ? 'pending' : 'admin_queue');
+      }
       setCurrentUser(data.user || null);
       setIsAuthed(true);
       setAuthToken(data.token);
@@ -347,6 +351,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
   const handleLogout = () => {
     sessionStorage.removeItem(STORAGE_KEY);
+    hasSetDefaultTabRef.current = false;
     setAuthToken('');
     setCurrentUser(null);
     setIsAuthed(false);
