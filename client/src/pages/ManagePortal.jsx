@@ -1594,7 +1594,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                         />
                       </th>
                       <th>Candidate</th>
-                      <th>Contact</th>
+                      <th>Roll No / Email</th>
                       <th>Track / Info</th>
                       <th>Reviewed By</th>
                       <th>Status</th>
@@ -1625,24 +1625,24 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {sub.summary.name}
                             </button>
-                            <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginTop: '0.15rem' }}>
-                              {sub.id}
+                            <div style={{ fontSize: '0.75rem', color: '#a1a1aa', fontFamily: 'var(--font-sans)', marginTop: '0.18rem' }}>
+                              ID: {sub.id}
                             </div>
                           </td>
                           <td>
-                            <div style={{ fontSize: '0.83rem', color: 'var(--text-primary)' }}>
+                            <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                              {sub.summary.rollNo || '—'}
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.12rem' }}>
                               {sub.summary.email || '—'}
                             </div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                              {[sub.summary.rollNo, sub.summary.phone].filter(Boolean).join(' • ') || '—'}
-                            </div>
                           </td>
                           <td>
-                            <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 500 }}>
                               {sub.summary.domain || (sub.answers[0]?.value ? sub.answers[0].value : '—')}
                             </div>
                             {sub.summary.year && (
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: '0.82rem', color: '#d4d4d8', marginTop: '0.12rem' }}>
                                 {sub.summary.year}
                               </div>
                             )}
