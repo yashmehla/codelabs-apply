@@ -37,6 +37,10 @@ export default function App() {
     }
   }, [cohortConfig.cohortName]);
 
+  const handleConfigUpdated = useCallback((nextConfig) => {
+    setCohortConfig((prev) => ({ ...prev, ...nextConfig }));
+  }, []);
+
   return (
     <div className="app-layout">
       {/* Calm Ambient Background */}
@@ -54,7 +58,7 @@ export default function App() {
             element={
               <ManagePortal
                 cohortConfig={cohortConfig}
-                onConfigUpdated={(nextConfig) => setCohortConfig((prev) => ({ ...prev, ...nextConfig }))}
+                onConfigUpdated={handleConfigUpdated}
               />
             }
           />
@@ -63,7 +67,7 @@ export default function App() {
             element={
               <ManagePortal
                 cohortConfig={cohortConfig}
-                onConfigUpdated={(nextConfig) => setCohortConfig((prev) => ({ ...prev, ...nextConfig }))}
+                onConfigUpdated={handleConfigUpdated}
               />
             }
           />

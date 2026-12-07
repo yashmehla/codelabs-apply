@@ -1469,3 +1469,9 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.manage-act-btn.is-confirmed.is-current {
+  background: rgba(167, 139, 250, 0.22);
+  border-color: #a78bfa;
+  color: #ede9fe;
+}

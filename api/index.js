@@ -176,7 +176,14 @@ function matchesUserScope(sub, user) {
   return allowed.some((dom) => haystacks.some((h) => h.includes(dom)));
 }
 
-const HIRING_TEAM_ALLOWED_STATUSES = new Set(['pending', 'shortlisted', 'not_shortlisted']);
+const HIRING_TEAM_ALLOWED_STATUSES = new Set(['shortlisted', 'not_shortlisted']);
+const ADMIN_ALLOWED_STATUSES = new Set([
+  'shortlisted',
+  'not_shortlisted',
+  'shortlist_confirmed',
+  'selected',
+  'not_selected'
+]);
 
 function formatAnswerValue(raw, formatted) {
   if (formatted !== undefined && formatted !== null && formatted !== '') {
@@ -312,6 +319,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       status,
       note: saved.note || '',
       reviewedBy: saved.reviewedBy || '',
+      history: Array.isArray(saved.history) ? saved.history : [],
       updatedAt: saved.updatedAt || null,
       summary: {
         name:
@@ -336,6 +344,7 @@ function buildStats(orderedQuestions, submissions) {
     pending: 0,
     shortlisted: 0,
     not_shortlisted: 0,
+    shortlist_confirmed: 0,
     selected: 0,
     not_selected: 0
   };
@@ -629,11 +638,18 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
+    if (status !== 'pending' && (!note || !String(note).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'A reviewer note is mandatory for every decision.'
+      });
+    }
+
     if (req.user.role === 'hiring_team') {
       if (!HIRING_TEAM_ALLOWED_STATUSES.has(status)) {
         return res.status(403).json({
           success: false,
-          message: 'Hiring team members can only shortlist or mark not shortlisted. Final selection requires Admin or Superadmin.'
+          message: 'Hiring team members can only Shortlist or Reject candidates.'
         });
       }
 
@@ -649,6 +665,11 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
           });
         }
       }
+    } else if (req.user.role === 'admin' && !ADMIN_ALLOWED_STATUSES.has(status)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admins cannot reset a candidate to unreviewed pending state.'
+      });
     }
 
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
@@ -661,7 +682,8 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       submissionId,
       status,
       note,
-      req.user.userId
+      req.user.userId,
+      req.user.role
     );
     res.json({
       success: true,

@@ -6,6 +6,7 @@ const ALLOWED_STATUSES = [
   'pending',
   'shortlisted',
   'not_shortlisted',
+  'shortlist_confirmed',
   'selected',
   'not_selected'
 ];
@@ -128,6 +129,18 @@ async function getModels() {
         },
         note: { type: String, default: '', maxlength: 2000 },
         reviewedBy: { type: String, default: '' },
+        history: {
+          type: [
+            {
+              status: String,
+              note: String,
+              by: String,
+              role: String,
+              at: Date
+            }
+          ],
+          default: []
+        },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_reviews' }
@@ -191,6 +204,7 @@ async function getAllStatuses(formId) {
           status: ALLOWED_STATUSES.includes(doc.status) ? doc.status : 'pending',
           note: doc.note || '',
           reviewedBy: doc.reviewedBy || '',
+          history: Array.isArray(doc.history) ? doc.history : [],
           updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
         };
       }
@@ -214,7 +228,7 @@ async function getAllStatuses(formId) {
 /**
  * Update (upsert) a candidate's review status and/or note scoped to formId.
  */
-async function setCandidateStatus(formId, cohortSlug, submissionId, status, note, reviewedBy) {
+async function setCandidateStatus(formId, cohortSlug, submissionId, status, note, reviewedBy, reviewerRole) {
   if (!formId || typeof formId !== 'string') {
     throw new Error('Invalid formId.');
   }
@@ -225,8 +239,15 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
     throw new Error(`Invalid status. Must be one of: ${ALLOWED_STATUSES.join(', ')}`);
   }
 
-  const cleanNote = typeof note === 'string' ? note.slice(0, 2000) : undefined;
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 2000) : '';
   const now = new Date();
+  const historyEntry = {
+    status,
+    note: cleanNote,
+    by: reviewedBy || 'unknown',
+    role: reviewerRole || '',
+    at: now
+  };
 
   const models = await getModels();
   if (models) {
@@ -236,13 +257,17 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
       reviewedBy: reviewedBy || '',
       updatedAt: now
     };
-    if (cleanNote !== undefined) {
+    if (cleanNote) {
       update.note = cleanNote;
     }
 
     const doc = await models.HiringReviewModel.findOneAndUpdate(
       { formId, submissionId },
-      { $set: update, $setOnInsert: { formId, submissionId } },
+      {
+        $set: update,
+        $push: { history: historyEntry },
+        $setOnInsert: { formId, submissionId }
+      },
       { upsert: true, new: true, lean: true }
     );
 
@@ -252,6 +277,7 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
         status: doc.status,
         note: doc.note || '',
         reviewedBy: doc.reviewedBy || '',
+        history: Array.isArray(doc.history) ? doc.history : [],
         updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : now.toISOString()
       },
       storageMode: 'mongodb'
@@ -261,10 +287,12 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
   const tmp = loadTmpStore();
   const key = `${formId}:${submissionId}`;
   const prev = (tmp.reviews && tmp.reviews[key]) || {};
+  const prevHistory = Array.isArray(prev.history) ? prev.history : [];
   const nextRecord = {
     status,
-    note: cleanNote !== undefined ? cleanNote : prev.note || '',
+    note: cleanNote || prev.note || '',
     reviewedBy: reviewedBy || prev.reviewedBy || '',
+    history: [...prevHistory, { ...historyEntry, at: now.toISOString() }],
     updatedAt: now.toISOString()
   };
   tmp.reviews = tmp.reviews || {};
