@@ -375,10 +375,19 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     return byStatus;
   };
 
+  const isNoteMandatory = useCallback(
+    (targetStatus) => {
+      if (targetStatus === 'pending') return false;
+      if (role === 'hiring_team') return true;
+      return ['selected', 'not_selected'].includes(targetStatus);
+    },
+    [role]
+  );
+
   const handleStatusChange = async (submissionId, newStatus, optionalNote) => {
     const noteText = optionalNote !== undefined ? optionalNote : noteDraft;
-    if (newStatus !== 'pending' && (!noteText || !String(noteText).trim())) {
-      setNoteError('A reviewer note is mandatory for every decision.');
+    if (isNoteMandatory(newStatus) && (!noteText || !String(noteText).trim())) {
+      setNoteError('A reviewer note is mandatory for this decision.');
       noteInputRef.current?.focus();
       showToast('error', 'Please enter a mandatory note first.');
       return false;
@@ -456,8 +465,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const handleBulkStatus = async (newStatus, bulkNote) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return false;
-    if (newStatus !== 'pending' && (!bulkNote || !String(bulkNote).trim())) {
-      showToast('error', 'A reviewer note is mandatory for bulk decisions.');
+    if (isNoteMandatory(newStatus) && (!bulkNote || !String(bulkNote).trim())) {
+      showToast('error', 'A reviewer note is mandatory for this bulk decision.');
       return false;
     }
 
@@ -529,7 +538,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     e.preventDefault();
     if (!pendingDecision) return;
     const trimmed = decisionNoteInput.trim();
-    if (pendingDecision.targetStatus !== 'pending' && !trimmed) {
+    if (isNoteMandatory(pendingDecision.targetStatus) && !trimmed) {
       setDecisionNoteError('Please enter a mandatory note before confirming.');
       return;
     }
@@ -546,17 +555,6 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       setDecisionNoteInput('');
       setDecisionNoteError('');
     }
-  };
-
-  const handleSaveNote = async () => {
-    if (!activeCandidate) return;
-    if (!noteDraft.trim()) {
-      setNoteError('Note cannot be empty.');
-      return;
-    }
-    setSavingNote(true);
-    await handleStatusChange(activeCandidate.id, activeCandidate.status, noteDraft);
-    setSavingNote(false);
   };
 
   const handleExportCSV = async () => {
@@ -1090,7 +1088,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             type="button"
             disabled={busy}
             onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'shortlist_confirmed' })}
-            className="manage-act-btn is-confirmed is-current"
+            className="manage-act-btn is-approve-white is-lg"
           >
             Approve
           </button>
@@ -1098,14 +1096,14 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             type="button"
             disabled={busy}
             onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_shortlisted' })}
-            className="manage-act-btn is-not-shortlist"
+            className="manage-act-btn is-reject-black"
           >
             Reject
           </button>
           <button
             type="button"
             onClick={() => openCandidateModal(sub)}
-            className="manage-act-btn"
+            className="manage-act-btn is-lg"
           >
             View
           </button>
@@ -1122,7 +1120,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             disabled={busy || selectionLocked}
             title={selectionLocked ? `Unlocks on ${formatDateTime(cohortConfig.selectionUnlockAt)}` : 'Select candidate'}
             onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'selected' })}
-            className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
+            className="manage-act-btn is-approve-white is-lg"
           >
             Select
           </button>
@@ -1131,14 +1129,14 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             disabled={busy || selectionLocked}
             title={selectionLocked ? `Unlocks on ${formatDateTime(cohortConfig.selectionUnlockAt)}` : 'Reject candidate'}
             onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_selected' })}
-            className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
+            className="manage-act-btn is-reject-black"
           >
             Reject
           </button>
           <button
             type="button"
             onClick={() => openCandidateModal(sub)}
-            className="manage-act-btn"
+            className="manage-act-btn is-lg"
           >
             View
           </button>
@@ -1869,87 +1867,37 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </div>
               </div>
 
-              {/* Prominent Team Notes / Review History at Top of Application */}
-              {(activeCandidate.note || (Array.isArray(activeCandidate.history) && activeCandidate.history.length > 0)) && (
+              {/* Latest Note Only at Top of Application */}
+              {activeCandidate.note && (
                 <div
                   style={{
                     marginBottom: '1.35rem',
                     background: '#111113',
                     border: '1px solid #27272a',
+                    borderLeft: `3px solid ${(STATUS_META[activeCandidate.status] || STATUS_META.pending).color}`,
                     borderRadius: '8px',
-                    padding: '0.95rem 1.05rem'
+                    padding: '0.95rem 1.1rem'
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem' }}>
-                    <span style={{ fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: '#e4e4e7', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Team Notes &amp; Review History ({Array.isArray(activeCandidate.history) && activeCandidate.history.length > 0 ? activeCandidate.history.length : 1})
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                    {Array.isArray(activeCandidate.history) && activeCandidate.history.length > 0 ? (
-                      activeCandidate.history.map((h, idx) => {
-                        const meta = STATUS_META[h.status] || STATUS_META.pending;
-                        return (
-                          <div
-                            key={`${h.at || idx}-${idx}`}
-                            style={{
-                              background: '#18181b',
-                              border: '1px solid #27272a',
-                              borderLeft: `3px solid ${meta.color}`,
-                              borderRadius: '6px',
-                              padding: '0.7rem 0.9rem'
-                            }}
-                          >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '0.35rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                <span
-                                  style={{
-                                    fontFamily: 'var(--font-mono)',
-                                    fontSize: '0.7rem',
-                                    color: meta.color,
-                                    background: meta.bg,
-                                    border: `1px solid ${meta.border}`,
-                                    borderRadius: '4px',
-                                    padding: '0.12rem 0.45rem',
-                                    fontWeight: 600
-                                  }}
-                                >
-                                  {meta.label}
-                                </span>
-                                <span style={{ fontSize: '0.78rem', color: '#d4d4d8', fontWeight: 500 }}>
-                                  {h.by || 'system'} {h.role ? `• ${ROLE_LABELS[h.role] || h.role}` : ''}
-                                </span>
-                              </div>
-                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                {formatDateTime(h.at)}
-                              </span>
-                            </div>
-                            {h.note && (
-                              <div style={{ color: '#fafafa', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                                {h.note}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div
-                        style={{
-                          background: '#18181b',
-                          border: '1px solid #27272a',
-                          borderLeft: `3px solid ${(STATUS_META[activeCandidate.status] || STATUS_META.pending).color}`,
-                          borderRadius: '6px',
-                          padding: '0.7rem 0.9rem'
-                        }}
-                      >
-                        <div style={{ fontSize: '0.76rem', color: '#d4d4d8', marginBottom: '0.3rem', fontFamily: 'var(--font-mono)' }}>
-                          {activeCandidate.reviewedBy || 'Reviewer'}
-                        </div>
-                        <div style={{ color: '#fafafa', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                          {activeCandidate.note}
-                        </div>
-                      </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Latest Note
+                      </span>
+                      {activeCandidate.reviewedBy && (
+                        <span style={{ fontSize: '0.78rem', color: '#e4e4e7', fontWeight: 600 }}>
+                          {activeCandidate.reviewedBy}
+                        </span>
+                      )}
+                    </div>
+                    {activeCandidate.updatedAt && (
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        {formatDateTime(activeCandidate.updatedAt)}
+                      </span>
                     )}
+                  </div>
+                  <div style={{ color: '#fafafa', fontSize: '0.94rem', lineHeight: 1.55 }}>
+                    {activeCandidate.note}
                   </div>
                 </div>
               )}
@@ -1984,34 +1932,29 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
               {/* Reviewer Note & Decision Buttons at Bottom */}
               <div style={{ paddingTop: '1.1rem', borderTop: '1px solid #27272a' }}>
-
                 <div style={{ marginBottom: '1rem' }}>
                   <label htmlFor="reviewer-note" style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                    Your Reviewer Note <span style={{ color: '#f43f5e' }}>* (Mandatory for all decisions)</span>
+                    {role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
+                      ? <>Decision Note <span style={{ color: '#f43f5e' }}>* (Required)</span></>
+                      : 'Decision Note (Optional for Shortlist Approval)'}
                   </label>
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <input
-                      ref={noteInputRef}
-                      id="reviewer-note"
-                      type="text"
-                      value={noteDraft}
-                      onChange={(e) => {
-                        setNoteDraft(e.target.value);
-                        if (noteError) setNoteError('');
-                      }}
-                      placeholder="Write your own evaluation note (or click a decision button to prompt)..."
-                      className="manage-input"
-                      style={{ flex: '1 1 220px', borderColor: noteError ? '#f43f5e' : undefined }}
-                    />
-                    <button
-                      type="button"
-                      disabled={savingNote}
-                      onClick={handleSaveNote}
-                      className="manage-btn-primary"
-                    >
-                      {savingNote ? 'Saving...' : 'Save Note'}
-                    </button>
-                  </div>
+                  <input
+                    ref={noteInputRef}
+                    id="reviewer-note"
+                    type="text"
+                    value={noteDraft}
+                    onChange={(e) => {
+                      setNoteDraft(e.target.value);
+                      if (noteError) setNoteError('');
+                    }}
+                    placeholder={
+                      role === 'hiring_team' || ['shortlist_confirmed', 'selected', 'not_selected'].includes(activeCandidate.status)
+                        ? 'Enter your note before clicking a decision...'
+                        : 'Optional note (goes with your decision)...'
+                    }
+                    className="manage-input"
+                    style={{ width: '100%', borderColor: noteError ? '#f43f5e' : undefined }}
+                  />
                   {noteError && (
                     <div style={{ color: '#fda4af', fontSize: '0.78rem', marginTop: '0.35rem' }}>
                       {noteError}
@@ -2041,27 +1984,26 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                           Interview selection &amp; rejection unlocks on {formatDateTime(cohortConfig.selectionUnlockAt)}.
                         </div>
                       )}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
                         {Object.entries(STATUS_META)
                           .filter(([key]) => {
                             if (role === 'hiring_team') {
                               return ['shortlisted', 'not_shortlisted'].includes(key);
                             }
                             if (role === 'admin') {
-                              // Shortlisted candidates: only Approve (to Interview) or Reject (Not Shortlisted)
                               if (activeCandidate.status === 'shortlisted') {
                                 return ['shortlist_confirmed', 'not_shortlisted'].includes(key);
                               }
-                              // Interview candidates (or already decided): Select or Reject
                               return ['selected', 'not_selected'].includes(key);
                             }
-                            // Superadmin
                             return true;
                           })
                           .map(([key, meta]) => {
                             const active = activeCandidate.status === key;
                             const isFinalBtn = ['selected', 'not_selected'].includes(key);
                             const disabled = updatingId === activeCandidate.id || (isFinalBtn && selectionLocked);
+                            const isPositive = ['shortlisted', 'shortlist_confirmed', 'selected'].includes(key);
+                            const isReject = ['not_shortlisted', 'not_selected'].includes(key);
                             const buttonLabel =
                               role === 'admin' && activeCandidate.status === 'shortlisted'
                                 ? key === 'shortlist_confirmed'
@@ -2074,7 +2016,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => {
-                                  if (key !== 'pending' && !noteDraft.trim()) {
+                                  if (isNoteMandatory(key) && !noteDraft.trim()) {
                                     requestQuickDecision({
                                       mode: 'single',
                                       submissionId: activeCandidate.id,
@@ -2087,10 +2029,12 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                 }}
                                 className="manage-decision-btn"
                                 style={{
-                                  color: active ? '#09090b' : meta.color,
-                                  background: active ? meta.color : meta.bg,
-                                  borderColor: meta.border,
-                                  fontWeight: active ? 700 : 500,
+                                  color: isPositive ? '#09090b' : isReject ? '#fafafa' : '#a1a1aa',
+                                  background: isPositive ? '#ffffff' : isReject ? '#09090b' : '#18181b',
+                                  borderColor: isPositive ? '#ffffff' : isReject ? '#3f3f46' : '#27272a',
+                                  fontWeight: 600,
+                                  padding: '0.52rem 1.05rem',
+                                  boxShadow: active ? '0 0 0 2px #71717a' : 'none',
                                   opacity: disabled ? 0.45 : 1
                                 }}
                               >
@@ -2530,7 +2474,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               <div className="manage-modal-header">
                 <div>
                   <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-                    MANDATORY REVIEW NOTE
+                    {isNoteMandatory(pendingDecision.targetStatus) ? 'MANDATORY REVIEW NOTE' : 'CONFIRM DECISION (NOTE OPTIONAL)'}
                   </div>
                   <h2 className="dash-modal-title">
                     {STATUS_META[pendingDecision.targetStatus]?.label || pendingDecision.targetStatus}
@@ -2550,7 +2494,9 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               <form onSubmit={submitPendingDecision} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div>
                   <label htmlFor="quick-decision-note" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                    Reason / Evaluation Note <span style={{ color: '#f43f5e' }}>*</span>
+                    {isNoteMandatory(pendingDecision.targetStatus)
+                      ? <>Reason / Evaluation Note <span style={{ color: '#f43f5e' }}>*</span></>
+                      : 'Note (Optional)'}
                   </label>
                   <textarea
                     id="quick-decision-note"
@@ -2560,7 +2506,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       setDecisionNoteInput(e.target.value);
                       if (decisionNoteError) setDecisionNoteError('');
                     }}
-                    placeholder="Enter mandatory note for the audit trail..."
+                    placeholder={
+                      isNoteMandatory(pendingDecision.targetStatus)
+                        ? 'Enter mandatory note for the audit trail...'
+                        : 'Optional note (leave blank to proceed directly)...'
+                    }
                     className="manage-input"
                     style={{ width: '100%', resize: 'vertical' }}
                     autoFocus

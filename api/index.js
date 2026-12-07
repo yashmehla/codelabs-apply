@@ -670,10 +670,16 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
-    if (status !== 'pending' && (!note || !String(note).trim())) {
+    const noteRequired =
+      status !== 'pending' &&
+      (req.user.role === 'hiring_team' || ['selected', 'not_selected'].includes(status));
+    if (noteRequired && (!note || !String(note).trim())) {
       return res.status(400).json({
         success: false,
-        message: 'A reviewer note is mandatory for every decision.'
+        message:
+          req.user.role === 'hiring_team'
+            ? 'A reviewer note is mandatory for Hiring Team decisions.'
+            : 'A reviewer note is mandatory for Interview selection or rejection.'
       });
     }
 
