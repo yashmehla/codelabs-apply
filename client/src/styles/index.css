@@ -648,6 +648,12 @@ body {
   animation: pulse-emerald-glow 2.2s infinite;
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .section {
   padding: 4.5rem 0;
   position: relative;
