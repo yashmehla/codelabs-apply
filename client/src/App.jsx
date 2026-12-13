@@ -10,6 +10,7 @@ import ManagePortal from './pages/ManagePortal';
 
 export default function App() {
   const [cohortConfig, setCohortConfig] = useState(DEFAULT_COHORT_CONFIG);
+  const [configLoading, setConfigLoading] = useState(true);
   const location = useLocation();
   const isManageRoute = location.pathname === '/manage' || location.pathname.startsWith('/manage/');
 
@@ -26,6 +27,8 @@ export default function App() {
       }
     } catch {
       // Keep static DEFAULT_COHORT_CONFIG fallback if API is unreachable
+    } finally {
+      setConfigLoading(false);
     }
   }, []);
 
@@ -56,7 +59,7 @@ export default function App() {
       {/* Main Routes */}
       <div className="main-content-wrapper">
         <Routes>
-          <Route path="/" element={<ApplyForm cohortConfig={cohortConfig} />} />
+          <Route path="/" element={<ApplyForm cohortConfig={cohortConfig} configLoading={configLoading} />} />
           <Route
             path="/manage"
             element={
@@ -66,7 +69,7 @@ export default function App() {
               />
             }
           />
-          <Route path="*" element={<ApplyForm cohortConfig={cohortConfig} />} />
+          <Route path="*" element={<ApplyForm cohortConfig={cohortConfig} configLoading={configLoading} />} />
         </Routes>
       </div>
 
