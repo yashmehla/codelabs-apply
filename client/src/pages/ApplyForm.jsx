@@ -6,13 +6,13 @@ function formatOpeningDate(iso) {
   return formatIstDateTime(iso, '');
 }
 
-export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
+export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, configLoading = false }) {
   const { cohortName, tallyFormId, intakeStartAt } = cohortConfig;
   const intakeState = getIntakeState(cohortConfig);
   const tallyEmbedUrl = getTallyEmbedUrl(tallyFormId);
 
   useEffect(() => {
-    if (intakeState !== 'open') return;
+    if (configLoading || intakeState !== 'open') return;
     // Initialize the Tally embed script
     if (window.Tally) {
       window.Tally.loadEmbeds();
@@ -56,7 +56,14 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         <div className="claude-card apply-card">
           {/* Top Live Status Bar */}
           <div className="apply-status-bar">
-            {intakeState === 'open' ? (
+            {configLoading ? (
+              <>
+                <span className="status-dot" style={{ background: '#a1a1aa' }}></span>
+                <span className="apply-status-text">
+                  Checking intake status &bull; CodeLABS Hirings {cohortName}
+                </span>
+              </>
+            ) : intakeState === 'open' ? (
               <>
                 <span className="status-dot is-open"></span>
                 <span className="apply-status-text">
@@ -80,7 +87,23 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             )}
           </div>
 
-          {intakeState === 'open' ? (
+          {configLoading ? (
+            <div className="apply-closed-state" style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+              <div style={{
+                display: 'inline-block',
+                width: '30px',
+                height: '30px',
+                border: '3px solid rgba(255, 255, 255, 0.12)',
+                borderTopColor: '#fafafa',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite',
+                marginBottom: '1rem'
+              }} />
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
+                Checking live cohort status...
+              </p>
+            </div>
+          ) : intakeState === 'open' ? (
             <iframe
               key={tallyEmbedUrl}
               data-tally-src={tallyEmbedUrl}
