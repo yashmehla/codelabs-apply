@@ -301,7 +301,8 @@ body {
   align-items: center;
   gap: 0.35rem;
   text-decoration: none;
-  line-height: 1;
+  line-height: 1.15;
+  padding: 2px 0;
 }
 
 .brand-logo-img {
@@ -316,8 +317,7 @@ body {
   display: inline-flex;
   align-items: baseline;
   gap: 1px;
-  line-height: 1;
-  transform: translateY(1.5px);
+  line-height: 1.15;
 }
 
 .brand-code {
