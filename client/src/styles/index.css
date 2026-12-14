@@ -326,8 +326,8 @@ body {
   flex-wrap: nowrap;
   white-space: nowrap;
   gap: 1px;
-  line-height: 1.25;
-  padding-bottom: 3px;
+  line-height: 1;
+  transform: translateY(1.5px);
   overflow: visible;
 }
 
@@ -336,7 +336,7 @@ body {
   font-family: var(--font-serif);
   font-size: 1.35rem;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1;
   color: var(--accent-red-bright);
   letter-spacing: -0.015em;
 }
