@@ -871,15 +871,14 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       req.user.role
     );
 
-    // Automated notification triggers:
+    // Automated notification trigger:
     // - shortlist_confirmed (Admin confirms shortlist): automatically notify shortlisted
-    // - not_shortlisted: automatically notify not shortlisted (optional reviewer note, without reviewer name)
-    // Note: selected / not_selected emails are intentionally sent manually later from their respective tabs.
+    // - not_shortlisted, selected, not_selected, interview_invite: sent manually from their tabs
     let emailResult = null;
     const shouldAutoEmail =
       !skipAutoEmail &&
       currentStatus !== status &&
-      ['shortlist_confirmed', 'not_shortlisted'].includes(status);
+      status === 'shortlist_confirmed';
 
     if (shouldAutoEmail) {
       const resendCfg = getResendConfig();
