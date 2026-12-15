@@ -1088,9 +1088,28 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
   }
 });
 
-// Export CSV with all Tally fields + review status + notes
+const EXPORT_STATUS_LABELS = {
+  all: 'All_Applicants',
+  pending: 'Pending',
+  shortlisted: 'Shortlisted',
+  shortlist_confirmed: 'Interview',
+  selected: 'Selected',
+  not_shortlisted: 'Not_Shortlisted',
+  not_selected: 'Rejected'
+};
+
+// Export CSV with all Tally fields + review status + notes (supports ?status=all|pending|shortlisted|shortlist_confirmed|selected|not_shortlisted|not_selected|admin_queue)
 app.get('/api/manage/export', requireAuth, async (req, res) => {
   try {
+    const rawStatus = String(req.query.status || 'all').trim().toLowerCase();
+    const filterStatus = rawStatus === 'admin_queue' ? 'shortlisted' : rawStatus;
+    if (filterStatus !== 'all' && !ALLOWED_STATUSES.includes(filterStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid export status. Allowed: all, ${ALLOWED_STATUSES.join(', ')}`
+      });
+    }
+
     const { formId, activeConfig, questions, submissions: rawSubmissions } =
       await fetchAllTallySubmissions(req.query.formId);
 
@@ -1101,7 +1120,11 @@ app.get('/api/manage/export', requireAuth, async (req, res) => {
       rawSubmissions,
       statuses
     );
-    const visibleSubmissions = normalized.filter((sub) => matchesUserScope(sub, req.user));
+    const visibleSubmissions = normalized.filter(
+      (sub) =>
+        matchesUserScope(sub, req.user) &&
+        (filterStatus === 'all' || sub.status === filterStatus)
+    );
 
     const headers = [
       'Submission ID',
@@ -1127,11 +1150,12 @@ app.get('/api/manage/export', requireAuth, async (req, res) => {
     });
 
     const slug = slugifyCohort(activeConfig.cohortName) || 'Cohort';
+    const stageSuffix = EXPORT_STATUS_LABELS[filterStatus] || 'Applicants';
     const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="CodeLABS_${slug}_Applicants.csv"`
+      `attachment; filename="CodeLABS_${slug}_${stageSuffix}.csv"`
     );
     res.status(200).send(csv);
   } catch (err) {
