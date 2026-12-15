@@ -35,6 +35,8 @@ function buildModernEmailShell({
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="x-apple-disable-message-reformatting">
   <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
   <title>${escapeHtml(title)} - CodeLABS</title>
 
   <!--[if !mso]><!-->
@@ -44,12 +46,17 @@ function buildModernEmailShell({
   <!--<![endif]-->
 
   <style>
+    :root {
+      color-scheme: light only;
+      supported-color-schemes: light only;
+    }
     html, body {
       margin: 0 !important;
       padding: 0 !important;
       height: 100% !important;
       width: 100% !important;
-      background-color: #141413;
+      background-color: #141413 !important;
+      background-image: linear-gradient(#141413, #141413) !important;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
       -ms-text-size-adjust: 100%;
@@ -61,6 +68,28 @@ function buildModernEmailShell({
     img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
     a { color: #D6454E; text-decoration: none; }
     a:hover { text-decoration: underline !important; }
+
+    /* Mobile Dark Mode Hardening (Apple Mail, Outlook [data-ogsb]/[data-ogsc], Gmail) */
+    @media (prefers-color-scheme: dark) {
+      .dm-outer-bg { background-color: #141413 !important; background-image: linear-gradient(#141413, #141413) !important; }
+      .dm-card-bg { background-color: #FBF9F5 !important; background-image: linear-gradient(#FBF9F5, #FBF9F5) !important; color: #2C2A26 !important; }
+      .dm-card-bar { background-color: #F4F2EB !important; background-image: linear-gradient(#F4F2EB, #F4F2EB) !important; }
+      .dm-docket-bg { background-color: #141413 !important; background-image: linear-gradient(#141413, #141413) !important; }
+      .dm-docket-top { background-color: #191816 !important; background-image: linear-gradient(#191816, #191816) !important; }
+      .dm-pill-bg { background-color: #1E1E1C !important; background-image: linear-gradient(#1E1E1C, #1E1E1C) !important; }
+      .dm-dark-ink { color: #141413 !important; }
+      .dm-body-ink { color: #2C2A26 !important; }
+      .dm-light-ink { color: #FAF9F5 !important; }
+      .dm-muted-light { color: #B0AEA5 !important; }
+    }
+    [data-ogsb] .dm-outer-bg { background-color: #141413 !important; background-image: linear-gradient(#141413, #141413) !important; }
+    [data-ogsb] .dm-card-bg { background-color: #FBF9F5 !important; background-image: linear-gradient(#FBF9F5, #FBF9F5) !important; }
+    [data-ogsb] .dm-card-bar { background-color: #F4F2EB !important; background-image: linear-gradient(#F4F2EB, #F4F2EB) !important; }
+    [data-ogsb] .dm-docket-bg { background-color: #141413 !important; background-image: linear-gradient(#141413, #141413) !important; }
+    [data-ogsb] .dm-docket-top { background-color: #191816 !important; background-image: linear-gradient(#191816, #191816) !important; }
+    [data-ogsc] .dm-dark-ink { color: #141413 !important; }
+    [data-ogsc] .dm-body-ink { color: #2C2A26 !important; }
+    [data-ogsc] .dm-light-ink { color: #FAF9F5 !important; }
 
     @media screen and (max-width: 600px) {
       .email-container {
@@ -97,12 +126,12 @@ function buildModernEmailShell({
     }
   </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #141413; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
+<body class="body dm-outer-bg" style="margin: 0; padding: 0; background-color: #141413; background-image: linear-gradient(#141413, #141413); -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
   <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all; font-family: sans-serif;">
     ${escapeHtml(preheader)}
   </div>
 
-  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #141413; min-height: 100%; padding: 28px 0 32px 0;">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-outer-bg" style="background-color: #141413; background-image: linear-gradient(#141413, #141413); min-height: 100%; padding: 28px 0 32px 0;">
     <tr>
       <td align="center" style="padding: 0 10px;">
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 580px; width: 100%; margin: 0 auto;">
@@ -130,9 +159,9 @@ function buildModernEmailShell({
           <!-- 2. WARM CREAM PANEL -->
           <tr>
             <td>
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FBF9F5; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); overflow: hidden;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bg" style="background-color: #FBF9F5; background-image: linear-gradient(#FBF9F5, #FBF9F5); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); overflow: hidden;">
                 <tr>
-                  <td class="card-content" style="padding: 38px 34px 34px 34px;">
+                  <td class="card-content dm-card-bg dm-body-ink" style="padding: 38px 34px 34px 34px; background-color: #FBF9F5; background-image: linear-gradient(#FBF9F5, #FBF9F5); color: #2C2A26;">
 
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                       <tr>
@@ -140,7 +169,7 @@ function buildModernEmailShell({
                           <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, Monaco, monospace; font-size: 11px; font-weight: 600; color: ${eyebrowColor}; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
                             ${escapeHtml(eyebrowText)}
                           </div>
-                          <h1 class="hero-title" style="margin: 0 0 22px 0; font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 500; color: #141413; line-height: 1.22; letter-spacing: -0.6px;">
+                          <h1 class="hero-title dm-dark-ink" style="margin: 0 0 22px 0; font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 500; color: #141413; line-height: 1.22; letter-spacing: -0.6px;">
                             ${escapeHtml(heroTitle)}
                           </h1>
                         </td>
@@ -154,17 +183,17 @@ function buildModernEmailShell({
 
                     <div style="height: 1px; background-color: #E8E5DC; margin: 24px 0 20px 0;"></div>
 
-                    <div style="margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; color: #2C2A26;">
+                    <div class="dm-body-ink" style="margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; color: #2C2A26;">
                       Warm regards,
                     </div>
-                    <div style="margin: 6px 0 0 0; line-height: 1.25; color: #141413;">
-                      <span style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; color: #141413; vertical-align: baseline;">Team </span><span style="font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 17px; color: #BC363E; font-weight: 600; vertical-align: baseline;">Code</span><img src="https://thecodelabs.org/assets/labs-wordmark-dark.png" alt="LABS" width="34" height="12" class="signoff-labs-img" style="display: inline-block; width: 34px; height: 12.5px; border: 0; outline: none; vertical-align: baseline; margin-left: 2px;" />
+                    <div class="dm-dark-ink" style="margin: 6px 0 0 0; line-height: 1.25; color: #141413;">
+                      <span class="dm-dark-ink" style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; color: #141413; vertical-align: baseline;">Team </span><span style="font-family: 'Newsreader', Georgia, 'Times New Roman', serif; font-size: 17px; color: #BC363E; font-weight: 600; vertical-align: baseline;">Code</span><img src="https://thecodelabs.org/assets/labs-wordmark-dark.png" alt="LABS" width="34" height="12" class="signoff-labs-img" style="display: inline-block; width: 34px; height: 12.5px; border: 0; outline: none; vertical-align: baseline; margin-left: 2px;" />
                     </div>
                   </td>
                 </tr>
 
                 <tr>
-                  <td style="background-color: #F4F2EB; border-top: 1px solid #EAE7DC; padding: 14px 34px; text-align: center;">
+                  <td class="dm-card-bar" style="background-color: #F4F2EB; background-image: linear-gradient(#F4F2EB, #F4F2EB); border-top: 1px solid #EAE7DC; padding: 14px 34px; text-align: center;">
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                       <tr>
                         <td align="center" style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; color: #6A6861;">
@@ -185,17 +214,17 @@ function buildModernEmailShell({
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center">
                 <tr>
                   <td style="padding: 0 4px;">
-                    <span style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
                       AI &amp; ML
                     </span>
                   </td>
                   <td style="padding: 0 4px;">
-                    <span style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
                       Fullstack Dev
                     </span>
                   </td>
                   <td style="padding: 0 4px;">
-                    <span style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
                       Technical DSA
                     </span>
                   </td>
@@ -229,9 +258,9 @@ function buildModernEmailShell({
 
 function buildDocketCard({ candidateName, applicationId, domain, stageText, stageColor = '#4ADE80', docketBadge = 'ADVANCED', docketBadgeColor = '#4ADE80' }) {
   return `
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #141413; border: 1px solid #2C2B27; border-radius: 12px; margin: 0 0 22px 0; overflow: hidden;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-docket-bg" style="background-color: #141413; background-image: linear-gradient(#141413, #141413); border: 1px solid #2C2B27; border-radius: 12px; margin: 0 0 22px 0; overflow: hidden;">
       <tr>
-        <td class="terminal-topbar" style="padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background-color: #191816;">
+        <td class="terminal-topbar dm-docket-top" style="padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background-color: #191816; background-image: linear-gradient(#191816, #191816);">
           <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
             <tr>
               <td align="left" style="vertical-align: middle; white-space: nowrap;">
@@ -383,7 +412,7 @@ function buildHiringEmailContent({
       <h2 style="margin: 0 0 12px 0; font-family: 'Newsreader', Georgia, serif; font-size: 22px; font-weight: 500; color: #141413; letter-spacing: -0.3px;">
         Your Interview Details
       </h2>
-      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F4F2EB; border: 1px solid #EAE7DC; border-radius: 12px; margin: 0 0 20px 0; overflow: hidden;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bar" style="background-color: #F4F2EB; background-image: linear-gradient(#F4F2EB, #F4F2EB); border: 1px solid #EAE7DC; border-radius: 12px; margin: 0 0 20px 0; overflow: hidden;">
         <tr>
           <td style="padding: 16px 20px;">
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
