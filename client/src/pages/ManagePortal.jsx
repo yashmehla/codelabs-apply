@@ -557,8 +557,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           else if (data.emailResult && data.emailResult.sent === false) autoEmailFailed += 1;
           results.push(data.record);
         }
-        // Small throttle when Resend automated emails are triggered in bulk
-        if (['shortlist_confirmed', 'not_shortlisted'].includes(newStatus) && i < ids.length - 1) {
+        // Small throttle when Resend automated shortlist email is triggered in bulk
+        if (newStatus === 'shortlist_confirmed' && i < ids.length - 1) {
           await new Promise((r) => setTimeout(r, 550));
         }
       }
@@ -2527,16 +2527,6 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                           {noteError}
                         </div>
                       )}
-                      {(role === 'hiring_team' || ['pending', 'shortlisted'].includes(activeCandidate.status) || isSuperadmin) && (
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.76rem', color: '#a1a1aa', marginTop: '0.5rem', cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={drawerIncludeNote}
-                            onChange={(e) => setDrawerIncludeNote(e.target.checked)}
-                          />
-                          <span>Include note in automated Not Shortlisted email (without reviewer name)</span>
-                        </label>
-                      )}
                     </div>
 
                     {/* Status Controls (Role & Stage Specific) */}
@@ -3127,34 +3117,6 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     autoFocus
                   />
                 </div>
-
-                {pendingDecision.targetStatus === 'not_shortlisted' && (
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '0.5rem',
-                    fontSize: '0.8rem',
-                    color: '#d4d4d8',
-                    background: 'rgba(239, 68, 68, 0.08)',
-                    border: '1px solid rgba(239, 68, 68, 0.25)',
-                    borderRadius: '6px',
-                    padding: '0.55rem 0.7rem',
-                    cursor: 'pointer'
-                  }}>
-                    <input
-                      type="checkbox"
-                      checked={decisionIncludeNote}
-                      onChange={(e) => setDecisionIncludeNote(e.target.checked)}
-                      style={{ marginTop: '2px' }}
-                    />
-                    <span>
-                      Include this evaluation note inside the automated <strong>Not Shortlisted</strong> email
-                      <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                        Reviewer name is never included in candidate emails.
-                      </span>
-                    </span>
-                  </label>
-                )}
 
                 {decisionNoteError && (
                   <div className="manage-alert-error">{decisionNoteError}</div>
