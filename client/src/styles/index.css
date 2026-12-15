@@ -1436,6 +1436,42 @@ body {
   color: #ffe4e6;
 }
 
+.manage-act-btn.is-email-blue {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.manage-act-btn.is-email-blue:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+}
+
+.manage-act-btn.is-email-green {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.manage-act-btn.is-email-green:hover:not(:disabled) {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: #34d399;
+  color: #ecfdf5;
+}
+
+.manage-act-btn.is-email-red {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fecdd3;
+}
+
+.manage-act-btn.is-email-red:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: #f43f5e;
+  color: #fff1f2;
+}
+
 /* Mobile Card Roster */
 .manage-mobile-only {
   display: none;
