@@ -35,7 +35,7 @@ function buildModernEmailShell({
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="x-apple-disable-message-reformatting">
   <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
-  <title>${escapeHtml(title)} — CodeLABS</title>
+  <title>${escapeHtml(title)} - CodeLABS</title>
 
   <!--[if !mso]><!-->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -309,7 +309,7 @@ function buildHiringEmailContent({
   const safeCohort = String(cohortName || 'CodeLABS').trim();
 
   if (type === 'shortlist_confirmed') {
-    const subject = `Application Shortlisted — CodeLABS (${safeCohort})`;
+    const subject = `Application Shortlisted - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
@@ -362,7 +362,7 @@ function buildHiringEmailContent({
     const timeStr = String(interviewTime || '').trim() || 'To be announced';
     const venueStr = String(interviewVenue || '').trim() || 'To be announced';
     const customMsg = String(customMessage || '').trim();
-    const subject = `Interview Schedule Confirmed — CodeLABS (${safeCohort})`;
+    const subject = `Interview Schedule Confirmed - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
@@ -432,7 +432,7 @@ function buildHiringEmailContent({
   }
 
   if (type === 'selected') {
-    const subject = `Congratulations! You've been Selected — CodeLABS (${safeCohort})`;
+    const subject = `Congratulations! You've been Selected - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
@@ -478,7 +478,7 @@ function buildHiringEmailContent({
   }
 
   if (type === 'not_shortlisted') {
-    const subject = `Application Update — CodeLABS (${safeCohort})`;
+    const subject = `Application Update - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
@@ -514,7 +514,7 @@ function buildHiringEmailContent({
   }
 
   // Default: 'not_selected' (Interview Rejected)
-  const subject = `Interview Outcome — CodeLABS (${safeCohort})`;
+  const subject = `Interview Outcome - CodeLABS (${safeCohort})`;
   const bodyHtml = `
     <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
       <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
