@@ -766,23 +766,48 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     }
   };
 
-  const handleExportCSV = async () => {
+  const EXPORT_STAGE_LABELS = {
+    all: 'All Applicants',
+    admin_queue: 'Shortlist Queue',
+    pending: 'Pending',
+    shortlisted: 'Shortlisted',
+    shortlist_confirmed: 'Interview',
+    selected: 'Selected',
+    not_shortlisted: 'Not Shortlisted',
+    not_selected: 'Rejected'
+  };
+
+  const handleExportCSV = async (targetStatus = 'all') => {
+    const normalizedStatus = targetStatus === 'admin_queue' ? 'shortlisted' : targetStatus || 'all';
+    const suffixMap = {
+      all: 'All_Applicants',
+      pending: 'Pending',
+      shortlisted: 'Shortlisted',
+      shortlist_confirmed: 'Interview',
+      selected: 'Selected',
+      not_shortlisted: 'Not_Shortlisted',
+      not_selected: 'Rejected'
+    };
+    const suffix = suffixMap[normalizedStatus] || 'Applicants';
     try {
-      const res = await fetch('/api/manage/export', {
+      const res = await fetch(`/api/manage/export?status=${encodeURIComponent(normalizedStatus)}`, {
         headers: { 'x-management-key': authToken }
       });
-      if (!res.ok) throw new Error('Export failed.');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.message || 'Export failed.');
+      }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       const slug = slugifyCohort(cohortConfig.cohortName) || 'cohort';
-      link.setAttribute('download', `CodeLABS_${slug}_Applicants.csv`);
+      link.setAttribute('download', `CodeLABS_${slug}_${suffix}.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-      showToast('success', 'CSV exported.');
+      showToast('success', `${EXPORT_STAGE_LABELS[targetStatus] || suffix} CSV exported.`);
     } catch (err) {
       showToast('error', err.message || 'Unable to export CSV.');
     }
@@ -1565,12 +1590,36 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             </button>
             <button
               type="button"
-              onClick={handleExportCSV}
+              onClick={() => handleExportCSV('all')}
               disabled={submissions.length === 0}
               className="manage-btn-primary"
             >
-              Export CSV
+              Export All CSV
             </button>
+            <select
+              value=""
+              disabled={submissions.length === 0}
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleExportCSV(e.target.value);
+                  e.target.value = '';
+                }
+              }}
+              className="manage-select"
+              aria-label="Export CSV by Stage"
+              title="Download CSV for a specific stage"
+            >
+              <option value="" disabled>
+                Export Stage CSV...
+              </option>
+              <option value="all">All Applicants ({stats?.total ?? submissions.length})</option>
+              <option value="pending">Pending ({byStatus.pending})</option>
+              <option value="shortlisted">Shortlist Queue ({byStatus.shortlisted})</option>
+              <option value="shortlist_confirmed">Interview ({byStatus.shortlist_confirmed})</option>
+              <option value="selected">Selected ({byStatus.selected})</option>
+              <option value="not_shortlisted">Not Shortlisted ({byStatus.not_shortlisted})</option>
+              <option value="not_selected">Rejected ({byStatus.not_selected})</option>
+            </select>
             <button
               type="button"
               onClick={handleLogout}
@@ -1772,6 +1821,17 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 placeholder="Search (press /)..."
                 className="manage-input manage-search-input"
               />
+              {statusFilter !== 'all' && (
+                <button
+                  type="button"
+                  disabled={filteredSubmissions.length === 0}
+                  onClick={() => handleExportCSV(statusFilter)}
+                  className="manage-btn"
+                  title={`Download CSV of ${EXPORT_STAGE_LABELS[statusFilter] || statusFilter} candidates`}
+                >
+                  Export {EXPORT_STAGE_LABELS[statusFilter] || 'Stage'} CSV
+                </button>
+              )}
             </div>
           </div>
 
