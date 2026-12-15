@@ -303,6 +303,7 @@ function buildDocketCard({ candidateName, applicationId, domain, stageText, stag
         </td>
       </tr>
     </table>
+    <div style="height: 22px; line-height: 22px; font-size: 22px;">&nbsp;</div>
   `;
 }
 
