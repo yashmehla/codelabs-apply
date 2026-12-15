@@ -57,6 +57,14 @@ const ROLE_LABELS = {
   hiring_team: 'Hiring Team'
 };
 
+const EMAIL_TYPE_META = {
+  shortlist_confirmed: { label: 'Shortlisted Email', color: '#4ade80' },
+  interview_invite: { label: 'Interview Details', color: '#38bdf8' },
+  selected: { label: 'Selected Email', color: '#34d399' },
+  not_shortlisted: { label: 'Not Shortlisted Email', color: '#f87171' },
+  not_selected: { label: 'Rejection Email', color: '#f43f5e' }
+};
+
 function formatDateTime(iso) {
   return formatIstDateTime(iso, '—');
 }
@@ -143,6 +151,18 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const [pendingDecision, setPendingDecision] = useState(null);
   const [decisionNoteInput, setDecisionNoteInput] = useState('');
   const [decisionNoteError, setDecisionNoteError] = useState('');
+  const [decisionIncludeNote, setDecisionIncludeNote] = useState(false);
+
+  // Email Dispatch & Interview Configuration Modal
+  const [emailModal, setEmailModal] = useState(null);
+  const [ivDate, setIvDate] = useState(cohortConfig.interviewDate || '');
+  const [ivTime, setIvTime] = useState(cohortConfig.interviewTime || '');
+  const [ivVenue, setIvVenue] = useState(cohortConfig.interviewVenue || '');
+  const [ivCustomMsg, setIvCustomMsg] = useState(cohortConfig.interviewCustomMessage || '');
+  const [ivSaveDefaults, setIvSaveDefaults] = useState(true);
+  const [emailIncludeNote, setEmailIncludeNote] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [drawerIncludeNote, setDrawerIncludeNote] = useState(false);
 
   const searchInputRef = useRef(null);
   const noteInputRef = useRef(null);
@@ -241,11 +261,13 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           const nextNote = saved?.note || '';
           const nextBy = saved?.reviewedBy || '';
           const nextUpdated = saved?.updatedAt || null;
+          const nextEmailLogs = Array.isArray(saved?.emailLogs) ? saved.emailLogs : [];
           if (
             sub.status !== nextStatus ||
             sub.note !== nextNote ||
             sub.reviewedBy !== nextBy ||
-            sub.updatedAt !== nextUpdated
+            sub.updatedAt !== nextUpdated ||
+            (sub.emailLogs?.length || 0) !== nextEmailLogs.length
           ) {
             changed = true;
             return {
@@ -254,6 +276,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               note: nextNote,
               reviewedBy: nextBy,
               history: Array.isArray(saved?.history) ? saved.history : sub.history || [],
+              emailLogs: nextEmailLogs,
               updatedAt: nextUpdated
             };
           }
@@ -300,7 +323,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
   // Global "/" shortcut to focus search when authed and no modal is open
   useEffect(() => {
-    if (!isAuthed || activeCandidate || settingsOpen || teamOpen) return undefined;
+    if (!isAuthed || activeCandidate || settingsOpen || teamOpen || emailModal || pendingDecision) return undefined;
     const onKey = (e) => {
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
@@ -309,7 +332,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isAuthed, activeCandidate, settingsOpen, teamOpen]);
+  }, [isAuthed, activeCandidate, settingsOpen, teamOpen, emailModal, pendingDecision]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -391,7 +414,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     [role]
   );
 
-  const handleStatusChange = async (submissionId, newStatus, optionalNote) => {
+  const handleStatusChange = async (submissionId, newStatus, optionalNote, includeNoteInEmail = false) => {
     const noteText = optionalNote !== undefined ? optionalNote : noteDraft;
     if (isNoteMandatory(newStatus) && (!noteText || !String(noteText).trim())) {
       setNoteError('A reviewer note is mandatory for this decision.');
@@ -400,13 +423,22 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       return false;
     }
 
+    const targetSub = submissions.find((s) => s.id === submissionId);
     setNoteError('');
     setUpdatingId(submissionId);
     try {
       const payload = {
         submissionId,
         status: newStatus,
-        note: String(noteText || '').trim()
+        note: String(noteText || '').trim(),
+        includeNoteInEmail: Boolean(includeNoteInEmail),
+        candidate: targetSub
+          ? {
+              name: targetSub.summary?.name || '',
+              email: targetSub.summary?.email || '',
+              domain: targetSub.summary?.domain || ''
+            }
+          : undefined
       };
 
       const res = await fetch('/api/manage/status', {
@@ -432,6 +464,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 note: updatedRecord.note,
                 reviewedBy: updatedRecord.reviewedBy,
                 history: updatedRecord.history || s.history || [],
+                emailLogs: updatedRecord.emailLogs || s.emailLogs || [],
                 updatedAt: updatedRecord.updatedAt
               }
             : s
@@ -451,15 +484,24 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 note: updatedRecord.note,
                 reviewedBy: updatedRecord.reviewedBy,
                 history: updatedRecord.history || prev.history || [],
+                emailLogs: updatedRecord.emailLogs || prev.emailLogs || [],
                 updatedAt: updatedRecord.updatedAt
               }
             : null
         );
         setNoteDraft('');
         setNoteError('');
+        setDrawerIncludeNote(false);
       }
 
-      showToast('success', `Marked as ${STATUS_META[newStatus]?.label || newStatus}`);
+      const label = STATUS_META[newStatus]?.label || newStatus;
+      if (data.emailResult?.sent) {
+        showToast('success', `Marked as ${label} & email sent to ${data.emailResult.to}`);
+      } else if (data.emailResult && data.emailResult.sent === false) {
+        showToast('error', `Marked as ${label}, but email failed: ${data.emailResult.error}`);
+      } else {
+        showToast('success', `Marked as ${label}`);
+      }
       return true;
     } catch (err) {
       showToast('error', err.message || 'Status update failed.');
@@ -469,7 +511,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     }
   };
 
-  const handleBulkStatus = async (newStatus, bulkNote) => {
+  const handleBulkStatus = async (newStatus, bulkNote, includeNoteInEmail = false) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return false;
     if (isNoteMandatory(newStatus) && (!bulkNote || !String(bulkNote).trim())) {
@@ -477,31 +519,48 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       return false;
     }
 
+    const subMap = new Map(submissions.map((s) => [s.id, s]));
     setBulkBusy(true);
     let updatedCount = 0;
+    let autoEmailCount = 0;
+    let autoEmailFailed = 0;
     try {
-      const results = await Promise.all(
-        ids.map(async (submissionId) => {
-          const res = await fetch('/api/manage/status', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-management-key': authToken
-            },
-            body: JSON.stringify({
-              submissionId,
-              status: newStatus,
-              note: String(bulkNote || '').trim()
-            })
-          });
-          const data = await parseJsonSafe(res);
-          if (res.ok && data.success) {
-            updatedCount += 1;
-            return data.record;
-          }
-          return null;
-        })
-      );
+      const results = [];
+      for (let i = 0; i < ids.length; i += 1) {
+        const submissionId = ids[i];
+        const targetSub = subMap.get(submissionId);
+        const res = await fetch('/api/manage/status', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-management-key': authToken
+          },
+          body: JSON.stringify({
+            submissionId,
+            status: newStatus,
+            note: String(bulkNote || '').trim(),
+            includeNoteInEmail: Boolean(includeNoteInEmail),
+            candidate: targetSub
+              ? {
+                  name: targetSub.summary?.name || '',
+                  email: targetSub.summary?.email || '',
+                  domain: targetSub.summary?.domain || ''
+                }
+              : undefined
+          })
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok && data.success) {
+          updatedCount += 1;
+          if (data.emailResult?.sent) autoEmailCount += 1;
+          else if (data.emailResult && data.emailResult.sent === false) autoEmailFailed += 1;
+          results.push(data.record);
+        }
+        // Small throttle when Resend automated emails are triggered in bulk
+        if (['shortlist_confirmed', 'not_shortlisted'].includes(newStatus) && i < ids.length - 1) {
+          await new Promise((r) => setTimeout(r, 550));
+        }
+      }
 
       const map = new Map(results.filter(Boolean).map((r) => [r.submissionId, r]));
       setSubmissions((prev) => {
@@ -514,6 +573,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 note: rec.note,
                 reviewedBy: rec.reviewedBy,
                 history: rec.history || s.history || [],
+                emailLogs: rec.emailLogs || s.emailLogs || [],
                 updatedAt: rec.updatedAt
               }
             : s;
@@ -525,7 +585,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       });
 
       setSelectedIds(new Set());
-      showToast('success', `Updated ${updatedCount} candidate${updatedCount === 1 ? '' : 's'} to ${STATUS_META[newStatus]?.label}`);
+      const baseMsg = `Updated ${updatedCount} candidate${updatedCount === 1 ? '' : 's'} to ${STATUS_META[newStatus]?.label}`;
+      if (autoEmailCount > 0 || autoEmailFailed > 0) {
+        showToast(
+          autoEmailFailed > 0 ? 'error' : 'success',
+          `${baseMsg} (${autoEmailCount} email${autoEmailCount === 1 ? '' : 's'} sent${autoEmailFailed > 0 ? `, ${autoEmailFailed} failed` : ''})`
+        );
+      } else {
+        showToast('success', baseMsg);
+      }
       return true;
     } catch (err) {
       showToast('error', err.message || 'Bulk update encountered an error.');
@@ -538,6 +606,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const requestQuickDecision = ({ mode, submissionId, name, targetStatus }) => {
     setDecisionNoteInput('');
     setDecisionNoteError('');
+    setDecisionIncludeNote(false);
     setPendingDecision({ mode, submissionId, name, targetStatus });
   };
 
@@ -552,15 +621,138 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
     let ok = false;
     if (pendingDecision.mode === 'bulk') {
-      ok = await handleBulkStatus(pendingDecision.targetStatus, trimmed);
+      ok = await handleBulkStatus(pendingDecision.targetStatus, trimmed, decisionIncludeNote);
     } else {
-      ok = await handleStatusChange(pendingDecision.submissionId, pendingDecision.targetStatus, trimmed);
+      ok = await handleStatusChange(
+        pendingDecision.submissionId,
+        pendingDecision.targetStatus,
+        trimmed,
+        decisionIncludeNote
+      );
     }
 
     if (ok) {
       setPendingDecision(null);
       setDecisionNoteInput('');
       setDecisionNoteError('');
+      setDecisionIncludeNote(false);
+    }
+  };
+
+  const openInterviewConfigModal = () => {
+    setIvDate(cohortConfig.interviewDate || '');
+    setIvTime(cohortConfig.interviewTime || '');
+    setIvVenue(cohortConfig.interviewVenue || '');
+    setIvCustomMsg(cohortConfig.interviewCustomMessage || '');
+    setEmailModal({ mode: 'config_only' });
+  };
+
+  const openSendEmailModal = ({ emailType, targets }) => {
+    const validTargets = (targets || []).filter(Boolean);
+    if (validTargets.length === 0) {
+      showToast('error', 'Select at least one candidate to send email.');
+      return;
+    }
+    setIvDate(cohortConfig.interviewDate || '');
+    setIvTime(cohortConfig.interviewTime || '');
+    setIvVenue(cohortConfig.interviewVenue || '');
+    setIvCustomMsg(cohortConfig.interviewCustomMessage || '');
+    setIvSaveDefaults(true);
+    setEmailIncludeNote(false);
+    setEmailModal({
+      mode: 'send',
+      emailType,
+      targets: validTargets
+    });
+  };
+
+  const handleSubmitEmailModal = async (e) => {
+    e.preventDefault();
+    if (!emailModal) return;
+    setSendingEmail(true);
+    try {
+      if (emailModal.mode === 'config_only') {
+        const res = await fetch('/api/manage/interview-config', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-management-key': authToken
+          },
+          body: JSON.stringify({
+            interviewDate: ivDate,
+            interviewTime: ivTime,
+            interviewVenue: ivVenue,
+            interviewCustomMessage: ivCustomMsg
+          })
+        });
+        const data = await parseJsonSafe(res);
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to save interview schedule details.');
+        }
+        if (onConfigUpdated && data.config) onConfigUpdated(data.config);
+        showToast('success', 'Interview schedule details saved.');
+        setEmailModal(null);
+        return;
+      }
+
+      const res = await fetch('/api/manage/send-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-management-key': authToken
+        },
+        body: JSON.stringify({
+          emailType: emailModal.emailType,
+          includeNote: Boolean(emailIncludeNote),
+          interviewDate: ivDate,
+          interviewTime: ivTime,
+          interviewVenue: ivVenue,
+          customMessage: ivCustomMsg,
+          saveAsDefaultInterviewConfig: emailModal.emailType === 'interview_invite' && Boolean(ivSaveDefaults),
+          candidates: emailModal.targets.map((sub) => ({
+            submissionId: sub.id,
+            name: sub.summary?.name || '',
+            email: sub.summary?.email || '',
+            domain: sub.summary?.domain || ''
+          }))
+        })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to send email(s).');
+      }
+
+      if (data.cohortConfig && onConfigUpdated) {
+        onConfigUpdated(data.cohortConfig);
+      }
+
+      if (Array.isArray(data.updatedRecords) && data.updatedRecords.length > 0) {
+        const recMap = new Map(data.updatedRecords.map((r) => [r.submissionId, r]));
+        setSubmissions((prev) =>
+          prev.map((s) => {
+            const rec = recMap.get(s.id);
+            return rec ? { ...s, emailLogs: rec.emailLogs || s.emailLogs || [] } : s;
+          })
+        );
+        if (activeCandidate && recMap.has(activeCandidate.id)) {
+          const rec = recMap.get(activeCandidate.id);
+          setActiveCandidate((prev) =>
+            prev ? { ...prev, emailLogs: rec.emailLogs || prev.emailLogs || [] } : null
+          );
+        }
+      }
+
+      if (emailModal.targets.length > 1) {
+        setSelectedIds(new Set());
+      }
+
+      const msg = `Sent ${data.sentCount} email${data.sentCount === 1 ? '' : 's'}${data.failedCount > 0 ? ` (${data.failedCount} failed)` : ''}.`;
+      showToast(data.failedCount > 0 && data.sentCount === 0 ? 'error' : 'success', msg);
+      setEmailModal(null);
+    } catch (err) {
+      showToast('error', err.message || 'Email request failed.');
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -632,6 +824,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     setActiveCandidate(candidate);
     setNoteDraft('');
     setNoteError('');
+    setDrawerIncludeNote(false);
   }, []);
 
   const activeIndex = useMemo(() => {
@@ -1061,6 +1254,41 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const selectionLocked = Boolean(!Number.isNaN(selectionUnlockMs) && !isSuperadmin && Date.now() < selectionUnlockMs);
 
   // Helper for rendering inline table/card action buttons according to role, stage, and active tab
+  const hasSentEmail = (sub, emailType) =>
+    Array.isArray(sub?.emailLogs) && sub.emailLogs.some((l) => l.emailType === emailType);
+
+  const getTabEmailType = (tab, candidateStatus) => {
+    if (tab === 'shortlist_confirmed' && candidateStatus === 'shortlist_confirmed') return 'interview_invite';
+    if (tab === 'selected' && candidateStatus === 'selected') return 'selected';
+    if (tab === 'not_shortlisted' && candidateStatus === 'not_shortlisted') return 'not_shortlisted';
+    if (tab === 'not_selected' && candidateStatus === 'not_selected') return 'not_selected';
+    return null;
+  };
+
+  const renderSingleEmailButton = (sub, busy) => {
+    if (!canApproveFinal) return null;
+    const emailType = getTabEmailType(statusFilter, sub.status);
+    if (!emailType) return null;
+    const alreadySent = hasSentEmail(sub, emailType);
+    const labelMap = {
+      interview_invite: alreadySent ? 'Resend Interview' : 'Email Interview',
+      selected: alreadySent ? 'Resend Selected' : 'Send Selected Email',
+      not_shortlisted: alreadySent ? 'Resend Email' : 'Send Email',
+      not_selected: alreadySent ? 'Resend Rejection' : 'Send Rejection Email'
+    };
+    return (
+      <button
+        type="button"
+        disabled={busy || sendingEmail}
+        onClick={() => openSendEmailModal({ emailType, targets: [sub] })}
+        className={`manage-act-btn ${alreadySent ? 'is-lg' : 'is-confirmed is-lg'}`}
+        title={alreadySent ? 'Email already logged; click to resend' : 'Send email notification'}
+      >
+        {labelMap[emailType] || 'Send Email'}
+      </button>
+    );
+  };
+
   const renderRowDecisionButtons = (sub, busy) => {
     const isReviewed = sub.status !== 'pending';
 
@@ -1142,6 +1370,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     ) {
       return (
         <>
+          {renderSingleEmailButton(sub, busy)}
           <button
             type="button"
             disabled={busy || selectionLocked}
@@ -1171,9 +1400,25 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       );
     }
 
+    if (['selected', 'not_selected'].includes(statusFilter)) {
+      return (
+        <>
+          {renderSingleEmailButton(sub, busy)}
+          <button
+            type="button"
+            onClick={() => openCandidateModal(sub)}
+            className="manage-act-btn is-lg"
+          >
+            View
+          </button>
+        </>
+      );
+    }
+
     if (sub.status === 'not_shortlisted') {
       return (
         <>
+          {renderSingleEmailButton(sub, busy)}
           <button
             type="button"
             disabled={busy}
@@ -1261,6 +1506,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             >
               {showAnalytics ? 'Hide Stats' : 'Analytics'}
             </button>
+            {canApproveFinal && (
+              <button
+                type="button"
+                onClick={openInterviewConfigModal}
+                className="manage-btn"
+              >
+                Interview Schedule
+              </button>
+            )}
             {isSuperadmin && (
               <>
                 <button
@@ -1499,6 +1753,61 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             </div>
           </div>
 
+          {/* Interview Schedule Banner (Interview tab, Admin/Superadmin) */}
+          {canApproveFinal && statusFilter === 'shortlist_confirmed' && (
+            <div style={{
+              background: 'rgba(56, 189, 248, 0.06)',
+              border: '1px solid rgba(56, 189, 248, 0.25)',
+              color: '#e4e4e7',
+              padding: '0.75rem 0.95rem',
+              borderRadius: '8px',
+              fontSize: '0.82rem',
+              marginBottom: '0.85rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Configured Interview Details
+                </div>
+                <div style={{ color: '#e4e4e7' }}>
+                  <strong>Date:</strong> {cohortConfig.interviewDate || 'Not set'} &bull;{' '}
+                  <strong>Time:</strong> {cohortConfig.interviewTime || 'Not set'} &bull;{' '}
+                  <strong>Venue:</strong> {cohortConfig.interviewVenue || 'Not set'}
+                  {cohortConfig.interviewCustomMessage ? ' • Custom message set' : ''}
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={openInterviewConfigModal}
+                  className="manage-act-btn is-lg"
+                >
+                  Edit Schedule &amp; Message
+                </button>
+                {filteredSubmissions.some((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_invite')) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSendEmailModal({
+                        emailType: 'interview_invite',
+                        targets: filteredSubmissions.filter(
+                          (s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_invite')
+                        )
+                      })
+                    }
+                    className="manage-act-btn is-approve-white is-lg"
+                  >
+                    Email Pending ({filteredSubmissions.filter((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_invite')).length})
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Selection Date Lock Notice */}
           {selectionLocked && statusFilter === 'shortlist_confirmed' && (
             <div style={{
@@ -1534,11 +1843,85 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   ) : null
                 ) : statusFilter === 'shortlist_confirmed' ? (
                   <>
+                    <button
+                      type="button"
+                      disabled={bulkBusy || sendingEmail}
+                      onClick={() =>
+                        openSendEmailModal({
+                          emailType: 'interview_invite',
+                          targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed')
+                        })
+                      }
+                      className="manage-act-btn is-approve-white is-lg"
+                    >
+                      Send Interview Email
+                    </button>
                     <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
                       Select
                     </button>
                     <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })} className="manage-act-btn is-not-select">
                       Reject
+                    </button>
+                  </>
+                ) : statusFilter === 'selected' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={bulkBusy || sendingEmail}
+                      onClick={() =>
+                        openSendEmailModal({
+                          emailType: 'selected',
+                          targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'selected')
+                        })
+                      }
+                      className="manage-act-btn is-approve-white is-lg"
+                    >
+                      Send Selected Email
+                    </button>
+                    {isSuperadmin && (
+                      <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })} className="manage-act-btn is-not-select">
+                        Reject
+                      </button>
+                    )}
+                  </>
+                ) : statusFilter === 'not_selected' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={bulkBusy || sendingEmail}
+                      onClick={() =>
+                        openSendEmailModal({
+                          emailType: 'not_selected',
+                          targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'not_selected')
+                        })
+                      }
+                      className="manage-act-btn is-reject-black is-lg"
+                    >
+                      Send Rejection Email
+                    </button>
+                    {isSuperadmin && (
+                      <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
+                        Select
+                      </button>
+                    )}
+                  </>
+                ) : statusFilter === 'not_shortlisted' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={bulkBusy || sendingEmail}
+                      onClick={() =>
+                        openSendEmailModal({
+                          emailType: 'not_shortlisted',
+                          targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'not_shortlisted')
+                        })
+                      }
+                      className="manage-act-btn is-reject-black is-lg"
+                    >
+                      Send Not Shortlisted Email
+                    </button>
+                    <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'shortlist_confirmed' })} className="manage-act-btn is-confirmed">
+                      Approve
                     </button>
                   </>
                 ) : (
@@ -1668,6 +2051,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {meta.label}
                             </span>
+                            {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
+                              <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', color: '#a1a1aa', marginTop: '0.25rem' }}>
+                                &#9993; {EMAIL_TYPE_META[sub.emailLogs[sub.emailLogs.length - 1].emailType]?.label || 'Email Sent'}
+                              </div>
+                            )}
                           </td>
                           <td>
                             <div className="manage-row-actions">
@@ -1754,6 +2142,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                           Note: {sub.note}
                         </div>
                       )}
+                      {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
+                        <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#a1a1aa', marginBottom: '0.5rem' }}>
+                          &#9993; Sent: {sub.emailLogs.map((l) => EMAIL_TYPE_META[l.emailType]?.label || l.emailType).join(', ')}
+                        </div>
+                      )}
 
                       {!isReviewed || role === 'hiring_team' ? (
                         <button
@@ -1793,6 +2186,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             ) : ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
                               (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status))) ? (
                               <>
+                                {renderSingleEmailButton(sub, busy)}
                                 <button
                                   type="button"
                                   disabled={busy || selectionLocked}
@@ -1810,6 +2204,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                   Reject
                                 </button>
                               </>
+                            ) : ['selected', 'not_selected', 'not_shortlisted'].includes(statusFilter) ? (
+                              renderSingleEmailButton(sub, busy)
                             ) : null}
                           </div>
                           <button
@@ -1917,6 +2313,61 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </div>
               )}
 
+              {/* Email Delivery Log & Manual Trigger in Candidate Modal */}
+              {Array.isArray(activeCandidate.emailLogs) && activeCandidate.emailLogs.length > 0 && (
+                <div style={{ background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem', marginBottom: '1rem' }}>
+                  <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
+                    Emails Dispatched ({activeCandidate.emailLogs.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    {activeCandidate.emailLogs.map((log, i) => (
+                      <div key={i} style={{ fontSize: '0.78rem', color: '#d4d4d8', display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                        <span style={{ color: EMAIL_TYPE_META[log.emailType]?.color || '#e4e4e7', fontWeight: 500 }}>
+                          {EMAIL_TYPE_META[log.emailType]?.label || log.emailType}
+                          {log.includeNote ? ' (with note)' : ''}
+                        </span>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                          {log.sentAt ? formatDateTime(log.sentAt) : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {canApproveFinal && ['shortlist_confirmed', 'selected', 'not_shortlisted', 'not_selected'].includes(activeCandidate.status) && (
+                <div style={{ marginBottom: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSendEmailModal({
+                        emailType: activeCandidate.status === 'shortlist_confirmed' ? 'interview_invite' : activeCandidate.status,
+                        targets: [activeCandidate]
+                      })
+                    }
+                    className="manage-act-btn is-approve-white is-lg"
+                  >
+                    &#9993; {activeCandidate.status === 'shortlist_confirmed'
+                      ? 'Send Interview Details Email'
+                      : `Send ${EMAIL_TYPE_META[activeCandidate.status]?.label || 'Email'}`}
+                  </button>
+                  {activeCandidate.status === 'shortlist_confirmed' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openSendEmailModal({
+                          emailType: 'shortlist_confirmed',
+                          targets: [activeCandidate]
+                        })
+                      }
+                      className="manage-act-btn is-lg"
+                    >
+                      Resend Shortlisted Email
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* All Tally Responses */}
               <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
                 Responses
@@ -1993,6 +2444,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                           {noteError}
                         </div>
                       )}
+                      {(role === 'hiring_team' || ['pending', 'shortlisted'].includes(activeCandidate.status) || isSuperadmin) && (
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.76rem', color: '#a1a1aa', marginTop: '0.5rem', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={drawerIncludeNote}
+                            onChange={(e) => setDrawerIncludeNote(e.target.checked)}
+                          />
+                          <span>Include note in automated Not Shortlisted email (without reviewer name)</span>
+                        </label>
+                      )}
                     </div>
 
                     {/* Status Controls (Role & Stage Specific) */}
@@ -2050,7 +2511,12 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                     });
                                     return;
                                   }
-                                  handleStatusChange(activeCandidate.id, key, noteDraft);
+                                  handleStatusChange(
+                                    activeCandidate.id,
+                                    key,
+                                    noteDraft,
+                                    key === 'not_shortlisted' ? drawerIncludeNote : false
+                                  );
                                 }}
                                 className="manage-decision-btn"
                                 style={{
@@ -2579,6 +3045,34 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   />
                 </div>
 
+                {pendingDecision.targetStatus === 'not_shortlisted' && (
+                  <label style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.5rem',
+                    fontSize: '0.8rem',
+                    color: '#d4d4d8',
+                    background: 'rgba(239, 68, 68, 0.08)',
+                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                    borderRadius: '6px',
+                    padding: '0.55rem 0.7rem',
+                    cursor: 'pointer'
+                  }}>
+                    <input
+                      type="checkbox"
+                      checked={decisionIncludeNote}
+                      onChange={(e) => setDecisionIncludeNote(e.target.checked)}
+                      style={{ marginTop: '2px' }}
+                    />
+                    <span>
+                      Include this evaluation note inside the automated <strong>Not Shortlisted</strong> email
+                      <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                        Reviewer name is never included in candidate emails.
+                      </span>
+                    </span>
+                  </label>
+                )}
+
                 {decisionNoteError && (
                   <div className="manage-alert-error">{decisionNoteError}</div>
                 )}
@@ -2593,6 +3087,192 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     className="manage-btn-primary"
                   >
                     {bulkBusy || updatingId ? 'Saving...' : 'Confirm Decision'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Email Dispatch & Interview Schedule Modal (Admin & Superadmin) */}
+      {emailModal &&
+        canApproveFinal &&
+        ReactDOM.createPortal(
+          <div className="manage-modal-backdrop" onClick={() => setEmailModal(null)}>
+            <div
+              className="dash-card manage-modal-card"
+              style={{ maxWidth: '540px' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Email Configuration & Dispatch"
+            >
+              <div className="manage-modal-header">
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                    {emailModal.mode === 'config_only'
+                      ? 'INTERVIEW SCHEDULE SETTINGS'
+                      : `SEND ${(EMAIL_TYPE_META[emailModal.emailType]?.label || 'EMAIL').toUpperCase()}`}
+                  </div>
+                  <h2 className="dash-modal-title">
+                    {emailModal.mode === 'config_only'
+                      ? 'Configure Interview Details'
+                      : emailModal.targets.length === 1
+                        ? emailModal.targets[0].summary?.name || 'Send Email'
+                        : `Send to ${emailModal.targets.length} Candidates`}
+                  </h2>
+                </div>
+                <button type="button" onClick={() => setEmailModal(null)} className="manage-btn">
+                  Cancel
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitEmailModal} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                {emailModal.mode === 'send' && (
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
+                    {emailModal.targets.length === 1 ? (
+                      <>
+                        <strong>Recipient:</strong> {emailModal.targets[0].summary?.name} ({emailModal.targets[0].summary?.email || 'No email found'})
+                      </>
+                    ) : (
+                      <>
+                        <strong>Recipients:</strong> {emailModal.targets.length} selected candidates
+                        {emailModal.targets.filter((t) => !t.summary?.email).length > 0 && (
+                          <span style={{ display: 'block', color: '#fbbf24', marginTop: '0.2rem' }}>
+                            {emailModal.targets.filter((t) => !t.summary?.email).length} candidate(s) missing an email address and will be skipped.
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {emailModal.targets.some((t) => hasSentEmail(t, emailModal.emailType)) && (
+                      <div style={{ color: '#fbbf24', fontSize: '0.76rem', marginTop: '0.3rem' }}>
+                        Note: {emailModal.targets.filter((t) => hasSentEmail(t, emailModal.emailType)).length} selected candidate(s) already received this email. Confirming will resend.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {(emailModal.mode === 'config_only' || emailModal.emailType === 'interview_invite') && (
+                  <>
+                    <div>
+                      <label htmlFor="iv-date" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                        Interview Date
+                      </label>
+                      <input
+                        id="iv-date"
+                        type="text"
+                        value={ivDate}
+                        onChange={(e) => setIvDate(e.target.value)}
+                        placeholder="e.g. Saturday, Dec 20, 2026"
+                        className="manage-input"
+                        style={{ width: '100%' }}
+                        required={emailModal.emailType === 'interview_invite'}
+                      />
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                      <div>
+                        <label htmlFor="iv-time" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                          Time Slot
+                        </label>
+                        <input
+                          id="iv-time"
+                          type="text"
+                          value={ivTime}
+                          onChange={(e) => setIvTime(e.target.value)}
+                          placeholder="e.g. 10:30 AM IST onwards"
+                          className="manage-input"
+                          style={{ width: '100%' }}
+                          required={emailModal.emailType === 'interview_invite'}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="iv-venue" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                          Venue / Mode
+                        </label>
+                        <input
+                          id="iv-venue"
+                          type="text"
+                          value={ivVenue}
+                          onChange={(e) => setIvVenue(e.target.value)}
+                          placeholder="e.g. CSE Lab 2, JMIT Radaur"
+                          className="manage-input"
+                          style={{ width: '100%' }}
+                          required={emailModal.emailType === 'interview_invite'}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="iv-custom" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                        Custom Message (Optional — e.g. WhatsApp Group link &amp; instructions)
+                      </label>
+                      <textarea
+                        id="iv-custom"
+                        rows={3}
+                        value={ivCustomMsg}
+                        onChange={(e) => setIvCustomMsg(e.target.value)}
+                        placeholder="e.g. Please join the shortlisted candidates WhatsApp group for live slot updates: https://chat.whatsapp.com/..."
+                        className="manage-input"
+                        style={{ width: '100%', resize: 'vertical' }}
+                      />
+                    </div>
+                    {emailModal.mode === 'send' && (
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#d4d4d8', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={ivSaveDefaults}
+                          onChange={(e) => setIvSaveDefaults(e.target.checked)}
+                        />
+                        Save these interview details &amp; message as dashboard defaults
+                      </label>
+                    )}
+                  </>
+                )}
+
+                {emailModal.mode === 'send' && ['not_shortlisted', 'not_selected'].includes(emailModal.emailType) && (
+                  <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '6px', padding: '0.7rem 0.85rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.82rem', color: '#fafafa', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={emailIncludeNote}
+                        onChange={(e) => setEmailIncludeNote(e.target.checked)}
+                        style={{ marginTop: '2px' }}
+                      />
+                      <span>
+                        Include evaluation note recorded by reviewer in the email
+                        <span style={{ display: 'block', fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                          Reviewer name is never shared. Candidates with empty notes will receive the standard message.
+                        </span>
+                      </span>
+                    </label>
+                    {emailIncludeNote && emailModal.targets.length === 1 && (
+                      <div style={{ marginTop: '0.55rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: '0.78rem', color: '#fca5a5' }}>
+                        <strong>Preview note:</strong> {emailModal.targets[0].note || '(No note recorded for this candidate)'}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {emailModal.mode === 'send' && emailModal.emailType === 'selected' && (
+                  <div style={{ fontSize: '0.82rem', color: '#a7f3d0', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
+                    Sends the modernized CodeLABS Selection congratulations email to the selected recipient(s).
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
+                  <button type="button" onClick={() => setEmailModal(null)} className="manage-btn">
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingEmail}
+                    className="manage-btn-primary"
+                  >
+                    {sendingEmail
+                      ? 'Sending...'
+                      : emailModal.mode === 'config_only'
+                        ? 'Save Interview Details'
+                        : `Send Email${emailModal.targets.length > 1 ? `s (${emailModal.targets.length})` : ''}`}
                   </button>
                 </div>
               </form>
