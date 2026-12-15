@@ -142,6 +142,18 @@ async function getModels() {
           ],
           default: []
         },
+        emailLogs: {
+          type: [
+            {
+              emailType: String,
+              to: String,
+              resendId: String,
+              includeNote: Boolean,
+              sentAt: Date
+            }
+          ],
+          default: []
+        },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_reviews' }
@@ -162,6 +174,10 @@ async function getModels() {
         intakeStartAt: { type: String, default: '' },
         intakeEndAt: { type: String, default: '' },
         selectionUnlockAt: { type: String, default: '' },
+        interviewDate: { type: String, default: '' },
+        interviewTime: { type: String, default: '' },
+        interviewVenue: { type: String, default: '' },
+        interviewCustomMessage: { type: String, default: '' },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_configs' }
@@ -209,6 +225,7 @@ async function getAllStatuses(formId) {
           note: doc.note || '',
           reviewedBy: doc.reviewedBy || '',
           history: Array.isArray(doc.history) ? doc.history : [],
+          emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
           updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
         };
       }
@@ -282,6 +299,7 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
         note: doc.note || '',
         reviewedBy: doc.reviewedBy || '',
         history: Array.isArray(doc.history) ? doc.history : [],
+        emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
         updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : now.toISOString()
       },
       storageMode: 'mongodb'
@@ -292,11 +310,13 @@ async function setCandidateStatus(formId, cohortSlug, submissionId, status, note
   const key = `${formId}:${submissionId}`;
   const prev = (tmp.reviews && tmp.reviews[key]) || {};
   const prevHistory = Array.isArray(prev.history) ? prev.history : [];
+  const prevEmailLogs = Array.isArray(prev.emailLogs) ? prev.emailLogs : [];
   const nextRecord = {
     status,
     note: cleanNote || prev.note || '',
     reviewedBy: reviewedBy || prev.reviewedBy || '',
     history: [...prevHistory, { ...historyEntry, at: now.toISOString() }],
+    emailLogs: prevEmailLogs,
     updatedAt: now.toISOString()
   };
   tmp.reviews = tmp.reviews || {};
@@ -343,6 +363,10 @@ async function getActiveCohortConfig(envDefaults) {
           intakeStartAt: doc.intakeStartAt !== undefined ? normalizeIstIso(doc.intakeStartAt) : normalizeIstIso(envDefaults.intakeStartAt),
           intakeEndAt: doc.intakeEndAt !== undefined ? normalizeIstIso(doc.intakeEndAt) : normalizeIstIso(envDefaults.intakeEndAt),
           selectionUnlockAt: doc.selectionUnlockAt !== undefined ? normalizeIstIso(doc.selectionUnlockAt) : normalizeIstIso(envDefaults.selectionUnlockAt),
+          interviewDate: doc.interviewDate || '',
+          interviewTime: doc.interviewTime || '',
+          interviewVenue: doc.interviewVenue || '',
+          interviewCustomMessage: doc.interviewCustomMessage || '',
           source: 'mongodb'
         };
       }
@@ -427,6 +451,10 @@ async function saveActiveCohortConfig({ cohortName, tallyFormId, intakesOpen, in
         intakeStartAt: doc.intakeStartAt || '',
         intakeEndAt: doc.intakeEndAt || '',
         selectionUnlockAt: doc.selectionUnlockAt || '',
+        interviewDate: doc.interviewDate || '',
+        interviewTime: doc.interviewTime || '',
+        interviewVenue: doc.interviewVenue || '',
+        interviewCustomMessage: doc.interviewCustomMessage || '',
         source: 'mongodb'
       }
     };
@@ -656,14 +684,124 @@ async function deleteStaffUser(userId) {
   return { deleted: true, userId: cleanId };
 }
 
+async function recordCandidateEmailLog(formId, cohortSlug, submissionId, { emailType, to, resendId, includeNote }) {
+  if (!formId || !submissionId || !emailType) return null;
+  const now = new Date();
+  const entry = {
+    emailType: String(emailType),
+    to: String(to || ''),
+    resendId: String(resendId || ''),
+    includeNote: Boolean(includeNote),
+    sentAt: now
+  };
+
+  const models = await getModels();
+  if (models) {
+    const doc = await models.HiringReviewModel.findOneAndUpdate(
+      { formId, submissionId },
+      {
+        $push: { emailLogs: entry },
+        $setOnInsert: { formId, submissionId, cohortSlug: cohortSlug || '', status: 'pending', updatedAt: now }
+      },
+      { upsert: true, new: true, lean: true }
+    );
+    return {
+      submissionId: doc.submissionId,
+      status: doc.status,
+      note: doc.note || '',
+      reviewedBy: doc.reviewedBy || '',
+      history: Array.isArray(doc.history) ? doc.history : [],
+      emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
+      updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : now.toISOString()
+    };
+  }
+
+  const tmp = loadTmpStore();
+  const key = `${formId}:${submissionId}`;
+  const prev = (tmp.reviews && tmp.reviews[key]) || { status: 'pending', note: '', reviewedBy: '', history: [] };
+  const prevEmailLogs = Array.isArray(prev.emailLogs) ? prev.emailLogs : [];
+  const nextRecord = {
+    ...prev,
+    emailLogs: [...prevEmailLogs, { ...entry, sentAt: now.toISOString() }]
+  };
+  tmp.reviews = tmp.reviews || {};
+  tmp.reviews[key] = nextRecord;
+  saveTmpStore(tmp);
+  return { submissionId, ...nextRecord };
+}
+
+async function saveInterviewDefaults({ interviewDate, interviewTime, interviewVenue, interviewCustomMessage }, envDefaults = {}) {
+  const cleanDate = String(interviewDate || '').trim().slice(0, 120);
+  const cleanTime = String(interviewTime || '').trim().slice(0, 120);
+  const cleanVenue = String(interviewVenue || '').trim().slice(0, 240);
+  const cleanMsg = String(interviewCustomMessage || '').trim().slice(0, 2000);
+  const now = new Date();
+
+  const models = await getModels();
+  if (models) {
+    const existing = await models.HiringConfigModel.findById('active').lean();
+    const doc = await models.HiringConfigModel.findByIdAndUpdate(
+      'active',
+      {
+        $set: {
+          interviewDate: cleanDate,
+          interviewTime: cleanTime,
+          interviewVenue: cleanVenue,
+          interviewCustomMessage: cleanMsg,
+          updatedAt: now
+        },
+        $setOnInsert: {
+          cohortName: (existing && existing.cohortName) || envDefaults.cohortName || 'Winter 2K27',
+          tallyFormId: (existing && existing.tallyFormId) || envDefaults.tallyFormId || 'e5aP7o',
+          intakesOpen: typeof envDefaults.intakesOpen === 'boolean' ? envDefaults.intakesOpen : true,
+          intakeStartAt: envDefaults.intakeStartAt || '',
+          intakeEndAt: envDefaults.intakeEndAt || '',
+          selectionUnlockAt: envDefaults.selectionUnlockAt || ''
+        }
+      },
+      { upsert: true, new: true, lean: true }
+    );
+    return {
+      config: {
+        cohortName: doc.cohortName,
+        tallyFormId: doc.tallyFormId,
+        intakesOpen: doc.intakesOpen,
+        intakeStartAt: doc.intakeStartAt || '',
+        intakeEndAt: doc.intakeEndAt || '',
+        selectionUnlockAt: doc.selectionUnlockAt || '',
+        interviewDate: doc.interviewDate || '',
+        interviewTime: doc.interviewTime || '',
+        interviewVenue: doc.interviewVenue || '',
+        interviewCustomMessage: doc.interviewCustomMessage || '',
+        source: 'mongodb'
+      }
+    };
+  }
+
+  const tmp = loadTmpStore();
+  tmp.config = {
+    ...(envDefaults || {}),
+    ...(tmp.config || {}),
+    interviewDate: cleanDate,
+    interviewTime: cleanTime,
+    interviewVenue: cleanVenue,
+    interviewCustomMessage: cleanMsg,
+    updatedAt: now.toISOString()
+  };
+  saveTmpStore(tmp);
+  return { config: { ...tmp.config, source: 'ephemeral' } };
+}
+
 module.exports = {
   ALLOWED_STATUSES,
   STAFF_ROLES,
   getAllStatuses,
   getCandidateReview,
   setCandidateStatus,
+  recordCandidateEmailLog,
   getActiveCohortConfig,
   saveActiveCohortConfig,
+  saveInterviewDefaults,
   resetCohortConfigToEnv,
   getDbDiagnostics,
   resetDbCache,

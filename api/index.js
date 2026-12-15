@@ -13,8 +13,10 @@ const {
   getAllStatuses,
   getCandidateReview,
   setCandidateStatus,
+  recordCandidateEmailLog,
   getActiveCohortConfig,
   saveActiveCohortConfig,
+  saveInterviewDefaults,
   resetCohortConfigToEnv,
   getDbDiagnostics,
   resetDbCache,
@@ -25,6 +27,7 @@ const {
   updateStaffUser,
   deleteStaffUser
 } = require('./statusStore');
+const { sendHiringEmail, sendHiringEmailBatch, getResendConfig } = require('./hiringEmail');
 
 dotenv.config();
 
@@ -330,6 +333,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       note: saved.note || '',
       reviewedBy: saved.reviewedBy || '',
       history: Array.isArray(saved.history) ? saved.history : [],
+      emailLogs: Array.isArray(saved.emailLogs) ? saved.emailLogs : [],
       updatedAt: saved.updatedAt || null,
       summary: {
         name:
@@ -570,6 +574,29 @@ app.put('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) =
   }
 });
 
+// Save Interview Schedule defaults (Date, Time, Venue, Custom Message) — Admin & Superadmin
+app.put('/api/manage/interview-config', requireAuth, async (req, res) => {
+  try {
+    if (!req.user || !['superadmin', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Admin or Superadmin access required.'
+      });
+    }
+    const { interviewDate, interviewTime, interviewVenue, interviewCustomMessage } = req.body || {};
+    const result = await saveInterviewDefaults(
+      { interviewDate, interviewTime, interviewVenue, interviewCustomMessage },
+      getEnvCohortDefaults()
+    );
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message || 'Failed to update interview details.'
+    });
+  }
+});
+
 // Reset cohort config to Vercel env defaults (Superadmin only)
 app.delete('/api/manage/config', requireAuth, requireSuperadmin, async (req, res) => {
   try {
@@ -682,10 +709,37 @@ app.get('/api/manage/reviews-sync', requireAuth, async (req, res) => {
   }
 });
 
+async function resolveCandidateContact(formId, submissionId, fallbackCandidate) {
+  if (fallbackCandidate && fallbackCandidate.email) {
+    return {
+      name: String(fallbackCandidate.name || 'Candidate').trim(),
+      email: String(fallbackCandidate.email || '').trim(),
+      domain: String(fallbackCandidate.domain || '').trim()
+    };
+  }
+  const { questions, submissions: rawSubmissions } = await fetchAllTallySubmissions(formId);
+  const targetRaw = rawSubmissions.filter((s) => s.id === submissionId);
+  const { normalized } = normalizeSubmissions(questions, targetRaw, {});
+  if (normalized.length === 0) return { name: 'Candidate', email: '', domain: '' };
+  return {
+    name: normalized[0].summary?.name || 'Candidate',
+    email: normalized[0].summary?.email || '',
+    domain: normalized[0].summary?.domain || ''
+  };
+}
+
 // Update candidate shortlist/selection status & optional reviewer note
 app.patch('/api/manage/status', requireAuth, async (req, res) => {
   try {
-    const { submissionId, status, note, formId: bodyFormId } = req.body || {};
+    const {
+      submissionId,
+      status,
+      note,
+      formId: bodyFormId,
+      includeNoteInEmail = false,
+      skipAutoEmail = false,
+      candidate: bodyCandidate
+    } = req.body || {};
     if (!submissionId) {
       return res.status(400).json({ success: false, message: 'submissionId is required.' });
     }
@@ -804,9 +858,65 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       reviewerName,
       req.user.role
     );
+
+    // Automated notification triggers:
+    // - shortlist_confirmed (Admin confirms shortlist): automatically notify shortlisted
+    // - not_shortlisted: automatically notify not shortlisted (optional reviewer note, without reviewer name)
+    // Note: selected / not_selected emails are intentionally sent manually later from their respective tabs.
+    let emailResult = null;
+    const shouldAutoEmail =
+      !skipAutoEmail &&
+      currentStatus !== status &&
+      ['shortlist_confirmed', 'not_shortlisted'].includes(status);
+
+    if (shouldAutoEmail) {
+      const resendCfg = getResendConfig();
+      if (!resendCfg.apiKey) {
+        emailResult = { skipped: true, reason: 'RESEND_API_KEY not configured' };
+      } else {
+        try {
+          const contact = await resolveCandidateContact(targetFormId, submissionId, bodyCandidate);
+          if (!contact.email) {
+            emailResult = { sent: false, error: 'Candidate email address not found in submission.' };
+          } else {
+            const useNote = status === 'not_shortlisted' && Boolean(includeNoteInEmail);
+            const sentInfo = await sendHiringEmail({
+              to: contact.email,
+              type: status,
+              candidateName: contact.name,
+              applicationId: submissionId,
+              domain: contact.domain,
+              cohortName: activeConfig.cohortName,
+              note: result.record.note || '',
+              includeNote: useNote
+            });
+            const updatedAfterLog = await recordCandidateEmailLog(
+              targetFormId,
+              cohortSlug,
+              submissionId,
+              {
+                emailType: status,
+                to: sentInfo.to,
+                resendId: sentInfo.id,
+                includeNote: useNote
+              }
+            );
+            if (updatedAfterLog) {
+              result.record = updatedAfterLog;
+            }
+            emailResult = { sent: true, to: sentInfo.to, id: sentInfo.id, emailType: status };
+          }
+        } catch (emailErr) {
+          console.error('[PATCH /api/manage/status auto-email]', emailErr);
+          emailResult = { sent: false, error: emailErr.message || 'Failed to send email.' };
+        }
+      }
+    }
+
     res.json({
       success: true,
       formId: targetFormId,
+      emailResult,
       ...result
     });
   } catch (err) {
@@ -814,6 +924,154 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: err.message || 'Failed to update candidate status.'
+    });
+  }
+});
+
+// Send hiring emails manually (individual or bulk) — Admin & Superadmin
+app.post('/api/manage/send-email', requireAuth, async (req, res) => {
+  try {
+    if (!req.user || !['superadmin', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only Admins and Superadmins can dispatch candidate emails.'
+      });
+    }
+
+    const {
+      emailType,
+      candidates,
+      includeNote = false,
+      interviewDate = '',
+      interviewTime = '',
+      interviewVenue = '',
+      customMessage = '',
+      saveAsDefaultInterviewConfig = false,
+      formId: bodyFormId
+    } = req.body || {};
+
+    const ALLOWED_EMAIL_TYPES = [
+      'shortlist_confirmed',
+      'interview_invite',
+      'selected',
+      'not_shortlisted',
+      'not_selected'
+    ];
+    if (!ALLOWED_EMAIL_TYPES.includes(emailType)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid emailType. Allowed: ${ALLOWED_EMAIL_TYPES.join(', ')}`
+      });
+    }
+
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one candidate must be selected.'
+      });
+    }
+
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
+    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+
+    let savedConfig = activeConfig;
+    if (emailType === 'interview_invite' && saveAsDefaultInterviewConfig) {
+      const saved = await saveInterviewDefaults(
+        {
+          interviewDate,
+          interviewTime,
+          interviewVenue,
+          interviewCustomMessage: customMessage
+        },
+        getEnvCohortDefaults()
+      );
+      if (saved && saved.config) savedConfig = saved.config;
+    }
+
+    const { statuses } = await getAllStatuses(targetFormId);
+
+    let tallyFallbackMap = null;
+    const getTallyMap = async () => {
+      if (tallyFallbackMap) return tallyFallbackMap;
+      const { questions, submissions: rawSubmissions } = await fetchAllTallySubmissions(targetFormId);
+      const { normalized } = normalizeSubmissions(questions, rawSubmissions, statuses);
+      tallyFallbackMap = new Map(normalized.map((s) => [s.id, s]));
+      return tallyFallbackMap;
+    };
+
+    const itemsToSend = [];
+    for (const c of candidates) {
+      const submissionId = String((c && c.submissionId) || '').trim();
+      if (!submissionId) continue;
+
+      let candidateName = String((c && c.name) || '').trim();
+      let candidateEmail = String((c && c.email) || '').trim();
+      let candidateDomain = String((c && c.domain) || '').trim();
+
+      if (!candidateEmail || !candidateName) {
+        const map = await getTallyMap();
+        const found = map.get(submissionId);
+        if (found) {
+          candidateName = candidateName || found.summary?.name || 'Candidate';
+          candidateEmail = candidateEmail || found.summary?.email || '';
+          candidateDomain = candidateDomain || found.summary?.domain || '';
+        }
+      }
+
+      const reviewRec = statuses[submissionId] || { status: 'pending', note: '' };
+      const allowNote = ['not_shortlisted', 'not_selected'].includes(emailType) && Boolean(includeNote);
+
+      itemsToSend.push({
+        submissionId,
+        type: emailType,
+        to: candidateEmail,
+        candidateName: candidateName || 'Candidate',
+        applicationId: submissionId,
+        domain: candidateDomain,
+        cohortName: activeConfig.cohortName,
+        note: allowNote ? reviewRec.note || '' : '',
+        includeNote: allowNote,
+        interviewDate: interviewDate || savedConfig.interviewDate || '',
+        interviewTime: interviewTime || savedConfig.interviewTime || '',
+        interviewVenue: interviewVenue || savedConfig.interviewVenue || '',
+        customMessage: customMessage !== undefined ? customMessage : savedConfig.interviewCustomMessage || ''
+      });
+    }
+
+    const results = await sendHiringEmailBatch(itemsToSend);
+    const updatedRecords = [];
+    let sentCount = 0;
+    let failedCount = 0;
+
+    for (const r of results) {
+      if (r.ok) {
+        sentCount += 1;
+        const rec = await recordCandidateEmailLog(targetFormId, cohortSlug, r.submissionId, {
+          emailType: r.type,
+          to: r.to,
+          resendId: r.id,
+          includeNote: r.includeNote
+        });
+        if (rec) updatedRecords.push(rec);
+      } else {
+        failedCount += 1;
+      }
+    }
+
+    res.json({
+      success: true,
+      sentCount,
+      failedCount,
+      results,
+      updatedRecords,
+      cohortConfig: savedConfig
+    });
+  } catch (err) {
+    console.error('[POST /api/manage/send-email]', err);
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to send emails.'
     });
   }
 });
