@@ -278,6 +278,18 @@ function extractHighlightField(answers, patterns) {
   return '';
 }
 
+function extractEmailField(answers) {
+  const byTitle = extractHighlightField(answers, [/\bemail\b/i, /e-mail/i, /\bmail\b/i]);
+  if (byTitle && /@/.test(byTitle)) return byTitle.trim();
+  const byType = answers.find(
+    (a) => (a.type === 'INPUT_EMAIL' || a.type === 'EMAIL') && a.value && /@/.test(a.value)
+  );
+  if (byType) return byType.value.trim();
+  const byRegex = answers.find((a) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a.value || '').trim()));
+  if (byRegex) return String(byRegex.value).trim();
+  return byTitle || '';
+}
+
 function normalizeSubmissions(questions, rawSubmissions, statusMap) {
   const questionMap = new Map();
   const orderedQuestions = [];
@@ -339,7 +351,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
         name:
           extractHighlightField(answers, [/\bfull\s*name\b/i, /\bname\b/i, /first\s*name/i]) ||
           'Unnamed Candidate',
-        email: extractHighlightField(answers, [/\bemail\b/i, /e-mail/i]),
+        email: extractEmailField(answers),
         phone: extractHighlightField(answers, [/phone/i, /mobile/i, /whatsapp/i, /contact/i]),
         rollNo: extractHighlightField(answers, [/roll/i, /registration/i, /urn/i, /id\s*number/i]),
         domain: extractHighlightField(answers, [/domain/i, /track/i, /team/i, /department/i, /role/i, /interest/i]),

@@ -161,6 +161,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const [ivCustomMsg, setIvCustomMsg] = useState(cohortConfig.interviewCustomMessage || '');
   const [ivSaveDefaults, setIvSaveDefaults] = useState(true);
   const [emailIncludeNote, setEmailIncludeNote] = useState(false);
+  const [singleEmailInput, setSingleEmailInput] = useState('');
   const [sendingEmail, setSendingEmail] = useState(false);
   const [drawerIncludeNote, setDrawerIncludeNote] = useState(false);
 
@@ -659,6 +660,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     setIvCustomMsg(cohortConfig.interviewCustomMessage || '');
     setIvSaveDefaults(true);
     setEmailIncludeNote(false);
+    setSingleEmailInput(validTargets.length === 1 ? validTargets[0].summary?.email || '' : '');
     setEmailModal({
       mode: 'send',
       emailType,
@@ -709,10 +711,13 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           interviewVenue: ivVenue,
           customMessage: ivCustomMsg,
           saveAsDefaultInterviewConfig: emailModal.emailType === 'interview_invite' && Boolean(ivSaveDefaults),
-          candidates: emailModal.targets.map((sub) => ({
+          candidates: emailModal.targets.map((sub, idx) => ({
             submissionId: sub.id,
             name: sub.summary?.name || '',
-            email: sub.summary?.email || '',
+            email:
+              emailModal.targets.length === 1 && idx === 0
+                ? singleEmailInput.trim() || sub.summary?.email || ''
+                : sub.summary?.email || '',
             domain: sub.summary?.domain || ''
           }))
         })
@@ -746,8 +751,13 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         setSelectedIds(new Set());
       }
 
-      const msg = `Sent ${data.sentCount} email${data.sentCount === 1 ? '' : 's'}${data.failedCount > 0 ? ` (${data.failedCount} failed)` : ''}.`;
-      showToast(data.failedCount > 0 && data.sentCount === 0 ? 'error' : 'success', msg);
+      if (data.failedCount > 0 && data.sentCount === 0) {
+        const firstErr = Array.isArray(data.results) && data.results.find((r) => !r.ok)?.error;
+        showToast('error', firstErr || 'Failed to send email.');
+      } else {
+        const msg = `Sent ${data.sentCount} email${data.sentCount === 1 ? '' : 's'}${data.failedCount > 0 ? ` (${data.failedCount} failed)` : ''}.`;
+        showToast('success', msg);
+      }
       setEmailModal(null);
     } catch (err) {
       showToast('error', err.message || 'Email request failed.');
@@ -1258,10 +1268,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     Array.isArray(sub?.emailLogs) && sub.emailLogs.some((l) => l.emailType === emailType);
 
   const getTabEmailType = (tab, candidateStatus) => {
-    if (tab === 'shortlist_confirmed' && candidateStatus === 'shortlist_confirmed') return 'interview_invite';
-    if (tab === 'selected' && candidateStatus === 'selected') return 'selected';
-    if (tab === 'not_shortlisted' && candidateStatus === 'not_shortlisted') return 'not_shortlisted';
-    if (tab === 'not_selected' && candidateStatus === 'not_selected') return 'not_selected';
+    if (['shortlist_confirmed', 'all'].includes(tab) && candidateStatus === 'shortlist_confirmed') {
+      return 'interview_invite';
+    }
+    if (['selected', 'all'].includes(tab) && candidateStatus === 'selected') return 'selected';
+    if (['not_shortlisted', 'all'].includes(tab) && candidateStatus === 'not_shortlisted') {
+      return 'not_shortlisted';
+    }
+    if (['not_selected', 'all'].includes(tab) && candidateStatus === 'not_selected') {
+      return 'not_selected';
+    }
     return null;
   };
 
@@ -1276,12 +1292,18 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       not_shortlisted: alreadySent ? 'Resend Email' : 'Send Email',
       not_selected: alreadySent ? 'Resend Rejection' : 'Send Rejection Email'
     };
+    const toneClassMap = {
+      interview_invite: 'is-email-blue',
+      selected: 'is-email-green',
+      not_shortlisted: 'is-email-red',
+      not_selected: 'is-email-red'
+    };
     return (
       <button
         type="button"
         disabled={busy || sendingEmail}
         onClick={() => openSendEmailModal({ emailType, targets: [sub] })}
-        className={`manage-act-btn ${alreadySent ? 'is-lg' : 'is-confirmed is-lg'}`}
+        className={`manage-act-btn is-lg ${alreadySent ? '' : toneClassMap[emailType] || 'is-confirmed'}`}
         title={alreadySent ? 'Email already logged; click to resend' : 'Send email notification'}
       >
         {labelMap[emailType] || 'Send Email'}
@@ -1400,7 +1422,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       );
     }
 
-    if (['selected', 'not_selected'].includes(statusFilter)) {
+    if (['selected', 'not_selected'].includes(statusFilter) || (statusFilter === 'all' && ['shortlist_confirmed', 'selected', 'not_selected'].includes(sub.status))) {
       return (
         <>
           {renderSingleEmailButton(sub, busy)}
@@ -2204,7 +2226,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                   Reject
                                 </button>
                               </>
-                            ) : ['selected', 'not_selected', 'not_shortlisted'].includes(statusFilter) ? (
+                            ) : ['selected', 'not_selected', 'not_shortlisted'].includes(statusFilter) ||
+                              (statusFilter === 'all' && ['shortlist_confirmed', 'selected', 'not_selected', 'not_shortlisted'].includes(sub.status)) ? (
                               renderSingleEmailButton(sub, busy)
                             ) : null}
                           </div>
@@ -3132,9 +3155,26 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 {emailModal.mode === 'send' && (
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.65rem 0.85rem' }}>
                     {emailModal.targets.length === 1 ? (
-                      <>
-                        <strong>Recipient:</strong> {emailModal.targets[0].summary?.name} ({emailModal.targets[0].summary?.email || 'No email found'})
-                      </>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        <div>
+                          <strong>Recipient:</strong> {emailModal.targets[0].summary?.name || 'Candidate'}
+                        </div>
+                        <div>
+                          <label htmlFor="single-recipient-email" style={{ display: 'block', fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                            Recipient Email Address
+                          </label>
+                          <input
+                            id="single-recipient-email"
+                            type="email"
+                            value={singleEmailInput}
+                            onChange={(e) => setSingleEmailInput(e.target.value)}
+                            placeholder="candidate@example.com"
+                            className="manage-input"
+                            style={{ width: '100%' }}
+                            required
+                          />
+                        </div>
+                      </div>
                     ) : (
                       <>
                         <strong>Recipients:</strong> {emailModal.targets.length} selected candidates
