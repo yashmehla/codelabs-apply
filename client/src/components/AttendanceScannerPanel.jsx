@@ -135,19 +135,16 @@ export default function AttendanceScannerPanel({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: 'environment' } },
         audio: false
       });
       streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.setAttribute('playsinline', 'true');
+        await videoRef.current.play().catch(() => {});
+      }
       setCameraActive(true);
-
-      // Attach stream after state renders video element
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      }, 50);
     } catch (err) {
       setCameraError(
         err.name === 'NotAllowedError'
@@ -197,7 +194,7 @@ export default function AttendanceScannerPanel({
               if (ctx) {
                 ctx.drawImage(video, 0, 0, w, h);
                 const imgData = ctx.getImageData(0, 0, w, h);
-                const qr = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+                const qr = jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
                 if (qr && qr.data) {
                   decoded = qr.data.trim();
                 }
@@ -332,7 +329,7 @@ export default function AttendanceScannerPanel({
             style={{
               position: 'relative',
               width: '100%',
-              minHeight: '210px',
+              height: '260px',
               background: '#09090b',
               border: `1px solid ${cameraActive ? 'rgba(56, 189, 248, 0.45)' : '#27272a'}`,
               borderRadius: '10px',
@@ -342,22 +339,27 @@ export default function AttendanceScannerPanel({
               justifyContent: 'center'
             }}
           >
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: cameraActive ? 'block' : 'none'
+              }}
+            />
             {cameraActive ? (
-              <>
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  style={{ width: '100%', maxHeight: '270px', objectFit: 'cover', display: 'block' }}
-                />
-                {/* 4-corner viewfinder reticle */}
-                <div style={{ position: 'absolute', inset: '18%', pointerEvents: 'none' }}>
-                  <span style={{ position: 'absolute', top: 0, left: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderTopLeftRadius: '6px' }} />
-                  <span style={{ position: 'absolute', top: 0, right: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderTopRightRadius: '6px' }} />
-                  <span style={{ position: 'absolute', bottom: 0, left: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderBottomLeftRadius: '6px' }} />
-                  <span style={{ position: 'absolute', bottom: 0, right: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderBottomRightRadius: '6px' }} />
-                </div>
-              </>
+              <div style={{ position: 'absolute', inset: '18%', pointerEvents: 'none' }}>
+                <span style={{ position: 'absolute', top: 0, left: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderTopLeftRadius: '6px' }} />
+                <span style={{ position: 'absolute', top: 0, right: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderTopRightRadius: '6px' }} />
+                <span style={{ position: 'absolute', bottom: 0, left: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderBottomLeftRadius: '6px' }} />
+                <span style={{ position: 'absolute', bottom: 0, right: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderBottomRightRadius: '6px' }} />
+              </div>
             ) : (
               <div style={{ padding: '1.5rem 1.1rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
                 <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#18181b', border: '1px solid #27272a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', fontWeight: 700 }}>
