@@ -154,6 +154,11 @@ async function getModels() {
           ],
           default: []
         },
+        attendance: {
+          present: { type: Boolean, default: false },
+          markedAt: { type: Date, default: null },
+          markedBy: { type: String, default: '' }
+        },
         updatedAt: { type: Date, default: Date.now }
       },
       { collection: 'hiring_reviews' }
@@ -226,6 +231,13 @@ async function getAllStatuses(formId) {
           reviewedBy: doc.reviewedBy || '',
           history: Array.isArray(doc.history) ? doc.history : [],
           emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
+          attendance: doc.attendance
+            ? {
+                present: Boolean(doc.attendance.present),
+                markedAt: doc.attendance.markedAt ? new Date(doc.attendance.markedAt).toISOString() : null,
+                markedBy: doc.attendance.markedBy || ''
+              }
+            : { present: false, markedAt: null, markedBy: '' },
           updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
         };
       }
@@ -792,6 +804,68 @@ async function saveInterviewDefaults({ interviewDate, interviewTime, interviewVe
   return { config: { ...tmp.config, source: 'ephemeral' } };
 }
 
+async function markCandidateAttendance(formId, cohortSlug, submissionId, present, markedBy) {
+  if (!formId || !submissionId) {
+    throw new Error('formId and submissionId are required.');
+  }
+  const now = new Date();
+  const isPresent = Boolean(present);
+  const nextAttendance = {
+    present: isPresent,
+    markedAt: isPresent ? now : null,
+    markedBy: isPresent ? String(markedBy || 'unknown') : ''
+  };
+
+  const models = await getModels();
+  if (models) {
+    const doc = await models.HiringReviewModel.findOneAndUpdate(
+      { formId, submissionId },
+      {
+        $set: {
+          attendance: nextAttendance,
+          updatedAt: now
+        },
+        $setOnInsert: { formId, submissionId, cohortSlug: cohortSlug || '', status: 'pending' }
+      },
+      { upsert: true, new: true, lean: true }
+    );
+    return {
+      record: {
+        submissionId: doc.submissionId,
+        status: doc.status || 'pending',
+        note: doc.note || '',
+        reviewedBy: doc.reviewedBy || '',
+        history: Array.isArray(doc.history) ? doc.history : [],
+        emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
+        attendance: {
+          present: Boolean(doc.attendance?.present),
+          markedAt: doc.attendance?.markedAt ? new Date(doc.attendance.markedAt).toISOString() : null,
+          markedBy: doc.attendance?.markedBy || ''
+        },
+        updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : now.toISOString()
+      },
+      storageMode: 'mongodb'
+    };
+  }
+
+  const tmp = loadTmpStore();
+  const key = `${formId}:${submissionId}`;
+  const prev = (tmp.reviews && tmp.reviews[key]) || { status: 'pending', note: '', reviewedBy: '', history: [], emailLogs: [] };
+  const nextRecord = {
+    ...prev,
+    attendance: {
+      present: isPresent,
+      markedAt: isPresent ? now.toISOString() : null,
+      markedBy: isPresent ? String(markedBy || 'unknown') : ''
+    },
+    updatedAt: now.toISOString()
+  };
+  tmp.reviews = tmp.reviews || {};
+  tmp.reviews[key] = nextRecord;
+  saveTmpStore(tmp);
+  return { record: { submissionId, ...nextRecord }, storageMode: 'ephemeral' };
+}
+
 module.exports = {
   ALLOWED_STATUSES,
   STAFF_ROLES,
@@ -799,6 +873,7 @@ module.exports = {
   getCandidateReview,
   setCandidateStatus,
   recordCandidateEmailLog,
+  markCandidateAttendance,
   getActiveCohortConfig,
   saveActiveCohortConfig,
   saveInterviewDefaults,
