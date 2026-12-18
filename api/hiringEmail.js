@@ -488,7 +488,7 @@ function buildHiringEmailContent({
                 INTERVIEW CHECK-IN PASS
               </div>
               <div class="dm-body-ink" style="font-family: 'Inter', sans-serif; font-size: 13.5px; color: #2C2A26; margin: 0 0 14px 0; line-height: 1.5;">
-                Present this QR code at the interview desk to mark your attendance.
+                Present this QR code at the entry to mark your attendance.
               </div>
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 1px solid #E2DFD5; border-radius: 10px; margin: 0 auto !important;">
                 <tr>
