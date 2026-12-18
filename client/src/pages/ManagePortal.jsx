@@ -1527,7 +1527,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
         {/* Header Row */}
         <div className="manage-header-row">
-          <div>
+          <div style={{ width: '100%' }}>
             <div className="manage-meta-row">
               <span className="manage-meta-tag is-ok">
                 {ROLE_LABELS[role] || role} &bull; {currentUser?.userId || 'admin'}
@@ -1537,7 +1537,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   Scope: {(currentUser.allowedDomains || []).join(', ') || 'None'}
                 </span>
               )}
-              <span className="manage-meta-tag">
+              <span className="manage-meta-tag manage-meta-hide-mobile">
                 Form {formId || cohortConfig.tallyFormId}
               </span>
               <span className="manage-meta-tag">
@@ -1551,14 +1551,22 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 <span
                   className={`manage-meta-tag ${storageMode === 'mongodb' ? 'is-ok' : 'is-warn'}`}
                 >
-                  {storageMode === 'mongodb' ? 'MongoDB Synced' : 'Temp Storage'}
+                  {storageMode === 'mongodb' ? 'MongoDB' : 'Temp DB'}
                 </span>
               )}
               {lastSyncedAt && (
-                <span className="manage-meta-tag" title="Reviews sync every 5s; Tally auto-refreshes every 2 minutes">
+                <span className="manage-meta-tag manage-meta-hide-mobile" title="Reviews sync every 5s; Tally auto-refreshes every 2 minutes">
                   Synced {formatIstTime(lastSyncedAt)}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="manage-meta-signout"
+                title="Sign out of portal"
+              >
+                Sign Out
+              </button>
             </div>
             <h1 className="dash-heading manage-page-title">
               {cohortConfig.cohortName} <span className="dash-heading-sub">Hiring Dashboard</span>
@@ -1566,13 +1574,6 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           </div>
 
           <div className="manage-header-actions">
-            <button
-              type="button"
-              onClick={() => setStatusFilter(statusFilter === 'attendance' ? (role === 'hiring_team' ? 'pending' : 'shortlist_confirmed') : 'attendance')}
-              className={statusFilter === 'attendance' ? 'manage-btn is-active' : 'manage-btn-primary'}
-            >
-              {statusFilter === 'attendance' ? 'Back to List' : 'Scan QR / Attendance'}
-            </button>
             <button
               type="button"
               onClick={() => setShowAnalytics((v) => !v)}
@@ -1641,19 +1642,12 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               </option>
               <option value="all">All Applicants ({stats?.total ?? submissions.length})</option>
               <option value="pending">Pending ({byStatus.pending})</option>
-              <option value="shortlisted">Shortlist Queue ({byStatus.shortlisted})</option>
-              <option value="shortlist_confirmed">Interview ({byStatus.shortlist_confirmed})</option>
+              <option value="shortlisted">Reviewed ({byStatus.shortlisted})</option>
+              <option value="shortlist_confirmed">Shortlisted ({byStatus.shortlist_confirmed})</option>
               <option value="selected">Selected ({byStatus.selected})</option>
               <option value="not_shortlisted">Not Shortlisted ({byStatus.not_shortlisted})</option>
               <option value="not_selected">Rejected ({byStatus.not_selected})</option>
             </select>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="manage-btn is-danger"
-            >
-              Sign Out
-            </button>
           </div>
         </div>
 
@@ -1668,9 +1662,9 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         <div className="dash-stats-grid">
           {[
             { key: 'all', label: 'Total Applicants', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} completed`, dot: '#fafafa' },
-            { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Awaiting initial review', dot: '#71717a' },
-            { key: 'shortlisted', label: 'Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin approval', dot: '#facc15' },
-            { key: 'shortlist_confirmed', label: 'Interview', value: byStatus.shortlist_confirmed, sub: 'Approved for interview', dot: '#38bdf8' },
+            { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Review application', dot: '#71717a' },
+            { key: 'shortlisted', label: 'Reviewed', value: byStatus.shortlisted, sub: 'Confirm review', dot: '#facc15' },
+            { key: 'shortlist_confirmed', label: 'Shortlisted', value: byStatus.shortlist_confirmed, sub: 'Confirm shortlisting', dot: '#38bdf8' },
             {
               key: 'attendance',
               label: 'Present',
@@ -1799,10 +1793,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             <div className="manage-filter-tabs">
               {[
                 ...(role !== 'hiring_team'
-                  ? [{ key: 'admin_queue', label: `Shortlist Queue (${byStatus.shortlisted})` }]
+                  ? [{ key: 'admin_queue', label: `Review Queue (${byStatus.shortlisted})` }]
                   : []),
                 { key: 'pending', label: role === 'admin' ? `Pending (View Only: ${byStatus.pending})` : `Pending (${byStatus.pending})` },
-                { key: 'shortlist_confirmed', label: `Interview (${byStatus.shortlist_confirmed})` },
+                { key: 'shortlist_confirmed', label: `Shortlisted (${byStatus.shortlist_confirmed})` },
                 {
                   key: 'attendance',
                   label: `Attendance (${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed})`
@@ -1811,7 +1805,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 { key: 'not_shortlisted', label: `Not Shortlisted (${byStatus.not_shortlisted})` },
                 { key: 'not_selected', label: `Rejected (${byStatus.not_selected})` },
                 ...(role === 'hiring_team'
-                  ? [{ key: 'shortlisted', label: `Shortlisted (${byStatus.shortlisted})` }]
+                  ? [{ key: 'shortlisted', label: `Reviewed (${byStatus.shortlisted})` }]
                   : []),
                 { key: 'all', label: `All (${stats?.total ?? submissions.length})` }
               ].map((tab) => (
