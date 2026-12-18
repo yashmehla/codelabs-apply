@@ -128,14 +128,14 @@ function buildModernEmailShell({
     }
   </style>
 </head>
-<body class="body dm-outer-bg" style="margin: 0; padding: 0; background-color: #141413; background-image: linear-gradient(#141413, #141413); -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
+<body class="body dm-outer-bg" bgcolor="#141413" style="margin: 0; padding: 0; width: 100% !important; background-color: #141413; background-image: linear-gradient(#141413, #141413); -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
   <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all; font-family: sans-serif;">
     ${escapeHtml(preheader)}
   </div>
 
-  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-outer-bg" style="background-color: #141413; background-image: linear-gradient(#141413, #141413); min-height: 100%; padding: 28px 0 32px 0;">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#141413" class="dm-outer-bg" style="width: 100% !important; min-width: 100% !important; background-color: #141413; background-image: linear-gradient(#141413, #141413); min-height: 100%;">
     <tr>
-      <td align="center" style="padding: 0 10px;">
+      <td align="center" bgcolor="#141413" class="dm-outer-bg" style="padding: 28px 10px 32px 10px; background-color: #141413; background-image: linear-gradient(#141413, #141413);">
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 580px; width: 100%; margin: 0 auto;">
 
           <!-- 1. HEADER / LOGO BAR -->
@@ -161,7 +161,7 @@ function buildModernEmailShell({
           <!-- 2. WARM CREAM PANEL -->
           <tr>
             <td>
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bg" style="background-color: #FBF9F5; background-image: linear-gradient(#FBF9F5, #FBF9F5); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); overflow: hidden;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bg" style="background-color: #FBF9F5; background-image: linear-gradient(#FBF9F5, #FBF9F5); border: 1px solid #2C2B27; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); overflow: hidden;">
                 <tr>
                   <td class="card-content dm-card-bg dm-body-ink" style="padding: 38px 34px 34px 34px; background-color: #FBF9F5; background-image: linear-gradient(#FBF9F5, #FBF9F5); color: #2C2A26;">
 
