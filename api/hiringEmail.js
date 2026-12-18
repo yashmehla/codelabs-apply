@@ -1,3 +1,5 @@
+const QRCode = require('qrcode');
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -478,6 +480,31 @@ function buildHiringEmailContent({
           <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #1E3A8A; white-space: pre-line; word-break: break-word;">${linkifyEscapedText(customMsg)}</div>
         </div>
       ` : ''}
+      ${safeId ? `
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bar" style="background-color: #F4F2EB; background-image: linear-gradient(#F4F2EB, #F4F2EB); border: 1px solid #EAE7DC; border-radius: 12px; margin: 0; overflow: hidden;">
+          <tr>
+            <td align="center" style="padding: 20px 18px;">
+              <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #0284C7; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;">
+                INTERVIEW CHECK-IN PASS
+              </div>
+              <div class="dm-body-ink" style="font-family: 'Inter', sans-serif; font-size: 13.5px; color: #2C2A26; margin: 0 0 14px 0; line-height: 1.5;">
+                Present this QR code at the interview desk to mark your attendance.
+              </div>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 1px solid #E2DFD5; border-radius: 10px; margin: 0 auto !important;">
+                <tr>
+                  <td align="center" style="padding: 12px;">
+                    <img src="cid:interview-qr" alt="Attendance QR for ${escapeHtml(safeId)}" width="150" height="150" style="display: block; width: 150px; height: 150px; border: 0; outline: none;" />
+                  </td>
+                </tr>
+              </table>
+              <div class="dm-dark-ink" style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 12px; font-weight: 600; color: #141413; margin-top: 10px; letter-spacing: 0.3px;">
+                ${escapeHtml(safeId)}
+              </div>
+            </td>
+          </tr>
+        </table>
+        <div style="height: 20px; line-height: 20px; font-size: 20px;">&nbsp;</div>
+      ` : ''}
       <p style="margin: 0 0 14px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
         Please arrive at least 10 minutes early and be prepared to discuss your projects, GitHub repositories, problem-solving approach, and domain interests.
       </p>
@@ -626,6 +653,21 @@ function getResendConfig() {
   return { apiKey, fromEmail, ccEmail, replyTo };
 }
 
+async function buildInterviewQrAttachment(applicationId) {
+  const cleanId = String(applicationId || '').trim();
+  if (!cleanId) return null;
+  const pngBuffer = await QRCode.toBuffer(cleanId, {
+    width: 280,
+    margin: 1,
+    color: { dark: '#141413', light: '#ffffff' }
+  });
+  return {
+    filename: 'interview-qr.png',
+    content: pngBuffer.toString('base64'),
+    content_id: 'interview-qr'
+  };
+}
+
 async function sendHiringEmail({
   to,
   type,
@@ -670,6 +712,10 @@ async function sendHiringEmail({
     subject,
     html
   };
+  if (type === 'interview_invite' && applicationId) {
+    const qrAttachment = await buildInterviewQrAttachment(applicationId);
+    if (qrAttachment) payload.attachments = [qrAttachment];
+  }
   if (ccEmail) payload.cc = [ccEmail];
   if (replyTo) payload.reply_to = replyTo;
 
@@ -722,6 +768,10 @@ async function sendHiringEmailBatch(items = []) {
       subject,
       html
     };
+    if (item.type === 'interview_invite' && item.applicationId) {
+      const qrAttachment = await buildInterviewQrAttachment(item.applicationId);
+      if (qrAttachment) payload.attachments = [qrAttachment];
+    }
     if (ccEmail) payload.cc = [ccEmail];
     if (replyTo) payload.reply_to = replyTo;
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import AttendanceScannerPanel from '../components/AttendanceScannerPanel';
 import { DEFAULT_COHORT_CONFIG, getIntakeState, slugifyCohort } from '../config/cohort';
 import {
   parseIstDate,
@@ -264,12 +265,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           const nextBy = saved?.reviewedBy || '';
           const nextUpdated = saved?.updatedAt || null;
           const nextEmailLogs = Array.isArray(saved?.emailLogs) ? saved.emailLogs : [];
+          const nextAtt = saved?.attendance || { present: false, markedAt: null, markedBy: '' };
           if (
             sub.status !== nextStatus ||
             sub.note !== nextNote ||
             sub.reviewedBy !== nextBy ||
             sub.updatedAt !== nextUpdated ||
-            (sub.emailLogs?.length || 0) !== nextEmailLogs.length
+            (sub.emailLogs?.length || 0) !== nextEmailLogs.length ||
+            Boolean(sub.attendance?.present) !== Boolean(nextAtt.present) ||
+            (sub.attendance?.markedAt || null) !== (nextAtt.markedAt || null)
           ) {
             changed = true;
             return {
@@ -279,6 +283,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               reviewedBy: nextBy,
               history: Array.isArray(saved?.history) ? saved.history : sub.history || [],
               emailLogs: nextEmailLogs,
+              attendance: nextAtt,
               updatedAt: nextUpdated
             };
           }
@@ -1772,6 +1777,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   : []),
                 { key: 'pending', label: role === 'admin' ? `Pending (View Only: ${byStatus.pending})` : `Pending (${byStatus.pending})` },
                 { key: 'shortlist_confirmed', label: `Interview (${byStatus.shortlist_confirmed})` },
+                {
+                  key: 'attendance',
+                  label: `Attendance (${submissions.filter((s) => ['shortlist_confirmed', 'selected', 'not_selected'].includes(s.status) && s.attendance?.present).length}/${byStatus.shortlist_confirmed + byStatus.selected + byStatus.not_selected})`
+                },
                 { key: 'selected', label: `Selected (${byStatus.selected})` },
                 { key: 'not_shortlisted', label: `Not Shortlisted (${byStatus.not_shortlisted})` },
                 { key: 'not_selected', label: `Rejected (${byStatus.not_selected})` },
@@ -1791,7 +1800,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               ))}
             </div>
 
-            <div className="manage-search-group">
+            {statusFilter !== 'attendance' && (
+              <div className="manage-search-group">
               {primaryBreakdown && (
                 <select
                   value={breakdownFilter}
@@ -1838,6 +1848,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 </button>
               )}
             </div>
+            )}
           </div>
 
           {/* Interview Schedule Banner (Interview tab, Admin/Superadmin) */}
@@ -1911,7 +1922,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           )}
 
           {/* Bulk Action Bar */}
-          {selectedIds.size > 0 && (
+          {statusFilter !== 'attendance' && selectedIds.size > 0 && (
             <div className="manage-bulk-bar">
               <span className="manage-bulk-count">
                 {selectedIds.size} selected
@@ -2043,7 +2054,26 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           )}
 
           {/* Content */}
-          {loading && submissions.length === 0 ? (
+          {statusFilter === 'attendance' ? (
+            <AttendanceScannerPanel
+              submissions={submissions}
+              authToken={authToken}
+              showToast={showToast}
+              onOpenCandidate={openCandidateModal}
+              onAttendanceUpdated={(rec) => {
+                setSubmissions((prev) =>
+                  prev.map((s) =>
+                    s.id === rec.submissionId ? { ...s, attendance: rec.attendance } : s
+                  )
+                );
+                if (activeCandidate && activeCandidate.id === rec.submissionId) {
+                  setActiveCandidate((prev) =>
+                    prev ? { ...prev, attendance: rec.attendance } : null
+                  );
+                }
+              }}
+            />
+          ) : loading && submissions.length === 0 ? (
             <div className="manage-empty-state">
               Fetching submissions from Tally API...
             </div>
@@ -2142,6 +2172,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             >
                               {meta.label}
                             </span>
+                            {sub.attendance?.present && (
+                              <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginTop: '0.25rem' }}>
+                                &#10003; Present
+                              </div>
+                            )}
                             {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
                               <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', color: '#a1a1aa', marginTop: '0.25rem' }}>
                                 &#9993; {EMAIL_TYPE_META[sub.emailLogs[sub.emailLogs.length - 1].emailType]?.label || 'Email Sent'}
@@ -2231,6 +2266,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       {sub.note && (
                         <div className="manage-row-note" style={{ marginBottom: '0.6rem' }}>
                           Note: {sub.note}
+                        </div>
+                      )}
+                      {sub.attendance?.present && (
+                        <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginBottom: '0.45rem' }}>
+                          &#10003; Interview Present{sub.attendance.markedBy ? ` (by ${sub.attendance.markedBy})` : ''}
                         </div>
                       )}
                       {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (

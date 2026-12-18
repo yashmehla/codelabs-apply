@@ -14,6 +14,7 @@ const {
   getCandidateReview,
   setCandidateStatus,
   recordCandidateEmailLog,
+  markCandidateAttendance,
   getActiveCohortConfig,
   saveActiveCohortConfig,
   saveInterviewDefaults,
@@ -346,6 +347,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       reviewedBy: saved.reviewedBy || '',
       history: Array.isArray(saved.history) ? saved.history : [],
       emailLogs: Array.isArray(saved.emailLogs) ? saved.emailLogs : [],
+      attendance: saved.attendance || { present: false, markedAt: null, markedBy: '' },
       updatedAt: saved.updatedAt || null,
       summary: {
         name:
@@ -1085,6 +1087,73 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: err.message || 'Failed to send emails.'
+    });
+  }
+});
+
+// Mark interview attendance via QR scan or manual Application ID (Hiring Team, Admin, Superadmin)
+app.post('/api/manage/attendance', requireAuth, async (req, res) => {
+  try {
+    const { submissionId: rawId, present = true, formId: bodyFormId } = req.body || {};
+    const submissionId = String(rawId || '').trim();
+    if (!submissionId) {
+      return res.status(400).json({ success: false, message: 'Application / Submission ID is required.' });
+    }
+
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
+    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+
+    const { questions, submissions: rawSubmissions } = await fetchAllTallySubmissions(targetFormId);
+    const { statuses } = await getAllStatuses(targetFormId);
+    const { normalized } = normalizeSubmissions(questions, rawSubmissions, statuses);
+    const found = normalized.find((s) => s.id.toLowerCase() === submissionId.toLowerCase());
+
+    if (!found) {
+      return res.status(404).json({
+        success: false,
+        message: `No application found matching ID "${submissionId}".`
+      });
+    }
+
+    if (!matchesUserScope(found, req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You do not have permission to mark attendance for this candidate.'
+      });
+    }
+
+    if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(found.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `${found.summary?.name || found.id} is currently "${found.status}" (not approved for Interview).`,
+        candidate: {
+          id: found.id,
+          status: found.status,
+          summary: found.summary
+        }
+      });
+    }
+
+    const markedBy = req.user.displayName || req.user.userId;
+    const result = await markCandidateAttendance(targetFormId, cohortSlug, found.id, Boolean(present), markedBy);
+
+    res.json({
+      success: true,
+      alreadyMarked: Boolean(found.attendance?.present) && Boolean(present),
+      record: result.record,
+      candidate: {
+        id: found.id,
+        status: found.status,
+        summary: found.summary,
+        attendance: result.record.attendance
+      }
+    });
+  } catch (err) {
+    console.error('[POST /api/manage/attendance]', err);
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to record attendance.'
     });
   }
 });
