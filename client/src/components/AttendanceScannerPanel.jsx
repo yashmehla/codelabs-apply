@@ -241,23 +241,84 @@ export default function AttendanceScannerPanel({
     submitAttendance(manualId.trim(), true, 'manual');
   };
 
+  const totalCount = interviewRoster.length;
+  const pendingCount = Math.max(0, totalCount - presentCount);
+  const progressPct = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
+      {/* Live Check-In Progress Strip */}
+      <div
+        style={{
+          background: '#121214',
+          border: '1px solid #27272a',
+          borderRadius: '10px',
+          padding: '0.85rem 1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.6rem'
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+            <span style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Interview Check-In
+            </span>
+            <span style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#71717a' }}>
+              &bull; {progressPct}% arrived
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.74rem', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ background: 'rgba(52, 211, 153, 0.12)', color: '#34d399', border: '1px solid rgba(52, 211, 153, 0.28)', padding: '0.16rem 0.55rem', borderRadius: '9999px' }}>
+              Present: {presentCount}
+            </span>
+            <span style={{ background: 'rgba(250, 204, 21, 0.1)', color: '#facc15', border: '1px solid rgba(250, 204, 21, 0.25)', padding: '0.16rem 0.55rem', borderRadius: '9999px' }}>
+              Pending: {pendingCount}
+            </span>
+            <span style={{ background: '#18181b', color: '#a1a1aa', border: '1px solid #27272a', padding: '0.16rem 0.55rem', borderRadius: '9999px' }}>
+              Total: {totalCount}
+            </span>
+          </div>
+        </div>
+        <div style={{ height: '6px', background: '#1e1e22', borderRadius: '9999px', overflow: 'hidden' }}>
+          <div
+            style={{
+              width: `${progressPct}%`,
+              height: '100%',
+              background: 'linear-gradient(90deg, #38bdf8, #34d399)',
+              borderRadius: '9999px',
+              transition: 'width 0.3s ease'
+            }}
+          />
+        </div>
+      </div>
+
       {/* Top Scanner & Manual Check-In Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.9rem' }}>
         {/* Camera QR Scanner Card */}
-        <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.5rem' }}>
-            <div>
-              <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                QR Check-In Scanner
-              </div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#fafafa' }}>
-                Scan Candidate Pass
+        <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '0.95rem', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span
+                style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: cameraActive ? '#34d399' : '#52525b',
+                  boxShadow: cameraActive ? '0 0 8px #34d399' : 'none'
+                }}
+              />
+              <div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#fafafa', lineHeight: 1.2 }}>
+                  QR Camera Scanner
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  {cameraActive ? 'Live • Point at candidate QR pass' : 'Ready to scan passes'}
+                </div>
               </div>
             </div>
             {cameraActive ? (
-              <button type="button" onClick={stopCamera} className="manage-act-btn is-not-select is-current">
+              <button type="button" onClick={stopCamera} className="manage-act-btn is-not-select is-current is-lg">
                 Stop Camera
               </button>
             ) : (
@@ -271,10 +332,10 @@ export default function AttendanceScannerPanel({
             style={{
               position: 'relative',
               width: '100%',
-              minHeight: '220px',
+              minHeight: '210px',
               background: '#09090b',
-              border: '1px solid #27272a',
-              borderRadius: '8px',
+              border: `1px solid ${cameraActive ? 'rgba(56, 189, 248, 0.45)' : '#27272a'}`,
+              borderRadius: '10px',
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -287,29 +348,34 @@ export default function AttendanceScannerPanel({
                   ref={videoRef}
                   playsInline
                   muted
-                  style={{ width: '100%', maxHeight: '280px', objectFit: 'cover', display: 'block' }}
+                  style={{ width: '100%', maxHeight: '270px', objectFit: 'cover', display: 'block' }}
                 />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: '18%',
-                    border: '2px solid rgba(56, 189, 248, 0.85)',
-                    borderRadius: '10px',
-                    boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.35)',
-                    pointerEvents: 'none'
-                  }}
-                />
+                {/* 4-corner viewfinder reticle */}
+                <div style={{ position: 'absolute', inset: '18%', pointerEvents: 'none' }}>
+                  <span style={{ position: 'absolute', top: 0, left: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderTopLeftRadius: '6px' }} />
+                  <span style={{ position: 'absolute', top: 0, right: 0, width: '22px', height: '22px', borderTop: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderTopRightRadius: '6px' }} />
+                  <span style={{ position: 'absolute', bottom: 0, left: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderLeft: '3px solid #38bdf8', borderBottomLeftRadius: '6px' }} />
+                  <span style={{ position: 'absolute', bottom: 0, right: 0, width: '22px', height: '22px', borderBottom: '3px solid #38bdf8', borderRight: '3px solid #38bdf8', borderBottomRightRadius: '6px' }} />
+                </div>
               </>
             ) : (
-              <div style={{ padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                Click <strong>Start Camera</strong> and point at the candidate&rsquo;s Interview QR Code to mark them present automatically.
+              <div style={{ padding: '1.5rem 1.1rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
+                <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#18181b', border: '1px solid #27272a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', fontWeight: 700 }}>
+                  QR
+                </div>
+                <div style={{ color: '#d4d4d8', fontSize: '0.84rem', fontWeight: 500 }}>
+                  Camera is paused
+                </div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.76rem', maxWidth: '260px', lineHeight: 1.45 }}>
+                  Tap <strong>Start Camera</strong> and point at the candidate&rsquo;s Interview QR Pass to mark them present automatically.
+                </div>
               </div>
             )}
           </div>
           <canvas ref={canvasRef} style={{ display: 'none' }} />
 
           {cameraError && (
-            <div className="manage-alert-error" style={{ marginTop: '0.65rem' }}>
+            <div className="manage-alert-error">
               {cameraError}
             </div>
           )}
@@ -317,16 +383,16 @@ export default function AttendanceScannerPanel({
 
         {/* Manual Entry + Latest Scan Result Card */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '1rem' }}>
-            <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
-              Manual Check-In (Fallback)
+          <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '0.95rem' }}>
+            <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.45rem' }}>
+              Manual Check-In by Application ID
             </div>
             <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <input
                 type="text"
                 value={manualId}
                 onChange={(e) => setManualId(e.target.value)}
-                placeholder="Enter Application ID..."
+                placeholder="Paste or type Application ID..."
                 className="manage-input"
                 style={{ flex: 1, minWidth: '170px', fontFamily: 'var(--font-mono)' }}
               />
@@ -357,43 +423,64 @@ export default function AttendanceScannerPanel({
                   : '#27272a'
               }`,
               borderRadius: '10px',
-              padding: '1rem'
+              padding: '0.95rem',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '0.6rem'
             }}
           >
-            <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>
-              Latest Scan / Check-In
-            </div>
-            {!lastScanResult ? (
-              <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                No candidate scanned yet in this session.
+            <div>
+              <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>
+                Latest Check-In Result
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ fontSize: '0.96rem', fontWeight: 700, color: lastScanResult.ok ? '#34d399' : '#fda4af' }}>
-                  {lastScanResult.message}
+              {!lastScanResult ? (
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Scan a QR code or enter an Application ID to view candidate details and mark attendance.
                 </div>
-                {lastScanResult.candidate && (
-                  <div style={{ fontSize: '0.82rem', color: '#e4e4e7', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    <div>
-                      <strong>Name:</strong> {lastScanResult.candidate.summary?.name || '—'}
-                    </div>
-                    <div>
-                      <strong>ID:</strong> <span style={{ fontFamily: 'var(--font-mono)' }}>{lastScanResult.candidate.id}</span>
-                      {lastScanResult.candidate.summary?.rollNo ? ` • Roll: ${lastScanResult.candidate.summary.rollNo}` : ''}
-                    </div>
-                    {lastScanResult.candidate.summary?.domain && (
-                      <div>
-                        <strong>Domain:</strong> {lastScanResult.candidate.summary.domain}
-                      </div>
-                    )}
-                    {lastScanResult.candidate.attendance?.markedAt && (
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                        Checked in at {formatIstDateTime(lastScanResult.candidate.attendance.markedAt)}
-                        {lastScanResult.candidate.attendance.markedBy ? ` by ${lastScanResult.candidate.attendance.markedBy}` : ''}
-                      </div>
-                    )}
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <div style={{ fontSize: '0.96rem', fontWeight: 700, color: lastScanResult.ok ? '#34d399' : '#fda4af' }}>
+                    {lastScanResult.ok ? '✓ ' : '✕ '}
+                    {lastScanResult.message}
                   </div>
-                )}
+                  {lastScanResult.candidate && (
+                    <div style={{ fontSize: '0.82rem', color: '#e4e4e7', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+                        <strong>{lastScanResult.candidate.summary?.name || '—'}</strong>
+                        {lastScanResult.candidate.summary?.domain && (
+                          <span style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', background: '#18181b', border: '1px solid #27272a', padding: '0.1rem 0.45rem', borderRadius: '4px', color: '#a1a1aa' }}>
+                            {lastScanResult.candidate.summary.domain}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ color: '#a1a1aa', fontSize: '0.78rem' }}>
+                        ID: <span style={{ fontFamily: 'var(--font-mono)', color: '#e4e4e7' }}>{lastScanResult.candidate.id}</span>
+                        {lastScanResult.candidate.summary?.rollNo ? ` • Roll: ${lastScanResult.candidate.summary.rollNo}` : ''}
+                      </div>
+                      {lastScanResult.candidate.attendance?.markedAt && (
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          Checked in {formatIstDateTime(lastScanResult.candidate.attendance.markedAt)}
+                          {lastScanResult.candidate.attendance.markedBy ? ` by ${lastScanResult.candidate.attendance.markedBy}` : ''}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            {lastScanResult?.candidate && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matched = submissions.find((s) => s.id === lastScanResult.candidate.id);
+                    if (matched) onOpenCandidate(matched);
+                  }}
+                  className="manage-act-btn is-lg"
+                >
+                  Open Candidate Profile
+                </button>
               </div>
             )}
           </div>
@@ -401,22 +488,22 @@ export default function AttendanceScannerPanel({
       </div>
 
       {/* Interview Attendance Roster */}
-      <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '1rem' }}>
+      <div style={{ background: '#121214', border: '1px solid #27272a', borderRadius: '10px', padding: '0.95rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
           <div>
             <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Interview Attendance Roster
+              Shortlisted Candidates Roster
             </div>
-            <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#fafafa' }}>
-              Present: <span style={{ color: '#34d399' }}>{presentCount}</span> / {interviewRoster.length}
+            <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#fafafa' }}>
+              <span style={{ color: '#34d399' }}>{presentCount}</span> checked in out of {totalCount}
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
             {[
-              { key: 'all', label: `All (${interviewRoster.length})` },
+              { key: 'all', label: `All (${totalCount})` },
               { key: 'present', label: `Present (${presentCount})` },
-              { key: 'absent', label: `Not Checked In (${interviewRoster.length - presentCount})` }
+              { key: 'absent', label: `Pending (${pendingCount})` }
             ].map((f) => (
               <button
                 key={f.key}
