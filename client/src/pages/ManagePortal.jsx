@@ -1424,7 +1424,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       return (
         <>
           {renderSingleEmailButton(sub, busy)}
-          {!selectionLocked && (
+          {!selectionLocked && sub.attendance?.present && (
             <>
               <button
                 type="button"
@@ -1445,6 +1445,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 Reject
               </button>
             </>
+          )}
+          {!selectionLocked && !sub.attendance?.present && sub.status === 'shortlist_confirmed' && (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('attendance')}
+              className="manage-act-btn"
+              title="Mark Present via QR Attendance before Select/Reject"
+            >
+              Needs Check-In
+            </button>
           )}
           <button
             type="button"
@@ -1558,6 +1568,13 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           <div className="manage-header-actions">
             <button
               type="button"
+              onClick={() => setStatusFilter(statusFilter === 'attendance' ? (role === 'hiring_team' ? 'pending' : 'shortlist_confirmed') : 'attendance')}
+              className={statusFilter === 'attendance' ? 'manage-btn is-active' : 'manage-btn-primary'}
+            >
+              {statusFilter === 'attendance' ? 'Back to List' : 'Scan QR / Attendance'}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowAnalytics((v) => !v)}
               className={`manage-btn ${showAnalytics ? 'is-active' : ''}`}
             >
@@ -1654,7 +1671,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Awaiting initial review', dot: '#71717a' },
             { key: 'shortlisted', label: 'Shortlisted', value: byStatus.shortlisted, sub: 'Awaiting Admin approval', dot: '#facc15' },
             { key: 'shortlist_confirmed', label: 'Interview', value: byStatus.shortlist_confirmed, sub: 'Approved for interview', dot: '#38bdf8' },
-            { key: 'selected', label: 'Final Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% selection rate` : '0% rate', dot: '#34d399' },
+            {
+              key: 'attendance',
+              label: 'Present',
+              value: submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length,
+              sub: byStatus.shortlist_confirmed
+                ? `${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed} checked in`
+                : 'No interview candidates',
+              dot: '#34d399'
+            },
+            { key: 'selected', label: 'Final Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% selection rate` : '0% rate', dot: '#10b981' },
             { key: 'not_selected', label: 'Rejected', value: byStatus.not_shortlisted + byStatus.not_selected, sub: `${byStatus.not_shortlisted} not shortlisted • ${byStatus.not_selected} rejected`, dot: '#f43f5e' }
           ].map((kpi) => {
             const pct = stats?.total && kpi.key !== 'all' ? Math.round((kpi.value / stats.total) * 100) : null;
@@ -1779,7 +1805,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 { key: 'shortlist_confirmed', label: `Interview (${byStatus.shortlist_confirmed})` },
                 {
                   key: 'attendance',
-                  label: `Attendance (${submissions.filter((s) => ['shortlist_confirmed', 'selected', 'not_selected'].includes(s.status) && s.attendance?.present).length}/${byStatus.shortlist_confirmed + byStatus.selected + byStatus.not_selected})`
+                  label: `Attendance (${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed})`
                 },
                 { key: 'selected', label: `Selected (${byStatus.selected})` },
                 { key: 'not_shortlisted', label: `Not Shortlisted (${byStatus.not_shortlisted})` },
@@ -1956,10 +1982,44 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     </button>
                     {!selectionLocked && (
                       <>
-                        <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
+                        <button
+                          type="button"
+                          disabled={
+                            bulkBusy ||
+                            submissions.some(
+                              (s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed' && !s.attendance?.present
+                            )
+                          }
+                          title={
+                            submissions.some(
+                              (s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed' && !s.attendance?.present
+                            )
+                              ? 'All selected candidates must be marked Present in Attendance first'
+                              : 'Select checked-in candidates'
+                          }
+                          onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })}
+                          className="manage-act-btn is-select"
+                        >
                           Select
                         </button>
-                        <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })} className="manage-act-btn is-not-select">
+                        <button
+                          type="button"
+                          disabled={
+                            bulkBusy ||
+                            submissions.some(
+                              (s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed' && !s.attendance?.present
+                            )
+                          }
+                          title={
+                            submissions.some(
+                              (s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed' && !s.attendance?.present
+                            )
+                              ? 'All selected candidates must be marked Present in Attendance first'
+                              : 'Reject checked-in candidates'
+                          }
+                          onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })}
+                          className="manage-act-btn is-not-select"
+                        >
                           Reject
                         </button>
                       </>
@@ -2318,7 +2378,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                               (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status))) ? (
                               <>
                                 {renderSingleEmailButton(sub, busy)}
-                                {!selectionLocked && (
+                                {!selectionLocked && sub.attendance?.present && (
                                   <>
                                     <button
                                       type="button"
@@ -2337,6 +2397,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                       Reject
                                     </button>
                                   </>
+                                )}
+                                {!selectionLocked && !sub.attendance?.present && sub.status === 'shortlist_confirmed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setStatusFilter('attendance')}
+                                    className="manage-act-btn"
+                                  >
+                                    Needs Check-In
+                                  </button>
                                 )}
                               </>
                             ) : ['selected', 'not_selected', 'not_shortlisted'].includes(statusFilter) ||
@@ -2553,6 +2622,22 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 ) : selectionLocked && activeCandidate.status === 'shortlist_confirmed' ? (
                   <div style={{ fontSize: '0.84rem', color: '#fbbf24', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
                     Interview selection &amp; rejection unlocks on <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
+                  </div>
+                ) : activeCandidate.status === 'shortlist_confirmed' && !activeCandidate.attendance?.present ? (
+                  <div style={{ fontSize: '0.84rem', color: '#e4e4e7', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>
+                      Candidate must be marked <strong style={{ color: '#34d399' }}>Present</strong> via Attendance QR Check-In before Selection or Rejection.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCandidate(null);
+                        setStatusFilter('attendance');
+                      }}
+                      className="manage-act-btn is-approve-white is-lg"
+                    >
+                      Open QR Attendance
+                    </button>
                   </div>
                 ) : (
                   <>

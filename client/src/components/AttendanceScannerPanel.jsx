@@ -25,9 +25,7 @@ export default function AttendanceScannerPanel({
   const submittingRef = useRef(false);
 
   const interviewRoster = useMemo(() => {
-    return submissions.filter((s) =>
-      ['shortlist_confirmed', 'selected', 'not_selected'].includes(s.status)
-    );
+    return submissions.filter((s) => s.status === 'shortlist_confirmed');
   }, [submissions]);
 
   const presentCount = useMemo(
