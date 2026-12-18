@@ -1663,8 +1663,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           {[
             { key: 'all', label: 'Total Applicants', value: stats?.total ?? 0, sub: `${stats?.completed ?? 0} completed`, dot: '#fafafa' },
             { key: 'pending', label: 'Pending Review', value: byStatus.pending, sub: 'Review application', dot: '#71717a' },
-            { key: 'shortlisted', label: 'Reviewed', value: byStatus.shortlisted, sub: 'Confirm review', dot: '#facc15' },
-            { key: 'shortlist_confirmed', label: 'Shortlisted', value: byStatus.shortlist_confirmed, sub: 'Confirm shortlisting', dot: '#38bdf8' },
+            { key: 'shortlisted', label: 'Reviewed', value: byStatus.shortlisted, sub: 'Confirm shortlisting', dot: '#facc15' },
+            { key: 'shortlist_confirmed', label: 'Shortlisted', value: byStatus.shortlist_confirmed, sub: 'Confirm for interview', dot: '#38bdf8' },
             {
               key: 'attendance',
               label: 'Present',
