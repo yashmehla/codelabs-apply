@@ -338,6 +338,43 @@ function buildHiringEmailContent({
   const safeDomain = String(domain || '').trim();
   const safeCohort = String(cohortName || 'CodeLABS').trim();
 
+  if (type === 'shortlisted') {
+    const subject = `Application Under Review - CodeLABS (${safeCohort})`;
+    const bodyHtml = `
+      <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
+        <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
+        <p style="margin: 0 0 16px 0;">Thank you for applying to <strong>CodeLABS (${escapeHtml(safeCohort)})</strong>. Your application has passed our initial screening and is currently <strong>under final review</strong> by the CodeLABS Executive Council.</p>
+        <p style="margin: 0 0 22px 0;">Once the final shortlist is confirmed, you will receive a follow-up email with your shortlisting status and upcoming interview schedule details.</p>
+      </div>
+      ${buildDocketCard({
+        candidateName: safeName,
+        applicationId: safeId,
+        domain: safeDomain,
+        stageText: 'Stage 1 Passed • Under Final Review',
+        stageColor: '#FACC15',
+        docketBadge: 'UNDER REVIEW',
+        docketBadgeColor: '#FACC15'
+      })}
+      <p style="margin: 0 0 10px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
+        No action is needed from your end right now. Keep an eye on your inbox for the next update.
+      </p>
+    `;
+    const html = buildModernEmailShell({
+      title: 'Application Under Review',
+      preheader: `Your CodeLABS (${safeCohort}) application has cleared initial screening and is under final review.`,
+      pillText: '• UNDER REVIEW',
+      pillColor: '#FACC15',
+      pillBg: 'rgba(250, 204, 21, 0.14)',
+      pillBorder: 'rgba(250, 204, 21, 0.35)',
+      eyebrowText: `CANDIDATE INTAKE • ${safeCohort}`,
+      eyebrowColor: '#CA8A04',
+      heroTitle: 'Your application is under review',
+      bodyHtml,
+      helperText: 'Questions about your application? Email us at'
+    });
+    return { subject, html };
+  }
+
   if (type === 'shortlist_confirmed') {
     const subject = `Application Shortlisted - CodeLABS (${safeCohort})`;
     const bodyHtml = `

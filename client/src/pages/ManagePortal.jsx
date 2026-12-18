@@ -58,6 +58,7 @@ const ROLE_LABELS = {
 };
 
 const EMAIL_TYPE_META = {
+  shortlisted: { label: 'Under Review Email', color: '#facc15' },
   shortlist_confirmed: { label: 'Shortlisted Email', color: '#4ade80' },
   interview_invite: { label: 'Interview Details', color: '#38bdf8' },
   selected: { label: 'Selected Email', color: '#34d399' },
@@ -557,8 +558,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           else if (data.emailResult && data.emailResult.sent === false) autoEmailFailed += 1;
           results.push(data.record);
         }
-        // Small throttle when Resend automated shortlist email is triggered in bulk
-        if (newStatus === 'shortlist_confirmed' && i < ids.length - 1) {
+        // Small throttle when Resend automated email is triggered in bulk
+        if (['shortlisted', 'shortlist_confirmed'].includes(newStatus) && i < ids.length - 1) {
           await new Promise((r) => setTimeout(r, 550));
         }
       }
@@ -1410,7 +1411,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       );
     }
 
-    // Admin in Interview tab (`shortlist_confirmed`): Select or Reject (Superadmin can also edit selected/not_selected)
+    // Admin in Interview tab (`shortlist_confirmed`): Select or Reject (hidden while selectionLocked; Superadmin can also edit selected/not_selected)
     if (
       ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
       (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status)))
@@ -1418,24 +1419,28 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       return (
         <>
           {renderSingleEmailButton(sub, busy)}
-          <button
-            type="button"
-            disabled={busy || selectionLocked}
-            title={selectionLocked ? `Unlocks on ${formatDateTime(cohortConfig.selectionUnlockAt)}` : 'Select candidate'}
-            onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'selected' })}
-            className="manage-act-btn is-approve-white is-lg"
-          >
-            Select
-          </button>
-          <button
-            type="button"
-            disabled={busy || selectionLocked}
-            title={selectionLocked ? `Unlocks on ${formatDateTime(cohortConfig.selectionUnlockAt)}` : 'Reject candidate'}
-            onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_selected' })}
-            className="manage-act-btn is-reject-black"
-          >
-            Reject
-          </button>
+          {!selectionLocked && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                title="Select candidate"
+                onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'selected' })}
+                className="manage-act-btn is-approve-white is-lg"
+              >
+                Select
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                title="Reject candidate"
+                onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_selected' })}
+                className="manage-act-btn is-reject-black"
+              >
+                Reject
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => openCandidateModal(sub)}
@@ -1938,12 +1943,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     >
                       Send Interview Email
                     </button>
-                    <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
-                      Select
-                    </button>
-                    <button type="button" disabled={bulkBusy || selectionLocked} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })} className="manage-act-btn is-not-select">
-                      Reject
-                    </button>
+                    {!selectionLocked && (
+                      <>
+                        <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'selected' })} className="manage-act-btn is-select">
+                          Select
+                        </button>
+                        <button type="button" disabled={bulkBusy} onClick={() => requestQuickDecision({ mode: 'bulk', targetStatus: 'not_selected' })} className="manage-act-btn is-not-select">
+                          Reject
+                        </button>
+                      </>
+                    )}
                   </>
                 ) : statusFilter === 'selected' ? (
                   <>
@@ -2269,22 +2278,26 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                               (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status))) ? (
                               <>
                                 {renderSingleEmailButton(sub, busy)}
-                                <button
-                                  type="button"
-                                  disabled={busy || selectionLocked}
-                                  onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'selected' })}
-                                  className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
-                                >
-                                  Select
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busy || selectionLocked}
-                                  onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_selected' })}
-                                  className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
-                                >
-                                  Reject
-                                </button>
+                                {!selectionLocked && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'selected' })}
+                                      className={`manage-act-btn is-select ${sub.status === 'selected' ? 'is-current' : ''}`}
+                                    >
+                                      Select
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => requestQuickDecision({ mode: 'single', submissionId: sub.id, name: sub.summary.name, targetStatus: 'not_selected' })}
+                                      className={`manage-act-btn is-not-select ${sub.status === 'not_selected' ? 'is-current' : ''}`}
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
                               </>
                             ) : ['selected', 'not_selected', 'not_shortlisted'].includes(statusFilter) ||
                               (statusFilter === 'all' && ['shortlist_confirmed', 'selected', 'not_selected', 'not_shortlisted'].includes(sub.status)) ? (
@@ -2497,6 +2510,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   <div style={{ fontSize: '0.84rem', color: '#a1a1aa', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
                     Approved for <strong style={{ color: STATUS_META.shortlist_confirmed.color }}>Interview</strong>. Open from the <strong>Interview</strong> tab to Select or Reject.
                   </div>
+                ) : selectionLocked && activeCandidate.status === 'shortlist_confirmed' ? (
+                  <div style={{ fontSize: '0.84rem', color: '#fbbf24', background: '#18181b', border: '1px solid #27272a', borderRadius: '6px', padding: '0.75rem 0.9rem' }}>
+                    Interview selection &amp; rejection unlocks on <strong>{formatDateTime(cohortConfig.selectionUnlockAt)}</strong>.
+                  </div>
                 ) : (
                   <>
                     <div style={{ marginBottom: '1rem' }}>
@@ -2546,25 +2563,32 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
                         {Object.entries(STATUS_META)
                           .filter(([key]) => {
-                            if (role === 'hiring_team') {
-                              return ['shortlisted', 'not_shortlisted'].includes(key);
+                            if (activeCandidate.status === 'pending') {
+                              return role === 'hiring_team' || isSuperadmin
+                                ? ['shortlisted', 'not_shortlisted'].includes(key)
+                                : false;
                             }
-                            if (role === 'admin') {
-                              if (activeCandidate.status === 'shortlisted') {
-                                return ['shortlist_confirmed', 'not_shortlisted'].includes(key);
-                              }
-                              return ['selected', 'not_selected'].includes(key);
+                            if (activeCandidate.status === 'shortlisted') {
+                              return canApproveFinal ? ['shortlist_confirmed', 'not_shortlisted'].includes(key) : false;
                             }
-                            return true;
+                            if (activeCandidate.status === 'shortlist_confirmed') {
+                              return canApproveFinal && !selectionLocked ? ['selected', 'not_selected'].includes(key) : false;
+                            }
+                            if (['selected', 'not_selected'].includes(activeCandidate.status)) {
+                              return isSuperadmin ? ['selected', 'not_selected'].includes(key) : false;
+                            }
+                            if (activeCandidate.status === 'not_shortlisted') {
+                              return isSuperadmin ? ['shortlisted'].includes(key) : false;
+                            }
+                            return false;
                           })
                           .map(([key, meta]) => {
                             const active = activeCandidate.status === key;
-                            const isFinalBtn = ['selected', 'not_selected'].includes(key);
-                            const disabled = updatingId === activeCandidate.id || (isFinalBtn && selectionLocked);
+                            const disabled = updatingId === activeCandidate.id;
                             const isPositive = ['shortlisted', 'shortlist_confirmed', 'selected'].includes(key);
                             const isReject = ['not_shortlisted', 'not_selected'].includes(key);
                             const buttonLabel =
-                              role === 'admin' && activeCandidate.status === 'shortlisted'
+                              canApproveFinal && activeCandidate.status === 'shortlisted'
                                 ? key === 'shortlist_confirmed'
                                   ? 'Approve for Interview'
                                   : 'Reject'
