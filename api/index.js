@@ -871,14 +871,15 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       req.user.role
     );
 
-    // Automated notification trigger:
+    // Automated notification triggers:
+    // - shortlisted (Hiring Team initial shortlist): automatically notify "Application Under Review"
     // - shortlist_confirmed (Admin confirms shortlist): automatically notify shortlisted
     // - not_shortlisted, selected, not_selected, interview_invite: sent manually from their tabs
     let emailResult = null;
     const shouldAutoEmail =
       !skipAutoEmail &&
       currentStatus !== status &&
-      status === 'shortlist_confirmed';
+      ['shortlisted', 'shortlist_confirmed'].includes(status);
 
     if (shouldAutoEmail) {
       const resendCfg = getResendConfig();
@@ -962,6 +963,7 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
     } = req.body || {};
 
     const ALLOWED_EMAIL_TYPES = [
+      'shortlisted',
       'shortlist_confirmed',
       'interview_invite',
       'selected',
