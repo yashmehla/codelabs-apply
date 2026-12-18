@@ -834,12 +834,19 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
       });
     }
 
-    // Stage-gating: Final selection/rejection requires candidate to be approved for interview first
+    // Stage-gating: Final selection/rejection requires candidate to be approved for interview AND marked Present
     if (['selected', 'not_selected'].includes(status)) {
       if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(currentStatus)) {
         return res.status(400).json({
           success: false,
           message: 'Candidate must be approved for interview before selection or rejection.'
+        });
+      }
+
+      if (currentStatus === 'shortlist_confirmed' && !currentReview.attendance?.present) {
+        return res.status(400).json({
+          success: false,
+          message: 'Candidate must be marked Present via Attendance check-in before selection or rejection.'
         });
       }
 
@@ -1123,10 +1130,10 @@ app.post('/api/manage/attendance', requireAuth, async (req, res) => {
       });
     }
 
-    if (!['shortlist_confirmed', 'selected', 'not_selected'].includes(found.status)) {
+    if (found.status !== 'shortlist_confirmed') {
       return res.status(400).json({
         success: false,
-        message: `${found.summary?.name || found.id} is currently "${found.status}" (not approved for Interview).`,
+        message: `${found.summary?.name || found.id} is "${found.status}". Only candidates called for Interview (double shortlisted) can be marked present.`,
         candidate: {
           id: found.id,
           status: found.status,

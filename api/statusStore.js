@@ -349,14 +349,26 @@ async function getCandidateReview(formId, submissionId) {
     const models = await getModels();
     if (models) {
       const doc = await models.HiringReviewModel.findOne({ formId, submissionId }).lean();
-      return doc ? { status: doc.status || 'pending', note: doc.note || '' } : { status: 'pending', note: '' };
+      return doc
+        ? {
+            status: doc.status || 'pending',
+            note: doc.note || '',
+            attendance: doc.attendance || { present: false, markedAt: null, markedBy: '' }
+          }
+        : { status: 'pending', note: '', attendance: { present: false, markedAt: null, markedBy: '' } };
     }
   } catch (err) {
     console.warn('[statusStore] getCandidateReview failed:', err.message);
   }
   const tmp = loadTmpStore();
   const rec = (tmp.reviews || {})[`${formId}:${submissionId}`];
-  return rec ? { status: rec.status || 'pending', note: rec.note || '' } : { status: 'pending', note: '' };
+  return rec
+    ? {
+        status: rec.status || 'pending',
+        note: rec.note || '',
+        attendance: rec.attendance || { present: false, markedAt: null, markedBy: '' }
+      }
+    : { status: 'pending', note: '', attendance: { present: false, markedAt: null, markedBy: '' } };
 }
 
 /**
