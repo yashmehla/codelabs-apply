@@ -156,6 +156,7 @@ async function getModels() {
         },
         attendance: {
           present: { type: Boolean, default: false },
+          tokenNumber: { type: Number, default: null },
           markedAt: { type: Date, default: null },
           markedBy: { type: String, default: '' }
         },
@@ -234,10 +235,11 @@ async function getAllStatuses(formId) {
           attendance: doc.attendance
             ? {
                 present: Boolean(doc.attendance.present),
+                tokenNumber: typeof doc.attendance.tokenNumber === 'number' ? doc.attendance.tokenNumber : null,
                 markedAt: doc.attendance.markedAt ? new Date(doc.attendance.markedAt).toISOString() : null,
                 markedBy: doc.attendance.markedBy || ''
               }
-            : { present: false, markedAt: null, markedBy: '' },
+            : { present: false, tokenNumber: null, markedAt: null, markedBy: '' },
           updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null
         };
       }
@@ -822,14 +824,50 @@ async function markCandidateAttendance(formId, cohortSlug, submissionId, present
   }
   const now = new Date();
   const isPresent = Boolean(present);
-  const nextAttendance = {
-    present: isPresent,
-    markedAt: isPresent ? now : null,
-    markedBy: isPresent ? String(markedBy || 'unknown') : ''
-  };
 
   const models = await getModels();
   if (models) {
+    const existing = await models.HiringReviewModel.findOne({ formId, submissionId }).lean();
+    if (isPresent && existing?.attendance?.present && typeof existing.attendance.tokenNumber === 'number') {
+      return {
+        record: {
+          submissionId: existing.submissionId,
+          status: existing.status || 'pending',
+          note: existing.note || '',
+          reviewedBy: existing.reviewedBy || '',
+          history: Array.isArray(existing.history) ? existing.history : [],
+          emailLogs: Array.isArray(existing.emailLogs) ? existing.emailLogs : [],
+          attendance: {
+            present: true,
+            tokenNumber: existing.attendance.tokenNumber,
+            markedAt: existing.attendance.markedAt ? new Date(existing.attendance.markedAt).toISOString() : now.toISOString(),
+            markedBy: existing.attendance.markedBy || ''
+          },
+          updatedAt: existing.updatedAt ? new Date(existing.updatedAt).toISOString() : now.toISOString()
+        },
+        storageMode: 'mongodb'
+      };
+    }
+
+    let tokenNumber = null;
+    if (isPresent) {
+      const topDoc = await models.HiringReviewModel.findOne({
+        formId,
+        'attendance.tokenNumber': { $gt: 0 }
+      })
+        .sort({ 'attendance.tokenNumber': -1 })
+        .select('attendance.tokenNumber')
+        .lean();
+      tokenNumber = ((topDoc && topDoc.attendance && topDoc.attendance.tokenNumber) || 0) + 1;
+    }
+
+    const nextAttendance = {
+      present: isPresent,
+      tokenNumber,
+      markedAt: isPresent ? now : null,
+      markedBy: isPresent ? String(markedBy || 'unknown') : ''
+    };
+
     const doc = await models.HiringReviewModel.findOneAndUpdate(
       { formId, submissionId },
       {
@@ -851,6 +889,7 @@ async function markCandidateAttendance(formId, cohortSlug, submissionId, present
         emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
         attendance: {
           present: Boolean(doc.attendance?.present),
+          tokenNumber: typeof doc.attendance?.tokenNumber === 'number' ? doc.attendance.tokenNumber : null,
           markedAt: doc.attendance?.markedAt ? new Date(doc.attendance.markedAt).toISOString() : null,
           markedBy: doc.attendance?.markedBy || ''
         },
@@ -863,10 +902,27 @@ async function markCandidateAttendance(formId, cohortSlug, submissionId, present
   const tmp = loadTmpStore();
   const key = `${formId}:${submissionId}`;
   const prev = (tmp.reviews && tmp.reviews[key]) || { status: 'pending', note: '', reviewedBy: '', history: [], emailLogs: [] };
+  if (isPresent && prev.attendance?.present && typeof prev.attendance.tokenNumber === 'number') {
+    return { record: { submissionId, ...prev }, storageMode: 'ephemeral' };
+  }
+
+  let tokenNumber = null;
+  if (isPresent) {
+    const prefix = `${formId}:`;
+    let maxToken = 0;
+    for (const [k, v] of Object.entries(tmp.reviews || {})) {
+      if (k.startsWith(prefix) && typeof v?.attendance?.tokenNumber === 'number') {
+        if (v.attendance.tokenNumber > maxToken) maxToken = v.attendance.tokenNumber;
+      }
+    }
+    tokenNumber = maxToken + 1;
+  }
+
   const nextRecord = {
     ...prev,
     attendance: {
       present: isPresent,
+      tokenNumber,
       markedAt: isPresent ? now.toISOString() : null,
       markedBy: isPresent ? String(markedBy || 'unknown') : ''
     },

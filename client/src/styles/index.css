@@ -984,8 +984,8 @@ body {
 /* Modern Stat Showcase */
 .dash-stats-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.6rem;
   margin-bottom: 0.85rem;
 }
 
@@ -1056,7 +1056,7 @@ body {
   color: #71717a;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
   .dash-stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

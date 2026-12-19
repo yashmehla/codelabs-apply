@@ -35,7 +35,7 @@ export default function AttendanceScannerPanel({
 
   const filteredRoster = useMemo(() => {
     const q = rosterSearch.trim().toLowerCase();
-    return interviewRoster.filter((s) => {
+    const list = interviewRoster.filter((s) => {
       const isPresent = Boolean(s.attendance?.present);
       if (rosterFilter === 'present' && !isPresent) return false;
       if (rosterFilter === 'absent' && isPresent) return false;
@@ -47,6 +47,14 @@ export default function AttendanceScannerPanel({
         (s.summary?.domain || '').toLowerCase().includes(q) ||
         (s.summary?.email || '').toLowerCase().includes(q)
       );
+    });
+    return [...list].sort((a, b) => {
+      const ap = Boolean(a.attendance?.present);
+      const bp = Boolean(b.attendance?.present);
+      if (ap !== bp) return ap ? -1 : 1;
+      const ta = typeof a.attendance?.tokenNumber === 'number' ? a.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+      const tb = typeof b.attendance?.tokenNumber === 'number' ? b.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+      return ta - tb;
     });
   }, [interviewRoster, rosterFilter, rosterSearch]);
 
@@ -83,11 +91,13 @@ export default function AttendanceScannerPanel({
       }
 
       const name = data.candidate?.summary?.name || submissionId;
+      const tokenNum = data.tokenNumber ?? data.candidate?.attendance?.tokenNumber;
+      const tokenTag = tokenNum ? ` (Token #${tokenNum})` : '';
       const statusMsg = !present
         ? `Unmarked attendance for ${name}`
         : data.alreadyMarked
-          ? `${name} is already marked Present`
-          : `Marked ${name} as Present`;
+          ? `${name} is already marked Present${tokenTag}`
+          : `Marked ${name} as Present${tokenTag}`;
 
       setLastScanResult({
         ok: true,
@@ -570,7 +580,7 @@ export default function AttendanceScannerPanel({
                             borderColor: 'rgba(52, 211, 153, 0.38)'
                           }}
                         >
-                          Present
+                          {sub.attendance?.tokenNumber ? `Token #${sub.attendance.tokenNumber}` : 'Present'}
                         </span>
                       )}
                     </div>

@@ -265,7 +265,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           const nextBy = saved?.reviewedBy || '';
           const nextUpdated = saved?.updatedAt || null;
           const nextEmailLogs = Array.isArray(saved?.emailLogs) ? saved.emailLogs : [];
-          const nextAtt = saved?.attendance || { present: false, markedAt: null, markedBy: '' };
+          const nextAtt = saved?.attendance || { present: false, tokenNumber: null, markedAt: null, markedBy: '' };
           if (
             sub.status !== nextStatus ||
             sub.note !== nextNote ||
@@ -273,6 +273,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             sub.updatedAt !== nextUpdated ||
             (sub.emailLogs?.length || 0) !== nextEmailLogs.length ||
             Boolean(sub.attendance?.present) !== Boolean(nextAtt.present) ||
+            (sub.attendance?.tokenNumber ?? null) !== (nextAtt.tokenNumber ?? null) ||
             (sub.attendance?.markedAt || null) !== (nextAtt.markedAt || null)
           ) {
             changed = true;
@@ -826,6 +827,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     const list = submissions.filter((sub) => {
       if (statusFilter === 'admin_queue') {
         if (sub.status !== 'shortlisted') return false;
+      } else if (statusFilter === 'present_queue') {
+        if (sub.status !== 'shortlist_confirmed' || !sub.attendance?.present) return false;
       } else if (statusFilter !== 'all' && sub.status !== statusFilter) {
         return false;
       }
@@ -849,7 +852,16 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     });
 
     const sorted = [...list];
-    if (sortBy === 'oldest') {
+    if (statusFilter === 'present_queue') {
+      sorted.sort((a, b) => {
+        const ta = typeof a.attendance?.tokenNumber === 'number' ? a.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+        const tb = typeof b.attendance?.tokenNumber === 'number' ? b.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        const ma = a.attendance?.markedAt ? new Date(a.attendance.markedAt).getTime() : Number.MAX_SAFE_INTEGER;
+        const mb = b.attendance?.markedAt ? new Date(b.attendance.markedAt).getTime() : Number.MAX_SAFE_INTEGER;
+        return ma - mb;
+      });
+    } else if (sortBy === 'oldest') {
       sorted.sort((a, b) => new Date(a.submittedAt) - new Date(b.submittedAt));
     } else if (sortBy === 'name') {
       sorted.sort((a, b) => a.summary.name.localeCompare(b.summary.name));
@@ -1418,7 +1430,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
 
     // Admin in Interview tab (`shortlist_confirmed`): Select or Reject (hidden while selectionLocked; Superadmin can also edit selected/not_selected)
     if (
-      ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
+      ['shortlist_confirmed', 'present_queue', 'selected', 'not_selected'].includes(statusFilter) &&
       (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status)))
     ) {
       return (
@@ -1667,11 +1679,18 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             { key: 'shortlist_confirmed', label: 'Shortlisted', value: byStatus.shortlist_confirmed, sub: 'Confirm for interview', dot: '#38bdf8' },
             {
               key: 'attendance',
-              label: 'Present',
+              label: 'Attendance',
               value: submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length,
               sub: byStatus.shortlist_confirmed
-                ? `${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed} checked in`
-                : 'No interview candidates',
+                ? `${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed} QR check-in`
+                : 'QR check-in',
+              dot: '#0ea5e9'
+            },
+            {
+              key: 'present_queue',
+              label: 'Present',
+              value: submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length,
+              sub: 'Tokenized queue',
               dot: '#34d399'
             },
             { key: 'selected', label: 'Final Selected', value: byStatus.selected, sub: stats?.total ? `${Math.round((byStatus.selected / stats.total) * 100)}% selection rate` : '0% rate', dot: '#10b981' },
@@ -1800,6 +1819,10 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 {
                   key: 'attendance',
                   label: `Attendance (${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length}/${byStatus.shortlist_confirmed})`
+                },
+                {
+                  key: 'present_queue',
+                  label: `Present (${submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length})`
                 },
                 { key: 'selected', label: `Selected (${byStatus.selected})` },
                 { key: 'not_shortlisted', label: `Not Shortlisted (${byStatus.not_shortlisted})` },
@@ -1959,7 +1982,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       </button>
                     </>
                   ) : null
-                ) : statusFilter === 'shortlist_confirmed' ? (
+                ) : ['shortlist_confirmed', 'present_queue'].includes(statusFilter) ? (
                   <>
                     <button
                       type="button"
@@ -2228,7 +2251,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             </span>
                             {sub.attendance?.present && (
                               <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginTop: '0.25rem' }}>
-                                &#10003; Present
+                                &#10003; {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber}` : 'Present'}
                               </div>
                             )}
                             {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
@@ -2324,7 +2347,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       )}
                       {sub.attendance?.present && (
                         <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginBottom: '0.45rem' }}>
-                          &#10003; Interview Present{sub.attendance.markedBy ? ` (by ${sub.attendance.markedBy})` : ''}
+                          &#10003; {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber} • ` : ''}Interview Present{sub.attendance.markedBy ? ` (by ${sub.attendance.markedBy})` : ''}
                         </div>
                       )}
                       {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
@@ -2368,7 +2391,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                                   Reject
                                 </button>
                               </>
-                            ) : ['shortlist_confirmed', 'selected', 'not_selected'].includes(statusFilter) &&
+                            ) : ['shortlist_confirmed', 'present_queue', 'selected', 'not_selected'].includes(statusFilter) &&
                               (sub.status === 'shortlist_confirmed' || (isSuperadmin && ['selected', 'not_selected'].includes(sub.status))) ? (
                               <>
                                 {renderSingleEmailButton(sub, busy)}
