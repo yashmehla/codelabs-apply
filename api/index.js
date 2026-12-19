@@ -1169,20 +1169,22 @@ const EXPORT_STATUS_LABELS = {
   pending: 'Pending',
   shortlisted: 'Shortlisted',
   shortlist_confirmed: 'Interview',
+  present_queue: 'Present_Queue',
+  present: 'Present_Queue',
   selected: 'Selected',
   not_shortlisted: 'Not_Shortlisted',
   not_selected: 'Rejected'
 };
 
-// Export CSV with all Tally fields + review status + notes (supports ?status=all|pending|shortlisted|shortlist_confirmed|selected|not_shortlisted|not_selected|admin_queue)
+// Export CSV with all Tally fields + review status + notes (supports ?status=all|pending|shortlisted|shortlist_confirmed|present_queue|selected|not_shortlisted|not_selected|admin_queue)
 app.get('/api/manage/export', requireAuth, async (req, res) => {
   try {
     const rawStatus = String(req.query.status || 'all').trim().toLowerCase();
-    const filterStatus = rawStatus === 'admin_queue' ? 'shortlisted' : rawStatus;
-    if (filterStatus !== 'all' && !ALLOWED_STATUSES.includes(filterStatus)) {
+    const filterStatus = rawStatus === 'admin_queue' ? 'shortlisted' : rawStatus === 'present' ? 'present_queue' : rawStatus;
+    if (filterStatus !== 'all' && filterStatus !== 'present_queue' && !ALLOWED_STATUSES.includes(filterStatus)) {
       return res.status(400).json({
         success: false,
-        message: `Invalid export status. Allowed: all, ${ALLOWED_STATUSES.join(', ')}`
+        message: `Invalid export status. Allowed: all, present_queue, ${ALLOWED_STATUSES.join(', ')}`
       });
     }
 
@@ -1196,17 +1198,28 @@ app.get('/api/manage/export', requireAuth, async (req, res) => {
       rawSubmissions,
       statuses
     );
-    const visibleSubmissions = normalized.filter(
-      (sub) =>
-        matchesUserScope(sub, req.user) &&
-        (filterStatus === 'all' || sub.status === filterStatus)
-    );
+    const visibleSubmissions = normalized.filter((sub) => {
+      if (!matchesUserScope(sub, req.user)) return false;
+      if (filterStatus === 'present_queue') {
+        return sub.status === 'shortlist_confirmed' && Boolean(sub.attendance?.present);
+      }
+      return filterStatus === 'all' || sub.status === filterStatus;
+    });
+
+    if (filterStatus === 'present_queue') {
+      visibleSubmissions.sort((a, b) => {
+        const ta = typeof a.attendance?.tokenNumber === 'number' ? a.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+        const tb = typeof b.attendance?.tokenNumber === 'number' ? b.attendance.tokenNumber : Number.MAX_SAFE_INTEGER;
+        return ta - tb;
+      });
+    }
 
     const headers = [
       'Submission ID',
       'Cohort',
       'Submitted At',
       'Review Status',
+      'Attendance Token',
       'Reviewed By',
       'Reviewer Note',
       ...orderedQuestions.map((q) => q.title)
@@ -1219,6 +1232,7 @@ app.get('/api/manage/export', requireAuth, async (req, res) => {
         escapeCsvCell(activeConfig.cohortName),
         escapeCsvCell(sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : ''),
         escapeCsvCell(sub.status),
+        escapeCsvCell(sub.attendance?.tokenNumber ? `Token #${sub.attendance.tokenNumber}` : ''),
         escapeCsvCell(sub.reviewedBy || ''),
         escapeCsvCell(sub.note),
         ...orderedQuestions.map((q) => escapeCsvCell(answerMap.get(q.id) || ''))
