@@ -1613,6 +1613,12 @@ body {
   .manage-modal-card select {
     font-size: 16px !important;
   }
+  input::placeholder,
+  textarea::placeholder,
+  .manage-input::placeholder {
+    font-size: 0.82rem !important;
+    line-height: 1.4;
+  }
 }
 
 /* Toast & Modals */
