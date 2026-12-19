@@ -1146,6 +1146,7 @@ app.post('/api/manage/attendance', requireAuth, async (req, res) => {
     res.json({
       success: true,
       alreadyMarked: Boolean(found.attendance?.present) && Boolean(present),
+      tokenNumber: result.record.attendance?.tokenNumber ?? null,
       record: result.record,
       candidate: {
         id: found.id,
