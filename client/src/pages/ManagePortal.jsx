@@ -2251,7 +2251,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                             </span>
                             {sub.attendance?.present && (
                               <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginTop: '0.25rem' }}>
-                                &#10003; {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber}` : 'Present'}
+                                {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber}` : 'Present'}
                               </div>
                             )}
                             {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
@@ -2347,7 +2347,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       )}
                       {sub.attendance?.present && (
                         <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: '#34d399', marginBottom: '0.45rem' }}>
-                          &#10003; {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber} • ` : ''}Interview Present{sub.attendance.markedBy ? ` (by ${sub.attendance.markedBy})` : ''}
+                          {sub.attendance.tokenNumber ? `Token #${sub.attendance.tokenNumber} • ` : ''}Interview Present{sub.attendance.markedBy ? ` (by ${sub.attendance.markedBy})` : ''}
                         </div>
                       )}
                       {Array.isArray(sub.emailLogs) && sub.emailLogs.length > 0 && (
