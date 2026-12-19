@@ -779,6 +779,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     pending: 'Pending',
     shortlisted: 'Shortlisted',
     shortlist_confirmed: 'Interview',
+    present_queue: 'Present Queue',
     selected: 'Selected',
     not_shortlisted: 'Not Shortlisted',
     not_selected: 'Rejected'
@@ -791,6 +792,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       pending: 'Pending',
       shortlisted: 'Shortlisted',
       shortlist_confirmed: 'Interview',
+      present_queue: 'Present_Queue',
       selected: 'Selected',
       not_shortlisted: 'Not_Shortlisted',
       not_selected: 'Rejected'
@@ -1656,6 +1658,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               <option value="pending">Pending ({byStatus.pending})</option>
               <option value="shortlisted">Reviewed ({byStatus.shortlisted})</option>
               <option value="shortlist_confirmed">Shortlisted ({byStatus.shortlist_confirmed})</option>
+              <option value="present_queue">Present Queue ({submissions.filter((s) => s.status === 'shortlist_confirmed' && s.attendance?.present).length})</option>
               <option value="selected">Selected ({byStatus.selected})</option>
               <option value="not_shortlisted">Not Shortlisted ({byStatus.not_shortlisted})</option>
               <option value="not_selected">Rejected ({byStatus.not_selected})</option>
