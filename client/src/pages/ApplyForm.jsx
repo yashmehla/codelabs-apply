@@ -12,20 +12,37 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
   const tallyEmbedUrl = getTallyEmbedUrl(tallyFormId);
 
   useEffect(() => {
-    if (configLoading || intakeState !== 'open') return;
-    // Initialize the Tally embed script
-    if (window.Tally) {
-      window.Tally.loadEmbeds();
-    } else {
-      const script = document.createElement('script');
-      script.src = 'https://tally.so/widgets/embed.js';
-      script.async = true;
-      script.onload = () => {
-        if (window.Tally) window.Tally.loadEmbeds();
+    if (configLoading || intakeState !== 'open') return undefined;
+
+    const loadTally = () => {
+      if (window.Tally && typeof window.Tally.loadEmbeds === 'function') {
+        window.Tally.loadEmbeds();
+        return true;
+      }
+      return false;
+    };
+
+    if (loadTally()) return undefined;
+
+    const existingScript = document.querySelector('script[src*="tally.so/widgets/embed.js"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', loadTally);
+      const timer = setInterval(() => {
+        if (loadTally()) clearInterval(timer);
+      }, 200);
+      return () => {
+        existingScript.removeEventListener('load', loadTally);
+        clearInterval(timer);
       };
-      document.body.appendChild(script);
     }
-  }, [tallyEmbedUrl, intakeState]);
+
+    const script = document.createElement('script');
+    script.src = 'https://tally.so/widgets/embed.js';
+    script.async = true;
+    script.onload = loadTally;
+    document.body.appendChild(script);
+    return undefined;
+  }, [tallyEmbedUrl, intakeState, configLoading]);
 
   return (
     <main className="section apply-section">
