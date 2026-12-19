@@ -461,14 +461,12 @@ function escapeCsvCell(val) {
   return `"${str.replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
 }
 
-// Health check
+// Minimal public health check (warms MongoDB connection without exposing internal details)
 app.get('/api/health', async (req, res) => {
   const db = await getDbDiagnostics();
-  res.json({
-    status: 'online',
-    service: 'CodeLABS Apply Management Gateway',
-    timestamp: new Date().toISOString(),
-    db
+  const isHealthy = !db.configured || db.connected;
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'ok' : 'degraded'
   });
 });
 
