@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DEFAULT_COHORT_CONFIG, getIntakeState, getTallyEmbedUrl } from '../config/cohort';
 import { formatIstDateTime } from '../utils/istTime';
 
@@ -10,9 +10,34 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
   const { cohortName, tallyFormId, intakeStartAt } = cohortConfig;
   const intakeState = getIntakeState(cohortConfig);
   const tallyEmbedUrl = getTallyEmbedUrl(tallyFormId);
+  const [formReady, setFormReady] = useState(false);
+
+  useEffect(() => {
+    setFormReady(false);
+  }, [tallyEmbedUrl, intakeState, configLoading]);
 
   useEffect(() => {
     if (configLoading || intakeState !== 'open') return undefined;
+
+    const handleMessage = (event) => {
+      if (typeof event.data !== 'string') return;
+      if (event.data.startsWith('[iFrameSizer]')) {
+        // Wait a tick for iframeResizer to apply the updated height
+        requestAnimationFrame(() => setFormReady(true));
+        return;
+      }
+      try {
+        const parsed = JSON.parse(event.data);
+        if (parsed?.event === 'Tally.FormLoaded') {
+          setFormReady(true);
+        }
+      } catch {
+        // Ignore non-JSON postMessages
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    const fallbackTimer = setTimeout(() => setFormReady(true), 4500);
 
     const loadTally = () => {
       if (window.Tally && typeof window.Tally.loadEmbeds === 'function') {
@@ -22,7 +47,12 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
       return false;
     };
 
-    if (loadTally()) return undefined;
+    if (loadTally()) {
+      return () => {
+        window.removeEventListener('message', handleMessage);
+        clearTimeout(fallbackTimer);
+      };
+    }
 
     const existingScript = document.querySelector('script[src*="tally.so/widgets/embed.js"]');
     if (existingScript) {
@@ -31,6 +61,8 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
         if (loadTally()) clearInterval(timer);
       }, 200);
       return () => {
+        window.removeEventListener('message', handleMessage);
+        clearTimeout(fallbackTimer);
         existingScript.removeEventListener('load', loadTally);
         clearInterval(timer);
       };
@@ -41,7 +73,10 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
     script.async = true;
     script.onload = loadTally;
     document.body.appendChild(script);
-    return undefined;
+    return () => {
+      window.removeEventListener('message', handleMessage);
+      clearTimeout(fallbackTimer);
+    };
   }, [tallyEmbedUrl, intakeState, configLoading]);
 
   return (
@@ -121,29 +156,54 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
               </p>
             </div>
           ) : intakeState === 'open' ? (
-            <iframe
-              key={tallyEmbedUrl}
-              src={tallyEmbedUrl}
-              loading="eager"
-              width="100%"
-              height="700"
-              frameBorder="0"
-              marginHeight="0"
-              marginWidth="0"
-              title={`CodeLABS Candidate Application ${cohortName} • JMIT Radaur`}
-              onLoad={() => {
-                if (window.Tally && typeof window.Tally.loadEmbeds === 'function') {
-                  window.Tally.loadEmbeds();
-                }
-              }}
-              style={{
-                border: 'none',
-                width: '100%',
-                minHeight: '600px',
-                background: 'transparent',
-                colorScheme: 'light'
-              }}
-            ></iframe>
+            <div style={{ position: 'relative', minHeight: formReady ? undefined : '420px' }}>
+              {!formReady && (
+                <div className="apply-closed-state" style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+                  <div style={{
+                    display: 'inline-block',
+                    width: '30px',
+                    height: '30px',
+                    border: '3px solid rgba(255, 255, 255, 0.12)',
+                    borderTopColor: '#fafafa',
+                    borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                    marginBottom: '1rem'
+                  }} />
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
+                    Loading application form...
+                  </p>
+                </div>
+              )}
+              <iframe
+                key={tallyEmbedUrl}
+                src={tallyEmbedUrl}
+                loading="eager"
+                width="100%"
+                height="700"
+                frameBorder="0"
+                marginHeight="0"
+                marginWidth="0"
+                title={`CodeLABS Candidate Application ${cohortName} • JMIT Radaur`}
+                onLoad={() => {
+                  if (window.Tally && typeof window.Tally.loadEmbeds === 'function') {
+                    window.Tally.loadEmbeds();
+                  }
+                }}
+                style={{
+                  border: 'none',
+                  width: '100%',
+                  minHeight: '600px',
+                  background: 'transparent',
+                  colorScheme: 'light',
+                  opacity: formReady ? 1 : 0,
+                  position: formReady ? 'relative' : 'absolute',
+                  top: 0,
+                  left: 0,
+                  pointerEvents: formReady ? 'auto' : 'none',
+                  transition: 'opacity 0.2s ease'
+                }}
+              ></iframe>
+            </div>
           ) : intakeState === 'upcoming' ? (
             <div style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '-0.02em', fontSize: '1.75rem', color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
