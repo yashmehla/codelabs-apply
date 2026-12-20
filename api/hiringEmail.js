@@ -322,6 +322,23 @@ function buildNoteBlock(note) {
   `;
 }
 
+function buildCheckStatusButton(applicationId) {
+  const cleanId = String(applicationId || '').trim();
+  const href = `https://apply.thecodelabs.org/status${cleanId ? `?id=${encodeURIComponent(cleanId)}` : ''}`;
+  return `
+      <div style="margin: 22px 0 8px 0; text-align: center;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
+          <tr>
+            <td align="center" style="border-radius: 9999px; background-color: #141413;">
+              <a href="${href}" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
+                Check Status &rarr;
+              </a>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+}
+
 function buildHiringEmailContent({
   type,
   candidateName,
@@ -360,6 +377,7 @@ function buildHiringEmailContent({
       <p style="margin: 0 0 10px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
         No action is needed from your end right now. Keep an eye on your inbox for further updates.
       </p>
+      ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
       title: 'Application Under Review',
@@ -398,17 +416,7 @@ function buildHiringEmailContent({
       <p style="margin: 0 0 22px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
         Keep an eye on your inbox for your interview schedule, and keep your GitHub repositories or live projects ready to discuss.
       </p>
-      <div style="margin: 22px 0 8px 0; text-align: center;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
-          <tr>
-            <td align="center" style="border-radius: 9999px; background-color: #141413;">
-              <a href="https://apply.thecodelabs.org/status${safeId ? `?id=${encodeURIComponent(safeId)}` : ''}" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
-                Check Status &rarr;
-              </a>
-            </td>
-          </tr>
-        </table>
-      </div>
+      ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
       title: 'Application Shortlisted',
@@ -508,6 +516,7 @@ function buildHiringEmailContent({
       <p style="margin: 0 0 14px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
         Please arrive at least 10 minutes early and be prepared to discuss your projects, GitHub repositories, problem-solving approach, and domain interests.
       </p>
+      ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
       title: 'Interview Details Confirmed',
@@ -543,17 +552,7 @@ function buildHiringEmailContent({
         docketBadge: 'SELECTED',
         docketBadgeColor: '#4ADE80'
       })}
-      <div style="margin: 22px 0 8px 0; text-align: left;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
-          <tr>
-            <td align="center" style="border-radius: 9999px; background-color: #141413;">
-              <a href="https://thecodelabs.org" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 24px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
-                Explore CodeLABS &rarr;
-              </a>
-            </td>
-          </tr>
-        </table>
-      </div>
+      ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
       title: 'Application Selected',
@@ -590,6 +589,7 @@ function buildHiringEmailContent({
         docketBadgeColor: '#F87171'
       })}
       ${includeNote ? buildNoteBlock(note) : ''}
+      ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
       title: 'Application Update',
@@ -626,6 +626,7 @@ function buildHiringEmailContent({
       docketBadgeColor: '#F87171'
     })}
     ${includeNote ? buildNoteBlock(note) : ''}
+    ${buildCheckStatusButton(safeId)}
   `;
   const html = buildModernEmailShell({
     title: 'Interview Update',
