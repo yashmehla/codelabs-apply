@@ -38,9 +38,10 @@
   --text-ice: #e0f2fe;
 
   /* Fonts */
-  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif;
   --font-serif: 'Newsreader', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-nav: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Radii & Shadows */
@@ -358,6 +359,13 @@ body {
   vertical-align: baseline;
   margin-left: 2.5px;
   overflow: visible;
+}
+
+.navbar-wrapper .nav-item-link,
+.navbar-wrapper .btn-white,
+.navbar-wrapper .btn-outline,
+.mobile-menu-overlay {
+  font-family: var(--font-nav);
 }
 
 .navbar-wrapper .brand-logo-img {
