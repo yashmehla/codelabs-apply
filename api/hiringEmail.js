@@ -212,22 +212,32 @@ function buildModernEmailShell({
 
           <!-- 3. DOMAIN TRACK PILLS -->
           <tr>
-            <td align="center" style="padding: 24px 16px 12px 16px;">
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center">
+            <td align="center" style="padding: 24px 8px 12px 8px;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="width: auto !important; table-layout: auto !important; max-width: 100%;">
                 <tr>
-                  <td style="padding: 0 4px;">
-                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
+                  <td style="padding: 0 3px; white-space: nowrap;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 9999px; white-space: nowrap;">
+                      Development
+                    </span>
+                  </td>
+                  <td style="padding: 0 3px; white-space: nowrap;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 9999px; white-space: nowrap;">
                       AI &amp; ML
                     </span>
                   </td>
-                  <td style="padding: 0 4px;">
-                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
-                      Fullstack Dev
+                  <td style="padding: 0 3px; white-space: nowrap;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 9999px; white-space: nowrap;">
+                      DSA &amp; CP
                     </span>
                   </td>
-                  <td style="padding: 0 4px;">
-                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 9999px;">
-                      Technical DSA
+                  <td style="padding: 0 3px; white-space: nowrap;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 9999px; white-space: nowrap;">
+                      Media
+                    </span>
+                  </td>
+                  <td style="padding: 0 3px; white-space: nowrap;">
+                    <span class="dm-pill-bg" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #85837A; background-color: #1E1E1C; background-image: linear-gradient(#1E1E1C, #1E1E1C); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 9999px; white-space: nowrap;">
+                      Ops
                     </span>
                   </td>
                 </tr>
