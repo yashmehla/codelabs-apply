@@ -94,7 +94,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             Application <span style={{ color: 'var(--accent-red-bright)' }}>Status</span>
           </h1>
           <p className="apply-subtitle">
-            Track your live {cohortName} recruitment progress using the email address and mobile number from your application.
+            Enter the exact email address and mobile number you used during submission to track your {cohortName} status.
           </p>
         </div>
 
@@ -127,7 +127,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="example@jmit.ac.in"
                   autoComplete="email"
                   style={{
                     width: '100%',
