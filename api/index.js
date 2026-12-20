@@ -291,6 +291,15 @@ function extractEmailField(answers) {
   return byTitle || '';
 }
 
+function extractPhoneField(answers) {
+  const byTitle = extractHighlightField(answers, [/phone/i, /mobile/i, /whatsapp/i, /contact/i]);
+  if (byTitle) return String(byTitle).trim();
+  const byType = answers.find(
+    (a) => (a.type === 'INPUT_PHONE_NUMBER' || a.type === 'PHONE_NUMBER') && a.value
+  );
+  return byType ? String(byType.value).trim() : '';
+}
+
 function normalizeSubmissions(questions, rawSubmissions, statusMap) {
   const questionMap = new Map();
   const orderedQuestions = [];
@@ -354,7 +363,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
           extractHighlightField(answers, [/\bfull\s*name\b/i, /\bname\b/i, /first\s*name/i]) ||
           'Unnamed Candidate',
         email: extractEmailField(answers),
-        phone: extractHighlightField(answers, [/phone/i, /mobile/i, /whatsapp/i, /contact/i]),
+        phone: extractPhoneField(answers),
         rollNo: extractHighlightField(answers, [/roll/i, /registration/i, /urn/i, /id\s*number/i]),
         domain: extractHighlightField(answers, [/domain/i, /track/i, /team/i, /department/i, /role/i, /interest/i]),
         year: extractHighlightField(answers, [/year/i, /semester/i, /batch/i])
@@ -1436,7 +1445,7 @@ app.post('/api/public/status', async (req, res) => {
       });
     }
 
-    const activeConfig = await getActiveCohortConfig();
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const [{ questions, submissions: rawSubmissions }, statusMap] = await Promise.all([
       getCachedTallySubmissions(activeConfig.tallyFormId),
       getAllReviewStatuses(activeConfig.tallyFormId)

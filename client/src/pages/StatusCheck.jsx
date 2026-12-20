@@ -161,7 +161,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder="+91 9876543210"
                   autoComplete="tel"
                   style={{
                     width: '100%',
