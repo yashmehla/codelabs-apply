@@ -1371,12 +1371,9 @@ function resolvePublicStage(sub, activeConfig) {
   const stepTimestamps = {
     1: sub.submittedAt || null,
     2: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || null,
-    3:
-      sub.attendance?.markedAt ||
-      findLatestEmailAt('interview_invite') ||
-      findLatestHistoryAt(['shortlist_confirmed']) ||
-      null,
-    4:
+    3: findLatestHistoryAt(['shortlist_confirmed']) || null,
+    4: findLatestEmailAt('interview_invite') || sub.attendance?.markedAt || null,
+    5:
       findLatestEmailAt('selected') ||
       findLatestEmailAt('not_selected') ||
       null
@@ -1443,7 +1440,7 @@ function resolvePublicStage(sub, activeConfig) {
         label: tokenNumber ? `Interview Present (Token #${tokenNumber})` : 'Interview Attendance Marked',
         description: 'Your interview attendance has been verified. Final results will be announced after interviews conclude.',
         tone: 'success',
-        step: 3,
+        step: 4,
         timestampLabel: 'Marked present on',
         updatedAt: sub.attendance.markedAt || sub.updatedAt || null,
         stepTimestamps,
@@ -1457,7 +1454,7 @@ function resolvePublicStage(sub, activeConfig) {
         label: 'Interview Scheduled',
         description: 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.',
         tone: 'success',
-        step: 3,
+        step: 4,
         timestampLabel: 'Invite sent on',
         updatedAt: findLatestEmailAt('interview_invite') || findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
         stepTimestamps,
@@ -1485,7 +1482,7 @@ function resolvePublicStage(sub, activeConfig) {
       label: 'Selected',
       description: 'Congratulations! You have been selected to join CodeLABS. Check your inbox for onboarding details.',
       tone: 'success',
-      step: 4,
+      step: 5,
       timestampLabel: 'Selected on',
       updatedAt: findLatestEmailAt('selected') || findLatestHistoryAt(['selected']) || sub.updatedAt || null,
       stepTimestamps,
@@ -1500,7 +1497,7 @@ function resolvePublicStage(sub, activeConfig) {
       label: 'Not Selected',
       description: 'Thank you for interviewing with CodeLABS. Unfortunately, you were not selected for this cohort.',
       tone: 'danger',
-      step: 4,
+      step: 5,
       timestampLabel: 'Updated on',
       updatedAt: findLatestEmailAt('not_selected') || findLatestHistoryAt(['not_selected']) || sub.updatedAt || null,
       stepTimestamps,
@@ -1514,7 +1511,7 @@ function resolvePublicStage(sub, activeConfig) {
     label: 'Under Final Review',
     description: 'Your interview evaluation is currently in progress. Final decisions will be shared via email.',
     tone: 'warning',
-    step: 3,
+    step: 5,
     timestampLabel: 'In final review since',
     updatedAt: sub.attendance?.markedAt || findLatestHistoryAt(['selected', 'not_selected', 'shortlist_confirmed']) || sub.updatedAt || null,
     stepTimestamps,

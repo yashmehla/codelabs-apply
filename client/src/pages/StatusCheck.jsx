@@ -7,7 +7,8 @@ const TIMELINE_STEPS = [
   { step: 1, title: 'Submitted' },
   { step: 2, title: 'Under Review' },
   { step: 3, title: 'Shortlisted' },
-  { step: 4, title: 'Final Decision' }
+  { step: 4, title: 'Interview Scheduled' },
+  { step: 5, title: 'Final Decision' }
 ];
 
 const TONE_COLORS = {
@@ -361,7 +362,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '1.4rem' }}>
               {TIMELINE_STEPS.map((item, idx) => {
                 const isLast = idx === TIMELINE_STEPS.length - 1;
-                const isCompleted = stage.step > item.step || (stage.step === 4 && !isRejected);
+                const isCompleted = stage.step > item.step || (stage.step === 5 && !isRejected);
                 const isCurrent = stage.step === item.step;
                 const isReached = stage.step >= item.step;
                 const stepColor = isCurrent
