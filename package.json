@@ -2,7 +2,7 @@
   "name": "codelabs-apply",
   "version": "1.0.0",
   "private": true,
-  "license": "GPL-3.0",
+  "license": "AGPL-3.0",
   "scripts": {
     "dev": "cd client && npm run dev",
     "dev:api": "node api/index.js",
