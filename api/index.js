@@ -1496,10 +1496,11 @@ app.post('/api/public/status', async (req, res) => {
       });
     }
 
+    const idInput = String(req.body?.id || '').trim();
     const emailInput = String(req.body?.email || '').trim().toLowerCase();
     const phoneInput = normalizePhoneDigits(req.body?.phone);
 
-    if (!emailInput || !emailInput.includes('@') || phoneInput.length < 7) {
+    if (!idInput && (!emailInput || !emailInput.includes('@') || phoneInput.length < 7)) {
       return res.status(400).json({
         success: false,
         message: 'Please enter a valid email address and mobile number.'
@@ -1513,16 +1514,21 @@ app.post('/api/public/status', async (req, res) => {
     ]);
 
     const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
-    const match = normalized.find((sub) => {
-      const subEmail = String(sub.summary?.email || '').trim().toLowerCase();
-      const subPhone = normalizePhoneDigits(sub.summary?.phone);
-      return subEmail === emailInput && subPhone === phoneInput;
-    });
+    const isIdLookup = Boolean(idInput);
+    const match = isIdLookup
+      ? normalized.find((sub) => String(sub.id || '').trim() === idInput)
+      : normalized.find((sub) => {
+          const subEmail = String(sub.summary?.email || '').trim().toLowerCase();
+          const subPhone = normalizePhoneDigits(sub.summary?.phone);
+          return subEmail === emailInput && subPhone === phoneInput;
+        });
 
     if (!match) {
       return res.status(404).json({
         success: false,
-        message: 'No application found matching that email address and mobile number.'
+        message: isIdLookup
+          ? 'No application found for this Application ID.'
+          : 'No application found matching that email address and mobile number.'
       });
     }
 
@@ -1533,7 +1539,7 @@ app.post('/api/public/status', async (req, res) => {
       application: {
         applicationId: match.id,
         cohortName: activeConfig.cohortName,
-        candidateName: match.summary?.name || 'Applicant',
+        candidateName: isIdLookup ? '' : match.summary?.name || 'Applicant',
         domain: match.summary?.domain || '',
         submittedAt: match.submittedAt,
         stage

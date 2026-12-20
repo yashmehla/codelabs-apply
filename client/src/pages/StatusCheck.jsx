@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DEFAULT_COHORT_CONFIG } from '../config/cohort';
 import { formatIstDateTime } from '../utils/istTime';
 
@@ -59,11 +59,47 @@ const TONE_COLORS = {
 };
 
 export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
+  const [searchParams] = useSearchParams();
+  const queryId = (searchParams.get('id') || '').trim();
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (!queryId) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    fetch('/api/public/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: queryId })
+    })
+      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (!ok || !data.success) {
+          setResult(null);
+          setError(data.message || 'No matching application found.');
+        } else {
+          setResult(data.application);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setResult(null);
+          setError('Unable to reach the status server. Please try again.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryId]);
 
   const cohortName = cohortConfig?.cohortName || DEFAULT_COHORT_CONFIG.cohortName;
 
@@ -282,7 +318,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   APPLICATION ID: <span style={{ color: '#7dd3fc', fontWeight: 600 }}>{result.applicationId}</span>
                 </div>
                 <h2 style={{ margin: 0, fontSize: '1.4rem', fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
-                  {result.candidateName}
+                  {result.candidateName || `${result.cohortName} Application`}
                 </h2>
               </div>
 

@@ -402,7 +402,7 @@ function buildHiringEmailContent({
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
           <tr>
             <td align="center" style="border-radius: 9999px; background-color: #141413;">
-              <a href="https://apply.thecodelabs.org/status" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
+              <a href="https://apply.thecodelabs.org/status${safeId ? `?id=${encodeURIComponent(safeId)}` : ''}" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
                 Check Status &rarr;
               </a>
             </td>
