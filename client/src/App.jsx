@@ -6,6 +6,7 @@ import Footer from './components/Footer';
 import { DEFAULT_COHORT_CONFIG } from './config/cohort';
 
 import ApplyForm from './pages/ApplyForm';
+import StatusCheck from './pages/StatusCheck';
 import ManagePortal from './pages/ManagePortal';
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
   const [configLoading, setConfigLoading] = useState(true);
   const location = useLocation();
   const isManageRoute = location.pathname === '/manage' || location.pathname.startsWith('/manage/');
+  const isStatusRoute = location.pathname === '/status';
 
   const loadCohortConfig = useCallback(async () => {
     try {
@@ -39,10 +41,12 @@ export default function App() {
   useEffect(() => {
     if (isManageRoute) {
       document.title = `Management Dashboard • ${cohortConfig.cohortName} • CodeLABS`;
+    } else if (isStatusRoute) {
+      document.title = `Check Status • ${cohortConfig.cohortName} • CodeLABS`;
     } else if (cohortConfig.cohortName) {
       document.title = `Apply • CodeLABS Hirings ${cohortConfig.cohortName} • JMIT Radaur`;
     }
-  }, [cohortConfig.cohortName, isManageRoute]);
+  }, [cohortConfig.cohortName, isManageRoute, isStatusRoute]);
 
   const handleConfigUpdated = useCallback((nextConfig) => {
     setCohortConfig((prev) => ({ ...prev, ...nextConfig }));
@@ -60,6 +64,7 @@ export default function App() {
       <div className="main-content-wrapper">
         <Routes>
           <Route path="/" element={<ApplyForm cohortConfig={cohortConfig} configLoading={configLoading} />} />
+          <Route path="/status" element={<StatusCheck cohortConfig={cohortConfig} />} />
           <Route
             path="/manage"
             element={

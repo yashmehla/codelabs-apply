@@ -1,0 +1,359 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { DEFAULT_COHORT_CONFIG } from '../config/cohort';
+import { formatIstDateTime } from '../utils/istTime';
+
+const TIMELINE_STEPS = [
+  { step: 1, title: 'Submitted' },
+  { step: 2, title: 'Under Review' },
+  { step: 3, title: 'Shortlisted' },
+  { step: 4, title: 'Final Decision' }
+];
+
+const TONE_COLORS = {
+  neutral: {
+    badgeBg: 'rgba(148, 163, 184, 0.14)',
+    badgeBorder: 'rgba(148, 163, 184, 0.28)',
+    badgeText: '#cbd5e1',
+    dot: '#94a3b8'
+  },
+  info: {
+    badgeBg: 'rgba(56, 189, 248, 0.14)',
+    badgeBorder: 'rgba(56, 189, 248, 0.32)',
+    badgeText: '#7dd3fc',
+    dot: '#38bdf8'
+  },
+  success: {
+    badgeBg: 'rgba(16, 185, 129, 0.14)',
+    badgeBorder: 'rgba(16, 185, 129, 0.34)',
+    badgeText: '#6ee7b7',
+    dot: '#10b981'
+  },
+  danger: {
+    badgeBg: 'rgba(244, 63, 94, 0.14)',
+    badgeBorder: 'rgba(244, 63, 94, 0.32)',
+    badgeText: '#fda4af',
+    dot: '#f43f5e'
+  }
+};
+
+export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+
+  const cohortName = cohortConfig?.cohortName || DEFAULT_COHORT_CONFIG.cohortName;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/public/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), phone: phone.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setResult(null);
+        setError(data.message || 'No matching application found.');
+      } else {
+        setResult(data.application);
+      }
+    } catch {
+      setResult(null);
+      setError('Unable to reach the status server. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const stage = result?.stage;
+  const palette = TONE_COLORS[stage?.tone] || TONE_COLORS.neutral;
+  const isRejected = stage?.key === 'not_shortlisted' || stage?.key === 'not_selected';
+
+  return (
+    <main className="section apply-section">
+      <div className="container" style={{ maxWidth: '760px' }}>
+        <div className="apply-hero">
+          <h1
+            className="hero-title"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontWeight: 700,
+              letterSpacing: '-0.03em',
+              fontSize: 'clamp(2rem, 5vw, 3.1rem)',
+              marginBottom: '0.7rem',
+              lineHeight: 1.1
+            }}
+          >
+            Application <span style={{ color: 'var(--accent-red-bright)' }}>Status</span>
+          </h1>
+          <p className="apply-subtitle">
+            Track your live {cohortName} recruitment progress using the email address and mobile number from your application.
+          </p>
+        </div>
+
+        <div className="claude-card apply-card" style={{ marginBottom: '1.25rem' }}>
+          <div className="apply-status-bar">
+            <span className="status-dot is-open" />
+            <span className="apply-status-text">
+              Status Lookup &bull; CodeLABS {cohortName}
+            </span>
+          </div>
+
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.9rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+              <div>
+                <label
+                  htmlFor="status-email"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.78rem',
+                    fontFamily: 'var(--font-mono)',
+                    color: 'var(--text-secondary)',
+                    marginBottom: '0.4rem'
+                  }}
+                >
+                  Email Address
+                </label>
+                <input
+                  id="status-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  style={{
+                    width: '100%',
+                    padding: '0.7rem 0.85rem',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(186, 230, 253, 0.16)',
+                    background: 'rgba(15, 23, 42, 0.72)',
+                    color: 'var(--text-primary)',
+                    fontSize: '16px',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="status-phone"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.78rem',
+                    fontFamily: 'var(--font-mono)',
+                    color: 'var(--text-secondary)',
+                    marginBottom: '0.4rem'
+                  }}
+                >
+                  Mobile Number
+                </label>
+                <input
+                  id="status-phone"
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  autoComplete="tel"
+                  style={{
+                    width: '100%',
+                    padding: '0.7rem 0.85rem',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(186, 230, 253, 0.16)',
+                    background: 'rgba(15, 23, 42, 0.72)',
+                    color: 'var(--text-primary)',
+                    fontSize: '16px',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                style={{
+                  padding: '0.75rem 0.9rem',
+                  borderRadius: '8px',
+                  background: 'rgba(244, 63, 94, 0.12)',
+                  border: '1px solid rgba(244, 63, 94, 0.3)',
+                  color: '#fda4af',
+                  fontSize: '0.88rem'
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginTop: '0.15rem' }}>
+              <Link
+                to="/"
+                style={{
+                  fontSize: '0.84rem',
+                  color: 'var(--text-secondary)',
+                  textDecoration: 'none'
+                }}
+              >
+                &larr; Back to Application Portal
+              </Link>
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-white btn-sm"
+                style={{
+                  padding: '0.65rem 1.35rem',
+                  fontSize: '0.88rem',
+                  fontWeight: 600,
+                  cursor: loading ? 'wait' : 'pointer',
+                  opacity: loading ? 0.75 : 1
+                }}
+              >
+                {loading ? 'Checking...' : 'Check Status'}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {result && stage && (
+          <div className="claude-card apply-card">
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1rem' }}>
+              <div>
+                <div style={{ fontSize: '0.76rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                  APPLICATION ID: <span style={{ color: '#7dd3fc' }}>{result.applicationId}</span>
+                </div>
+                <h2 style={{ margin: 0, fontSize: '1.35rem', fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+                  {result.candidateName}
+                </h2>
+              </div>
+
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.4rem 0.85rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  background: palette.badgeBg,
+                  border: `1px solid ${palette.badgeBorder}`,
+                  color: palette.badgeText
+                }}
+              >
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: palette.dot }} />
+                {stage.label}
+              </span>
+            </div>
+
+            <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.6 }}>
+              {stage.description}
+            </p>
+
+            {/* 4-Stage Progress Bar */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: '0.5rem',
+                marginBottom: '1.25rem'
+              }}
+            >
+              {TIMELINE_STEPS.map((item) => {
+                const isReached = stage.step >= item.step;
+                const isCurrent = stage.step === item.step;
+                const activeColor = isCurrent && isRejected ? '#f43f5e' : isReached ? '#10b981' : 'rgba(148, 163, 184, 0.22)';
+                return (
+                  <div key={item.step} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                    <div
+                      style={{
+                        height: '5px',
+                        borderRadius: '9999px',
+                        background: activeColor,
+                        transition: 'background 0.25s ease'
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontFamily: 'var(--font-mono)',
+                        color: isReached ? 'var(--text-primary)' : 'var(--text-muted)',
+                        fontWeight: isCurrent ? 600 : 400
+                      }}
+                    >
+                      {item.title}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Metadata Grid */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: '0.75rem',
+                padding: '0.9rem',
+                borderRadius: '10px',
+                background: 'rgba(15, 23, 42, 0.55)',
+                border: '1px solid rgba(186, 230, 253, 0.08)'
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>COHORT</div>
+                <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.15rem' }}>
+                  {result.cohortName}
+                </div>
+              </div>
+              {result.domain && (
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>DOMAIN</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.15rem' }}>
+                    {result.domain}
+                  </div>
+                </div>
+              )}
+              {result.submittedAt && (
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>SUBMITTED AT</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.15rem' }}>
+                    {formatIstDateTime(result.submittedAt, '')}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {stage.interviewDetails && (stage.interviewDetails.date || stage.interviewDetails.time || stage.interviewDetails.venue) && (
+              <div
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.9rem',
+                  borderRadius: '10px',
+                  background: 'rgba(16, 185, 129, 0.08)',
+                  border: '1px solid rgba(16, 185, 129, 0.24)'
+                }}
+              >
+                <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#6ee7b7', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  INTERVIEW SCHEDULE
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  {stage.interviewDetails.date && <span><strong>Date:</strong> {stage.interviewDetails.date}</span>}
+                  {stage.interviewDetails.time && <span><strong>Time:</strong> {stage.interviewDetails.time}</span>}
+                  {stage.interviewDetails.venue && <span><strong>Venue:</strong> {stage.interviewDetails.venue}</span>}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

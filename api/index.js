@@ -1257,6 +1257,227 @@ app.get('/api/manage/export', requireAuth, async (req, res) => {
   }
 });
 
+const TALLY_CACHE_TTL_MS = 60 * 1000;
+const tallySubmissionsCache = new Map();
+const STATUS_LOOKUP_WINDOW_MS = 5 * 60 * 1000;
+const STATUS_LOOKUP_MAX_REQUESTS = 20;
+const statusLookupRateMap = new Map();
+
+function normalizePhoneDigits(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function checkStatusLookupRateLimit(ip) {
+  const now = Date.now();
+  const entry = statusLookupRateMap.get(ip);
+  if (!entry || now - entry.windowStart > STATUS_LOOKUP_WINDOW_MS) {
+    statusLookupRateMap.set(ip, { count: 1, windowStart: now });
+    return true;
+  }
+  if (entry.count >= STATUS_LOOKUP_MAX_REQUESTS) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+async function getCachedTallySubmissions(formId) {
+  const cached = tallySubmissionsCache.get(formId);
+  if (cached && Date.now() - cached.fetchedAt < TALLY_CACHE_TTL_MS) {
+    return cached;
+  }
+  const data = await fetchAllTallySubmissions(formId);
+  const next = { ...data, fetchedAt: Date.now() };
+  tallySubmissionsCache.set(formId, next);
+  return next;
+}
+
+function resolvePublicStage(sub, activeConfig) {
+  const logs = Array.isArray(sub.emailLogs) ? sub.emailLogs : [];
+  const hasEmail = (type) => logs.some((entry) => entry && entry.emailType === type);
+  const status = sub.status || 'pending';
+
+  const interviewDetails = hasEmail('interview_invite')
+    ? {
+        date: activeConfig.interviewDate || '',
+        time: activeConfig.interviewTime || '',
+        venue: activeConfig.interviewVenue || ''
+      }
+    : null;
+
+  if (status === 'pending') {
+    return {
+      key: 'submitted',
+      label: 'Application Submitted',
+      description: 'Your application has been received and is queued for initial review by the hiring team.',
+      tone: 'neutral',
+      step: 1,
+      tokenNumber: null,
+      interviewDetails: null
+    };
+  }
+
+  if (status === 'shortlisted' || (status === 'not_shortlisted' && !hasEmail('not_shortlisted'))) {
+    return {
+      key: 'under_review',
+      label: 'Under Review',
+      description: 'Your application is currently being evaluated by the CodeLABS hiring team.',
+      tone: 'info',
+      step: 2,
+      tokenNumber: null,
+      interviewDetails: null
+    };
+  }
+
+  if (status === 'not_shortlisted') {
+    return {
+      key: 'not_shortlisted',
+      label: 'Not Shortlisted',
+      description: 'Thank you for applying. Your application was not shortlisted for the interview round in this cohort.',
+      tone: 'danger',
+      step: 2,
+      tokenNumber: null,
+      interviewDetails: null
+    };
+  }
+
+  if (status === 'shortlist_confirmed') {
+    if (sub.attendance?.present) {
+      const tokenNumber = typeof sub.attendance.tokenNumber === 'number' ? sub.attendance.tokenNumber : null;
+      return {
+        key: 'attendance_marked',
+        label: tokenNumber ? `Interview Present (Token #${tokenNumber})` : 'Interview Attendance Marked',
+        description: 'Your interview attendance has been verified. Final results will be announced after interviews conclude.',
+        tone: 'success',
+        step: 3,
+        tokenNumber,
+        interviewDetails
+      };
+    }
+    if (hasEmail('interview_invite')) {
+      return {
+        key: 'interview_scheduled',
+        label: 'Interview Scheduled',
+        description: 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.',
+        tone: 'success',
+        step: 3,
+        tokenNumber: null,
+        interviewDetails
+      };
+    }
+    return {
+      key: 'shortlisted',
+      label: 'Shortlisted',
+      description: 'Congratulations! You have been shortlisted. Interview schedule details will be sent to your email soon.',
+      tone: 'success',
+      step: 3,
+      tokenNumber: null,
+      interviewDetails: null
+    };
+  }
+
+  if (status === 'selected' && hasEmail('selected')) {
+    return {
+      key: 'selected',
+      label: 'Selected',
+      description: 'Congratulations! You have been selected to join CodeLABS. Check your inbox for onboarding details.',
+      tone: 'success',
+      step: 4,
+      tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
+      interviewDetails: null
+    };
+  }
+
+  if (status === 'not_selected' && hasEmail('not_selected')) {
+    return {
+      key: 'not_selected',
+      label: 'Not Selected',
+      description: 'Thank you for interviewing with CodeLABS. Unfortunately, you were not selected for this cohort.',
+      tone: 'danger',
+      step: 4,
+      tokenNumber: null,
+      interviewDetails: null
+    };
+  }
+
+  return {
+    key: 'final_review',
+    label: 'Under Final Review',
+    description: 'Your interview evaluation is currently in progress. Final decisions will be shared via email.',
+    tone: 'info',
+    step: 3,
+    tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
+    interviewDetails
+  };
+}
+
+// Public candidate status lookup (Email + Mobile Number verification, masked until decision email sent)
+app.post('/api/public/status', async (req, res) => {
+  try {
+    const clientIp =
+      (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    if (!checkStatusLookupRateLimit(clientIp)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many status checks. Please wait a few minutes and try again.'
+      });
+    }
+
+    const emailInput = String(req.body?.email || '').trim().toLowerCase();
+    const phoneInput = normalizePhoneDigits(req.body?.phone);
+
+    if (!emailInput || !emailInput.includes('@') || phoneInput.length < 7) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address and mobile number.'
+      });
+    }
+
+    const activeConfig = await getActiveCohortConfig();
+    const [{ questions, submissions: rawSubmissions }, statusMap] = await Promise.all([
+      getCachedTallySubmissions(activeConfig.tallyFormId),
+      getAllReviewStatuses(activeConfig.tallyFormId)
+    ]);
+
+    const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
+    const match = normalized.find((sub) => {
+      const subEmail = String(sub.summary?.email || '').trim().toLowerCase();
+      const subPhone = normalizePhoneDigits(sub.summary?.phone);
+      return subEmail === emailInput && subPhone === phoneInput;
+    });
+
+    if (!match) {
+      return res.status(404).json({
+        success: false,
+        message: 'No application found matching that email address and mobile number.'
+      });
+    }
+
+    const stage = resolvePublicStage(match, activeConfig);
+
+    return res.json({
+      success: true,
+      application: {
+        applicationId: match.id,
+        cohortName: activeConfig.cohortName,
+        candidateName: match.summary?.name || 'Applicant',
+        domain: match.summary?.domain || '',
+        submittedAt: match.submittedAt,
+        stage
+      }
+    });
+  } catch (err) {
+    console.error('[POST /api/public/status]', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to check application status right now. Please try again shortly.'
+    });
+  }
+});
+
 if (require.main === module) {
   const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => {

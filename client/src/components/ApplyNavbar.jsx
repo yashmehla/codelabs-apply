@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import LabsLogoSvg from './LabsLogoSvg';
 import { getMainSiteUrl } from '../utils/navigation';
 
@@ -64,6 +64,12 @@ export default function ApplyNavbar() {
               </a>
 
               <div className="nav-cta-group">
+                <Link
+                  to={location.pathname === '/status' ? '/' : '/status'}
+                  className="btn-outline btn-sm"
+                >
+                  {location.pathname === '/status' ? 'Apply Now' : 'Check Status'}
+                </Link>
                 <a href={`${mainSiteUrl}/domains`} className="btn-outline btn-sm">
                   Domains
                 </a>
@@ -121,6 +127,21 @@ export default function ApplyNavbar() {
           </div>
 
           <nav className="mobile-nav-list">
+            <Link
+              to={location.pathname === '/status' ? '/' : '/status'}
+              className="mobile-nav-link"
+              onClick={closeMenu}
+            >
+              <div className="mobile-link-title">
+                {location.pathname === '/status' ? 'Apply Portal' : 'Check Application Status'}
+              </div>
+              <div className="mobile-link-sub">
+                {location.pathname === '/status'
+                  ? 'Submit your CodeLABS candidate application'
+                  : 'Track your recruitment stage via email & phone'}
+              </div>
+            </Link>
+
             <a 
               href={mainSiteUrl} 
               className="mobile-nav-link"
