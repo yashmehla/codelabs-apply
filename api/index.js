@@ -1539,7 +1539,7 @@ app.post('/api/public/status', async (req, res) => {
       application: {
         applicationId: match.id,
         cohortName: activeConfig.cohortName,
-        candidateName: isIdLookup ? '' : match.summary?.name || 'Applicant',
+        candidateName: match.summary?.name || 'Applicant',
         domain: match.summary?.domain || '',
         submittedAt: match.submittedAt,
         stage

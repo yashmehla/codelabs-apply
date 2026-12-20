@@ -425,10 +425,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                       style={{
                         flex: 1,
                         display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'baseline',
-                        justifyContent: 'space-between',
-                        gap: '0.25rem 0.75rem',
+                        flexDirection: 'column',
+                        gap: '0.15rem',
                         paddingBottom: isLast ? 0 : '1rem'
                       }}
                     >
@@ -436,7 +434,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                         style={{
                           fontSize: '0.92rem',
                           fontWeight: isCurrent ? 600 : isReached ? 500 : 400,
-                          color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)'
+                          color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)',
+                          lineHeight: 1.3
                         }}
                       >
                         {displayTitle}
@@ -444,10 +443,9 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                       {isReached && stepTime ? (
                         <span
                           style={{
-                            fontSize: '0.75rem',
+                            fontSize: '0.74rem',
                             fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-muted)',
-                            whiteSpace: 'nowrap'
+                            color: 'var(--text-muted)'
                           }}
                         >
                           {formatIstDateTime(stepTime, '')}
@@ -455,7 +453,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                       ) : !isReached ? (
                         <span
                           style={{
-                            fontSize: '0.73rem',
+                            fontSize: '0.72rem',
                             fontFamily: 'var(--font-mono)',
                             color: 'rgba(148, 163, 184, 0.5)'
                           }}
