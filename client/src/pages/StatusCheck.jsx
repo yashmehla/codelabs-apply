@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import SpotlightCard from '../components/SpotlightCard';
 import { DEFAULT_COHORT_CONFIG } from '../config/cohort';
 import { formatIstDateTime } from '../utils/istTime';
 
@@ -157,7 +156,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         </div>
 
         {(!queryId || error) && (
-          <SpotlightCard className="status-lookup-card" style={{ marginBottom: result ? '1rem' : 0 }}>
+          <div className="claude-card status-lookup-card" style={{ marginBottom: result ? '1.15rem' : 0 }}>
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
               <div className="status-form-grid">
                 <div>
@@ -229,55 +228,54 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 </div>
               )}
             </form>
-          </SpotlightCard>
+          </div>
         )}
 
         {loading && !result && (
-          <SpotlightCard className="status-dossier-card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.94rem' }}>
+          <div className="claude-card status-dossier-card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.94rem' }}>
             Fetching application status...
-          </SpotlightCard>
+          </div>
         )}
 
         {result && stage && (
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            <SpotlightCard className="status-dossier-card">
-              <div className="status-dossier-head">
-                <div>
-                  <h2 className="status-candidate-name">
-                    {result.candidateName || `${result.cohortName} Application`}
-                  </h2>
-                  <div className="status-submeta">
-                    Step {stage.step} of {TIMELINE_STEPS.length} &bull; {result.cohortName}
-                  </div>
+          <div className="claude-card status-dossier-card">
+            <div className="status-dossier-head">
+              <div>
+                <h2 className="status-candidate-name">
+                  {result.candidateName || `${result.cohortName} Application`}
+                </h2>
+                <div className="status-submeta">
+                  Step {stage.step} of {TIMELINE_STEPS.length} &bull; {result.cohortName}
                 </div>
-
-                <span className="status-indicator" style={{ color: palette.text }}>
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: palette.dot }} />
-                  {stage.label}
-                </span>
               </div>
 
-              <div className="status-segments" aria-hidden="true">
-                {TIMELINE_STEPS.map((item) => {
-                  const isReached = stage.step >= item.step;
-                  const isCurrent = stage.step === item.step;
-                  const color = isCurrent
-                    ? palette.dot
-                    : isReached
-                      ? '#10b981'
-                      : 'rgba(148, 163, 184, 0.16)';
-                  return <div key={item.step} className="status-segment" style={{ background: color }} />;
-                })}
-              </div>
+              <span className="status-indicator" style={{ color: palette.text }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: palette.dot }} />
+                {stage.label}
+              </span>
+            </div>
 
-              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.6 }}>
-                {stage.description}
-              </p>
-            </SpotlightCard>
+            {/* 5-Segment Horizontal Progress Bar */}
+            <div className="status-segments" aria-hidden="true">
+              {TIMELINE_STEPS.map((item) => {
+                const isReached = stage.step >= item.step;
+                const isCurrent = stage.step === item.step;
+                const color = isCurrent
+                  ? palette.dot
+                  : isReached
+                    ? '#10b981'
+                    : 'rgba(148, 163, 184, 0.16)';
+                return <div key={item.step} className="status-segment" style={{ background: color }} />;
+              })}
+            </div>
 
-            <div className="status-bento-grid">
-              <SpotlightCard className="status-dossier-card">
-                <div className="status-bento-k" style={{ marginBottom: '1rem' }}>TIMELINE</div>
+            <div className="status-dossier-grid">
+              {/* Left Column: Summary + Vertical Milestone Timeline */}
+              <div>
+                <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.6 }}>
+                  {stage.description}
+                </p>
+
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {TIMELINE_STEPS.map((item, idx) => {
                     const isLast = idx === TIMELINE_STEPS.length - 1;
@@ -359,9 +357,10 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                     );
                   })}
                 </div>
-              </SpotlightCard>
+              </div>
 
-              <SpotlightCard className="status-dossier-card">
+              {/* Right Column: Bento Details Dossier */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                 <div className="status-bento-box">
                   <div className="status-bento-row">
                     <div className="status-bento-k">APPLICATION ID</div>
@@ -399,13 +398,13 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 </div>
 
                 {nextHint && (
-                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55, marginTop: '0.9rem' }}>
+                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55, padding: '0 0.15rem' }}>
                     <div className="status-bento-k">WHAT&apos;S NEXT</div>
                     {nextHint}
                   </div>
                 )}
 
-                <div style={{ marginTop: '0.9rem' }}>
+                <div>
                   <button
                     type="button"
                     onClick={handleCopyStatusLink}
@@ -415,7 +414,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                     {copied ? 'Link Copied' : 'Copy Status Link'}
                   </button>
                 </div>
-              </SpotlightCard>
+              </div>
             </div>
           </div>
         )}

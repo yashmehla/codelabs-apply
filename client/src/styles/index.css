@@ -1960,31 +1960,6 @@ body {
   word-break: break-word;
 }
 
-.spotlight-card {
-  position: relative;
-  overflow: hidden;
-}
-
-.spotlight-card-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-  z-index: 0;
-}
-
-.spotlight-card-inner {
-  position: relative;
-  z-index: 1;
-}
-
-.status-bento-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 1rem;
-  align-items: start;
-}
-
 @media (max-width: 768px) {
   .status-form-grid {
     grid-template-columns: 1fr;
@@ -1994,22 +1969,13 @@ body {
     width: 100%;
   }
 
-  .status-dossier-grid,
-  .status-bento-grid {
+  .status-dossier-grid {
     grid-template-columns: 1fr;
-    gap: 0.9rem;
+    gap: 1.25rem;
   }
 
   .status-dossier-card,
   .status-lookup-card {
-    padding: 1rem;
-  }
-
-  .status-dossier-head {
-    padding-bottom: 0.9rem;
-  }
-
-  .status-segments {
-    margin: 0.85rem 0 1rem;
+    padding: 1.05rem;
   }
 }
