@@ -198,6 +198,10 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
               </div>
             </div>
 
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              Note: Status tracking is available for <strong>Winter 2K27</strong> and subsequent cohorts only. Applications from earlier cycles are not available here.
+            </p>
+
             {error && (
               <div
                 role="alert"
