@@ -1446,9 +1446,9 @@ app.post('/api/public/status', async (req, res) => {
     }
 
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
-    const [{ questions, submissions: rawSubmissions }, statusMap] = await Promise.all([
+    const [{ questions, submissions: rawSubmissions }, { statuses: statusMap }] = await Promise.all([
       getCachedTallySubmissions(activeConfig.tallyFormId),
-      getAllReviewStatuses(activeConfig.tallyFormId)
+      getAllStatuses(activeConfig.tallyFormId)
     ]);
 
     const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
