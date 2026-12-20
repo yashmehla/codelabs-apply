@@ -46,6 +46,19 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
 
   const cohortName = cohortConfig?.cohortName || DEFAULT_COHORT_CONFIG.cohortName;
 
+  const handlePhoneChange = (e) => {
+    const raw = e.target.value;
+    let digits = raw.replace(/\D/g, '');
+    if (raw.trimStart().startsWith('+91') || (digits.startsWith('91') && digits.length > 10)) {
+      digits = digits.slice(2);
+    }
+    if (digits.startsWith('0') && digits.length > 10) {
+      digits = digits.slice(1);
+    }
+    digits = digits.slice(0, 10);
+    setPhone(digits ? `+91 ${digits}` : '+91 ');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -158,11 +171,19 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 <input
                   id="status-phone"
                   type="tel"
+                  inputMode="numeric"
                   required
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onFocus={() => {
+                    if (!phone) setPhone('+91 ');
+                  }}
+                  onBlur={() => {
+                    if (phone.trim() === '+91') setPhone('');
+                  }}
+                  onChange={handlePhoneChange}
                   placeholder="+91 9876543210"
                   autoComplete="tel"
+                  maxLength={14}
                   style={{
                     width: '100%',
                     padding: '0.7rem 0.85rem',
