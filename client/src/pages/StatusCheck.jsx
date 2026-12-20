@@ -12,28 +12,49 @@ const TIMELINE_STEPS = [
 
 const TONE_COLORS = {
   neutral: {
-    badgeBg: 'rgba(148, 163, 184, 0.14)',
-    badgeBorder: 'rgba(148, 163, 184, 0.28)',
-    badgeText: '#cbd5e1',
-    dot: '#94a3b8'
+    badgeBg: 'rgba(56, 189, 248, 0.12)',
+    badgeBorder: 'rgba(56, 189, 248, 0.28)',
+    badgeText: '#bae6fd',
+    dot: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.28)',
+    calloutBg: 'rgba(56, 189, 248, 0.06)',
+    calloutBorder: 'rgba(56, 189, 248, 0.2)'
+  },
+  warning: {
+    badgeBg: 'rgba(245, 158, 11, 0.15)',
+    badgeBorder: 'rgba(245, 158, 11, 0.38)',
+    badgeText: '#fcd34d',
+    dot: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.32)',
+    calloutBg: 'rgba(245, 158, 11, 0.08)',
+    calloutBorder: 'rgba(245, 158, 11, 0.26)'
   },
   info: {
     badgeBg: 'rgba(56, 189, 248, 0.14)',
-    badgeBorder: 'rgba(56, 189, 248, 0.32)',
+    badgeBorder: 'rgba(56, 189, 248, 0.34)',
     badgeText: '#7dd3fc',
-    dot: '#38bdf8'
+    dot: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.3)',
+    calloutBg: 'rgba(56, 189, 248, 0.08)',
+    calloutBorder: 'rgba(56, 189, 248, 0.24)'
   },
   success: {
-    badgeBg: 'rgba(16, 185, 129, 0.14)',
-    badgeBorder: 'rgba(16, 185, 129, 0.34)',
+    badgeBg: 'rgba(16, 185, 129, 0.15)',
+    badgeBorder: 'rgba(16, 185, 129, 0.38)',
     badgeText: '#6ee7b7',
-    dot: '#10b981'
+    dot: '#10b981',
+    glow: 'rgba(16, 185, 129, 0.32)',
+    calloutBg: 'rgba(16, 185, 129, 0.08)',
+    calloutBorder: 'rgba(16, 185, 129, 0.25)'
   },
   danger: {
-    badgeBg: 'rgba(244, 63, 94, 0.14)',
-    badgeBorder: 'rgba(244, 63, 94, 0.32)',
+    badgeBg: 'rgba(244, 63, 94, 0.15)',
+    badgeBorder: 'rgba(244, 63, 94, 0.36)',
     badgeText: '#fda4af',
-    dot: '#f43f5e'
+    dot: '#f43f5e',
+    glow: 'rgba(244, 63, 94, 0.3)',
+    calloutBg: 'rgba(244, 63, 94, 0.08)',
+    calloutBorder: 'rgba(244, 63, 94, 0.24)'
   }
 };
 
@@ -248,13 +269,19 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         </div>
 
         {result && stage && (
-          <div className="claude-card apply-card">
+          <div
+            className="claude-card apply-card"
+            style={{
+              borderTop: `3px solid ${palette.dot}`,
+              boxShadow: `0 18px 42px rgba(2, 6, 16, 0.65), 0 0 28px -12px ${palette.glow}`
+            }}
+          >
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
-                <div style={{ fontSize: '0.76rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
-                  APPLICATION ID: <span style={{ color: '#7dd3fc' }}>{result.applicationId}</span>
+                <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                  APPLICATION ID: <span style={{ color: '#7dd3fc', fontWeight: 600 }}>{result.applicationId}</span>
                 </div>
-                <h2 style={{ margin: 0, fontSize: '1.35rem', fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
+                <h2 style={{ margin: 0, fontSize: '1.4rem', fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
                   {result.candidateName}
                 </h2>
               </div>
@@ -263,53 +290,102 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.4rem 0.85rem',
+                  gap: '0.5rem',
+                  padding: '0.42rem 0.9rem',
                   borderRadius: '9999px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.82rem',
                   fontWeight: 600,
                   background: palette.badgeBg,
                   border: `1px solid ${palette.badgeBorder}`,
-                  color: palette.badgeText
+                  color: palette.badgeText,
+                  boxShadow: `0 0 16px -4px ${palette.glow}`
                 }}
               >
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: palette.dot }} />
+                <span
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: palette.dot,
+                    boxShadow: `0 0 0 3px ${palette.badgeBg}`
+                  }}
+                />
                 {stage.label}
               </span>
             </div>
 
-            <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.6 }}>
+            <div
+              style={{
+                margin: '0 0 1.35rem',
+                padding: '0.85rem 1rem',
+                borderRadius: '10px',
+                background: palette.calloutBg,
+                border: `1px solid ${palette.calloutBorder}`,
+                color: 'var(--text-primary)',
+                fontSize: '0.92rem',
+                lineHeight: 1.6
+              }}
+            >
               {stage.description}
-            </p>
+            </div>
 
-            {/* 4-Stage Progress Bar */}
+            {/* 4-Stage Visual Stepper */}
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                gap: '0.5rem',
-                marginBottom: '1.25rem'
+                gap: '0.6rem',
+                marginBottom: '1.35rem'
               }}
             >
               {TIMELINE_STEPS.map((item) => {
-                const isReached = stage.step >= item.step;
+                const isCompleted = stage.step > item.step || (stage.step === 4 && !isRejected);
                 const isCurrent = stage.step === item.step;
-                const activeColor = isCurrent && isRejected ? '#f43f5e' : isReached ? '#10b981' : 'rgba(148, 163, 184, 0.22)';
+                const isReached = stage.step >= item.step;
+                const stepColor = isCurrent
+                  ? palette.dot
+                  : isCompleted
+                    ? '#10b981'
+                    : 'rgba(148, 163, 184, 0.24)';
+
                 return (
-                  <div key={item.step} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <div
-                      style={{
-                        height: '5px',
-                        borderRadius: '9999px',
-                        background: activeColor,
-                        transition: 'background 0.25s ease'
-                      }}
-                    />
+                  <div key={item.step} style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <span
+                        style={{
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          flexShrink: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          fontFamily: 'var(--font-mono)',
+                          background: isReached ? stepColor : 'rgba(15, 23, 42, 0.8)',
+                          color: isReached ? '#060913' : 'var(--text-muted)',
+                          border: isReached ? 'none' : '1px solid rgba(148, 163, 184, 0.3)',
+                          boxShadow: isCurrent ? `0 0 0 4px ${palette.badgeBg}` : 'none'
+                        }}
+                      >
+                        {isCompleted ? '✓' : item.step}
+                      </span>
+                      <div
+                        style={{
+                          height: '3px',
+                          flex: 1,
+                          borderRadius: '9999px',
+                          background: isReached ? stepColor : 'rgba(148, 163, 184, 0.16)',
+                          transition: 'background 0.25s ease'
+                        }}
+                      />
+                    </div>
                     <span
                       style={{
-                        fontSize: '0.72rem',
+                        fontSize: '0.73rem',
                         fontFamily: 'var(--font-mono)',
-                        color: isReached ? 'var(--text-primary)' : 'var(--text-muted)',
+                        color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)',
                         fontWeight: isCurrent ? 600 : 400
                       }}
                     >

@@ -1332,7 +1332,7 @@ function resolvePublicStage(sub, activeConfig) {
       key: 'under_review',
       label: 'Under Review',
       description: 'Your application is currently being evaluated by the CodeLABS hiring team.',
-      tone: 'info',
+      tone: 'warning',
       step: 2,
       tokenNumber: null,
       interviewDetails: null
@@ -1414,7 +1414,7 @@ function resolvePublicStage(sub, activeConfig) {
     key: 'final_review',
     label: 'Under Final Review',
     description: 'Your interview evaluation is currently in progress. Final decisions will be shared via email.',
-    tone: 'info',
+    tone: 'warning',
     step: 3,
     tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
     interviewDetails
