@@ -316,41 +316,23 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
 
             <div
               style={{
-                margin: '0 0 1.35rem',
+                margin: '0 0 1.25rem',
                 padding: '0.85rem 1rem',
                 borderRadius: '10px',
                 background: palette.calloutBg,
                 border: `1px solid ${palette.calloutBorder}`,
                 color: 'var(--text-primary)',
-                fontSize: '0.92rem',
-                lineHeight: 1.6
+                fontSize: '0.9rem',
+                lineHeight: 1.55
               }}
             >
-              <div>{stage.description}</div>
-              {stage.updatedAt && (
-                <div
-                  style={{
-                    marginTop: '0.45rem',
-                    fontSize: '0.76rem',
-                    fontFamily: 'var(--font-mono)',
-                    color: palette.badgeText
-                  }}
-                >
-                  {stage.timestampLabel || 'Updated on'}: {formatIstDateTime(stage.updatedAt, '')}
-                </div>
-              )}
+              {stage.description}
             </div>
 
-            {/* 4-Stage Visual Stepper */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                gap: '0.6rem',
-                marginBottom: '1.35rem'
-              }}
-            >
-              {TIMELINE_STEPS.map((item) => {
+            {/* Vertical Milestone Timeline (mobile-first, no dangling line) */}
+            <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '1.25rem' }}>
+              {TIMELINE_STEPS.map((item, idx) => {
+                const isLast = idx === TIMELINE_STEPS.length - 1;
                 const isCompleted = stage.step > item.step || (stage.step === 4 && !isRejected);
                 const isCurrent = stage.step === item.step;
                 const isReached = stage.step >= item.step;
@@ -358,51 +340,94 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   ? palette.dot
                   : isCompleted
                     ? '#10b981'
-                    : 'rgba(148, 163, 184, 0.24)';
+                    : 'rgba(148, 163, 184, 0.28)';
+                const stepTime =
+                  stage.stepTimestamps?.[item.step] ||
+                  (item.step === 1 ? result.submittedAt : isCurrent ? stage.updatedAt : null);
+                const displayTitle = isCurrent ? stage.label : item.title;
 
                 return (
-                  <div key={item.step} style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <div key={item.step} style={{ display: 'flex', gap: '0.85rem', alignItems: 'stretch' }}>
+                    {/* Left Node + Connector */}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '24px', flexShrink: 0 }}>
                       <span
                         style={{
-                          width: '20px',
-                          height: '20px',
+                          width: '22px',
+                          height: '22px',
                           borderRadius: '50%',
-                          flexShrink: 0,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '0.68rem',
+                          fontSize: '0.7rem',
                           fontWeight: 700,
                           fontFamily: 'var(--font-mono)',
-                          background: isReached ? stepColor : 'rgba(15, 23, 42, 0.8)',
+                          background: isReached ? stepColor : 'rgba(15, 23, 42, 0.85)',
                           color: isReached ? '#060913' : 'var(--text-muted)',
                           border: isReached ? 'none' : '1px solid rgba(148, 163, 184, 0.3)',
-                          boxShadow: isCurrent ? `0 0 0 4px ${palette.badgeBg}` : 'none'
+                          boxShadow: isCurrent ? `0 0 0 4px ${palette.badgeBg}` : 'none',
+                          flexShrink: 0
                         }}
                       >
                         {isCompleted ? '✓' : item.step}
                       </span>
-                      <div
-                        style={{
-                          height: '3px',
-                          flex: 1,
-                          borderRadius: '9999px',
-                          background: isReached ? stepColor : 'rgba(148, 163, 184, 0.16)',
-                          transition: 'background 0.25s ease'
-                        }}
-                      />
+                      {!isLast && (
+                        <div
+                          style={{
+                            width: '2px',
+                            flex: 1,
+                            minHeight: '20px',
+                            margin: '4px 0',
+                            borderRadius: '9999px',
+                            background: stage.step > item.step ? '#10b981' : 'rgba(148, 163, 184, 0.18)'
+                          }}
+                        />
+                      )}
                     </div>
-                    <span
+
+                    {/* Right Milestone Content */}
+                    <div
                       style={{
-                        fontSize: '0.73rem',
-                        fontFamily: 'var(--font-mono)',
-                        color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)',
-                        fontWeight: isCurrent ? 600 : 400
+                        flex: 1,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'baseline',
+                        justifyContent: 'space-between',
+                        gap: '0.25rem 0.75rem',
+                        paddingBottom: isLast ? 0 : '1rem'
                       }}
                     >
-                      {item.title}
-                    </span>
+                      <span
+                        style={{
+                          fontSize: '0.92rem',
+                          fontWeight: isCurrent ? 600 : isReached ? 500 : 400,
+                          color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)'
+                        }}
+                      >
+                        {displayTitle}
+                      </span>
+                      {isReached && stepTime ? (
+                        <span
+                          style={{
+                            fontSize: '0.75rem',
+                            fontFamily: 'var(--font-mono)',
+                            color: 'var(--text-muted)',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {formatIstDateTime(stepTime, '')}
+                        </span>
+                      ) : !isReached ? (
+                        <span
+                          style={{
+                            fontSize: '0.73rem',
+                            fontFamily: 'var(--font-mono)',
+                            color: 'rgba(148, 163, 184, 0.5)'
+                          }}
+                        >
+                          Pending
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })}

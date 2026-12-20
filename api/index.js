@@ -1327,6 +1327,20 @@ function resolvePublicStage(sub, activeConfig) {
     return null;
   };
 
+  const stepTimestamps = {
+    1: sub.submittedAt || null,
+    2: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || null,
+    3:
+      sub.attendance?.markedAt ||
+      findLatestEmailAt('interview_invite') ||
+      findLatestHistoryAt(['shortlist_confirmed']) ||
+      null,
+    4:
+      findLatestEmailAt('selected') ||
+      findLatestEmailAt('not_selected') ||
+      null
+  };
+
   const interviewDetails = hasEmail('interview_invite')
     ? {
         date: activeConfig.interviewDate || '',
@@ -1344,6 +1358,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 1,
       timestampLabel: 'Submitted on',
       updatedAt: sub.submittedAt || null,
+      stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1358,6 +1373,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 2,
       timestampLabel: 'Under review since',
       updatedAt: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || sub.updatedAt || null,
+      stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1372,6 +1388,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 2,
       timestampLabel: 'Updated on',
       updatedAt: findLatestEmailAt('not_shortlisted') || findLatestHistoryAt(['not_shortlisted']) || sub.updatedAt || null,
+      stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1388,6 +1405,7 @@ function resolvePublicStage(sub, activeConfig) {
         step: 3,
         timestampLabel: 'Marked present on',
         updatedAt: sub.attendance.markedAt || sub.updatedAt || null,
+        stepTimestamps,
         tokenNumber,
         interviewDetails
       };
@@ -1401,6 +1419,7 @@ function resolvePublicStage(sub, activeConfig) {
         step: 3,
         timestampLabel: 'Invite sent on',
         updatedAt: findLatestEmailAt('interview_invite') || findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
+        stepTimestamps,
         tokenNumber: null,
         interviewDetails
       };
@@ -1413,6 +1432,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 3,
       timestampLabel: 'Shortlisted on',
       updatedAt: findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
+      stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1427,6 +1447,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 4,
       timestampLabel: 'Selected on',
       updatedAt: findLatestEmailAt('selected') || findLatestHistoryAt(['selected']) || sub.updatedAt || null,
+      stepTimestamps,
       tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
       interviewDetails: null
     };
@@ -1441,6 +1462,7 @@ function resolvePublicStage(sub, activeConfig) {
       step: 4,
       timestampLabel: 'Updated on',
       updatedAt: findLatestEmailAt('not_selected') || findLatestHistoryAt(['not_selected']) || sub.updatedAt || null,
+      stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1454,6 +1476,7 @@ function resolvePublicStage(sub, activeConfig) {
     step: 3,
     timestampLabel: 'In final review since',
     updatedAt: sub.attendance?.markedAt || findLatestHistoryAt(['selected', 'not_selected', 'shortlist_confirmed']) || sub.updatedAt || null,
+    stepTimestamps,
     tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
     interviewDetails
   };
