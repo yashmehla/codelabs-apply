@@ -348,17 +348,13 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.42rem 0.95rem',
-                  borderRadius: '9999px',
-                  fontSize: '0.86rem',
+                  gap: '0.5rem',
+                  fontSize: '0.92rem',
                   fontWeight: 600,
-                  background: palette.badgeBg,
-                  border: `1px solid ${palette.badgeBorder}`,
                   color: palette.badgeText
                 }}
               >
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: palette.dot }} />
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: palette.dot }} />
                 {stage.label}
               </span>
             </div>
@@ -536,16 +532,6 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   >
                     {copied ? 'Link Copied' : 'Copy Status Link'}
                   </button>
-                  {!showLookup && (
-                    <button
-                      type="button"
-                      onClick={handleResetLookup}
-                      className="btn-outline btn-sm"
-                      style={{ fontSize: '0.8rem' }}
-                    >
-                      Check Another
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
