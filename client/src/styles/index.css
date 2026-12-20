@@ -182,8 +182,9 @@ body {
 }
 
 .btn-sm {
-  padding: 0.4rem 0.95rem;
+  padding: 0.42rem 0.95rem;
   font-size: 0.82rem;
+  line-height: 1.2;
 }
 
 /* Dark Pill Badge */
@@ -387,6 +388,8 @@ body {
   padding: 0.32rem 0.75rem;
   border-radius: var(--radius-pill);
   transition: all 0.16s ease;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .nav-item-link:hover {
