@@ -11,18 +11,6 @@ const TIMELINE_STEPS = [
   { step: 5, title: 'Final Decision' }
 ];
 
-const NEXT_STEP_HINT = {
-  submitted: 'Our hiring team will begin reviewing your application shortly.',
-  under_review: 'You will receive an email once your initial review is complete.',
-  shortlisted: 'Interview date, venue, and your QR pass will be emailed soon.',
-  interview_scheduled: 'Carry your email QR pass to the venue 10 minutes before your slot.',
-  attendance_marked: 'You are checked in. Final results will be emailed after interviews wrap up.',
-  final_review: 'Interview evaluations are being finalized. Results will be emailed soon.',
-  selected: 'Check your email inbox for onboarding instructions.',
-  not_shortlisted: 'Keep building and feel free to apply in the next cohort.',
-  not_selected: 'Thank you for interviewing. Watch out for our upcoming open events.'
-};
-
 const TONE_COLORS = {
   neutral: { text: '#bae6fd', dot: '#38bdf8' },
   warning: { text: '#fcd34d', dot: '#f59e0b' },
@@ -131,7 +119,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
   const stage = result?.stage;
   const palette = TONE_COLORS[stage?.tone] || TONE_COLORS.neutral;
   const isRejected = stage?.key === 'not_shortlisted' || stage?.key === 'not_selected';
-  const nextHint = NEXT_STEP_HINT[stage?.key] || '';
+  const reachedSteps = stage ? TIMELINE_STEPS.filter((item) => stage.step >= item.step) : [];
 
   return (
     <main className="section apply-section">
@@ -245,7 +233,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   {result.candidateName || `${result.cohortName} Application`}
                 </h2>
                 <div className="status-submeta">
-                  Step {stage.step} of {TIMELINE_STEPS.length} &bull; {result.cohortName}
+                  {result.cohortName}
                 </div>
               </div>
 
@@ -255,38 +243,19 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
               </span>
             </div>
 
-            {/* 5-Segment Horizontal Progress Bar */}
-            <div className="status-segments" aria-hidden="true">
-              {TIMELINE_STEPS.map((item) => {
-                const isReached = stage.step >= item.step;
-                const isCurrent = stage.step === item.step;
-                const color = isCurrent
-                  ? palette.dot
-                  : isReached
-                    ? '#10b981'
-                    : 'rgba(148, 163, 184, 0.16)';
-                return <div key={item.step} className="status-segment" style={{ background: color }} />;
-              })}
-            </div>
-
-            <div className="status-dossier-grid">
-              {/* Left Column: Summary + Vertical Milestone Timeline */}
+            <div className="status-dossier-grid" style={{ paddingTop: '1.15rem' }}>
+              {/* Left Column: Summary + Reached Milestone Log */}
               <div>
                 <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.6 }}>
                   {stage.description}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  {TIMELINE_STEPS.map((item, idx) => {
-                    const isLast = idx === TIMELINE_STEPS.length - 1;
+                  {reachedSteps.map((item, idx) => {
+                    const isLast = idx === reachedSteps.length - 1;
                     const isCompleted = stage.step > item.step || (stage.step === 5 && !isRejected);
                     const isCurrent = stage.step === item.step;
-                    const isReached = stage.step >= item.step;
-                    const stepColor = isCurrent
-                      ? palette.dot
-                      : isCompleted
-                        ? '#10b981'
-                        : 'rgba(148, 163, 184, 0.25)';
+                    const stepColor = isCurrent ? palette.dot : '#10b981';
                     const stepTime =
                       stage.stepTimestamps?.[item.step] ||
                       (item.step === 1 ? result.submittedAt : isCurrent ? stage.updatedAt : null);
@@ -306,9 +275,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                               fontSize: '0.75rem',
                               fontWeight: 600,
                               fontFamily: 'var(--font-mono)',
-                              background: isReached ? stepColor : 'transparent',
-                              color: isReached ? '#060913' : 'var(--text-muted)',
-                              border: isReached ? 'none' : '1.5px solid rgba(148, 163, 184, 0.3)',
+                              background: stepColor,
+                              color: '#060913',
                               flexShrink: 0
                             }}
                           >
@@ -321,7 +289,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                                 flex: 1,
                                 minHeight: '18px',
                                 margin: '4px 0',
-                                background: stage.step > item.step ? 'rgba(16, 185, 129, 0.65)' : 'rgba(148, 163, 184, 0.18)'
+                                background: 'rgba(16, 185, 129, 0.65)'
                               }}
                             />
                           )}
@@ -340,14 +308,14 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                           <span
                             style={{
                               fontSize: '0.98rem',
-                              fontWeight: isCurrent ? 600 : isReached ? 500 : 400,
-                              color: isCurrent ? palette.text : isReached ? 'var(--text-primary)' : 'var(--text-muted)',
+                              fontWeight: isCurrent ? 600 : 500,
+                              color: isCurrent ? palette.text : 'var(--text-primary)',
                               lineHeight: 1.35
                             }}
                           >
                             {displayTitle}
                           </span>
-                          {isReached && stepTime && (
+                          {stepTime && (
                             <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                               {formatIstDateTime(stepTime, '')}
                             </span>
@@ -396,13 +364,6 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                     </div>
                   )}
                 </div>
-
-                {nextHint && (
-                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55, padding: '0 0.15rem' }}>
-                    <div className="status-bento-k">WHAT&apos;S NEXT</div>
-                    {nextHint}
-                  </div>
-                )}
 
                 <div>
                   <button
