@@ -123,19 +123,25 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
           ) : intakeState === 'open' ? (
             <iframe
               key={tallyEmbedUrl}
-              data-tally-src={tallyEmbedUrl}
-              loading="lazy"
+              src={tallyEmbedUrl}
+              loading="eager"
               width="100%"
               height="700"
               frameBorder="0"
               marginHeight="0"
               marginWidth="0"
               title={`CodeLABS Candidate Application ${cohortName} • JMIT Radaur`}
+              onLoad={() => {
+                if (window.Tally && typeof window.Tally.loadEmbeds === 'function') {
+                  window.Tally.loadEmbeds();
+                }
+              }}
               style={{
                 border: 'none',
                 width: '100%',
                 minHeight: '600px',
-                background: 'transparent'
+                background: 'transparent',
+                colorScheme: 'light'
               }}
             ></iframe>
           ) : intakeState === 'upcoming' ? (
