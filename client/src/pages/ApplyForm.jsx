@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DEFAULT_COHORT_CONFIG, getIntakeState, getTallyEmbedUrl } from '../config/cohort';
 import { formatIstDateTime } from '../utils/istTime';
 
@@ -102,6 +103,22 @@ export default function ApplyForm({ cohortConfig = DEFAULT_COHORT_CONFIG, config
           <p className="apply-subtitle">
             Official intake portal for <strong>CodeLABS</strong> at <strong>JMIT Radaur</strong> &bull; <strong>{cohortName}</strong>.
           </p>
+          <div style={{ marginTop: '0.85rem' }}>
+            <Link
+              to="/status"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.88rem',
+                fontWeight: 500,
+                color: '#93c5fd',
+                textDecoration: 'none'
+              }}
+            >
+              Already applied? Check your status &rarr;
+            </Link>
+          </div>
         </div>
 
         {/* Frosted Card for Tally Embed */}

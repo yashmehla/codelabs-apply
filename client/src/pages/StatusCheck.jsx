@@ -452,33 +452,33 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '0.85rem',
-                padding: '1rem',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gap: '1rem',
+                padding: '1.1rem',
                 borderRadius: '10px',
                 background: 'rgba(15, 23, 42, 0.55)',
                 border: '1px solid rgba(186, 230, 253, 0.08)'
               }}
             >
               <div>
-                <div style={{ fontSize: '0.76rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>COHORT</div>
-                <div style={{ fontSize: '0.96rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>COHORT</div>
+                <div style={{ fontSize: '1.02rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.4 }}>
                   {result.cohortName}
                 </div>
               </div>
-              {result.domain && (
+              {result.submittedAt && (
                 <div>
-                  <div style={{ fontSize: '0.76rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>DOMAIN</div>
-                  <div style={{ fontSize: '0.96rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.2rem' }}>
-                    {result.domain}
+                  <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>SUBMITTED AT</div>
+                  <div style={{ fontSize: '1.02rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.4 }}>
+                    {formatIstDateTime(result.submittedAt, '')}
                   </div>
                 </div>
               )}
-              {result.submittedAt && (
-                <div>
-                  <div style={{ fontSize: '0.76rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>SUBMITTED AT</div>
-                  <div style={{ fontSize: '0.96rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.2rem' }}>
-                    {formatIstDateTime(result.submittedAt, '')}
+              {result.domain && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>DOMAIN</div>
+                  <div style={{ fontSize: '1rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.5 }}>
+                    {result.domain}
                   </div>
                 </div>
               )}

@@ -410,6 +410,12 @@ body {
 }
 
 /* Mobile Toggle */
+.mobile-nav-actions {
+  display: none;
+  align-items: center;
+  gap: 0.55rem;
+}
+
 .mobile-toggle-btn {
   display: none;
   background: transparent;
@@ -452,6 +458,10 @@ body {
 @media (max-width: 880px) {
   .nav-links-wrap {
     display: none;
+  }
+
+  .mobile-nav-actions {
+    display: flex;
   }
 
   .mobile-toggle-btn {

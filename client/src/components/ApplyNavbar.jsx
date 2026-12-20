@@ -82,18 +82,27 @@ export default function ApplyNavbar() {
               </div>
             </nav>
 
-            {/* Mobile Hamburger Toggle */}
-            <button 
-              className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
-              onClick={toggleMenu}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              aria-expanded={mobileOpen}
-              type="button"
-            >
-              <span className="toggle-bar"></span>
-              <span className="toggle-bar"></span>
-              <span className="toggle-bar"></span>
-            </button>
+            {/* Mobile Quick Action + Hamburger Toggle */}
+            <div className="mobile-nav-actions">
+              <Link
+                to={location.pathname === '/status' ? '/' : '/status'}
+                className="btn-outline btn-sm"
+                style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
+              >
+                {location.pathname === '/status' ? 'Apply Now' : 'Check Status'}
+              </Link>
+              <button
+                className={`mobile-toggle-btn ${mobileOpen ? 'is-open' : ''}`}
+                onClick={toggleMenu}
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileOpen}
+                type="button"
+              >
+                <span className="toggle-bar"></span>
+                <span className="toggle-bar"></span>
+                <span className="toggle-bar"></span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
