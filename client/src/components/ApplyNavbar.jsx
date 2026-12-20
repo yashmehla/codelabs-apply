@@ -192,7 +192,7 @@ export default function ApplyNavbar() {
             <a 
               href={mainSiteUrl} 
               className="btn-white" 
-              style={{ width: '100%', justifyContent: 'center', padding: '0.85rem' }}
+              style={{ width: '100%', justifyContent: 'center', padding: '0.7rem' }}
               onClick={closeMenu}
             >
               &larr; Return to Main Site
