@@ -326,7 +326,19 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 lineHeight: 1.6
               }}
             >
-              {stage.description}
+              <div>{stage.description}</div>
+              {stage.updatedAt && (
+                <div
+                  style={{
+                    marginTop: '0.45rem',
+                    fontSize: '0.76rem',
+                    fontFamily: 'var(--font-mono)',
+                    color: palette.badgeText
+                  }}
+                >
+                  {stage.timestampLabel || 'Updated on'}: {formatIstDateTime(stage.updatedAt, '')}
+                </div>
+              )}
             </div>
 
             {/* 4-Stage Visual Stepper */}

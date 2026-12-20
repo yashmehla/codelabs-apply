@@ -1307,6 +1307,26 @@ function resolvePublicStage(sub, activeConfig) {
   const hasEmail = (type) => logs.some((entry) => entry && entry.emailType === type);
   const status = sub.status || 'pending';
 
+  const history = Array.isArray(sub.history) ? sub.history : [];
+  const findLatestHistoryAt = (statuses) => {
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      const item = history[i];
+      if (item && statuses.includes(item.status) && item.at) {
+        return item.at;
+      }
+    }
+    return null;
+  };
+  const findLatestEmailAt = (type) => {
+    for (let i = logs.length - 1; i >= 0; i -= 1) {
+      const entry = logs[i];
+      if (entry && entry.emailType === type && entry.sentAt) {
+        return entry.sentAt;
+      }
+    }
+    return null;
+  };
+
   const interviewDetails = hasEmail('interview_invite')
     ? {
         date: activeConfig.interviewDate || '',
@@ -1322,6 +1342,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Your application has been received and is queued for initial review by the hiring team.',
       tone: 'neutral',
       step: 1,
+      timestampLabel: 'Submitted on',
+      updatedAt: sub.submittedAt || null,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1334,6 +1356,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Your application is currently being evaluated by the CodeLABS hiring team.',
       tone: 'warning',
       step: 2,
+      timestampLabel: 'Under review since',
+      updatedAt: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || sub.updatedAt || null,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1346,6 +1370,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Thank you for applying. Your application was not shortlisted for the interview round in this cohort.',
       tone: 'danger',
       step: 2,
+      timestampLabel: 'Updated on',
+      updatedAt: findLatestEmailAt('not_shortlisted') || findLatestHistoryAt(['not_shortlisted']) || sub.updatedAt || null,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1360,6 +1386,8 @@ function resolvePublicStage(sub, activeConfig) {
         description: 'Your interview attendance has been verified. Final results will be announced after interviews conclude.',
         tone: 'success',
         step: 3,
+        timestampLabel: 'Marked present on',
+        updatedAt: sub.attendance.markedAt || sub.updatedAt || null,
         tokenNumber,
         interviewDetails
       };
@@ -1371,6 +1399,8 @@ function resolvePublicStage(sub, activeConfig) {
         description: 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.',
         tone: 'success',
         step: 3,
+        timestampLabel: 'Invite sent on',
+        updatedAt: findLatestEmailAt('interview_invite') || findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
         tokenNumber: null,
         interviewDetails
       };
@@ -1381,6 +1411,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Congratulations! You have been shortlisted. Interview schedule details will be sent to your email soon.',
       tone: 'success',
       step: 3,
+      timestampLabel: 'Shortlisted on',
+      updatedAt: findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1393,6 +1425,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Congratulations! You have been selected to join CodeLABS. Check your inbox for onboarding details.',
       tone: 'success',
       step: 4,
+      timestampLabel: 'Selected on',
+      updatedAt: findLatestEmailAt('selected') || findLatestHistoryAt(['selected']) || sub.updatedAt || null,
       tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
       interviewDetails: null
     };
@@ -1405,6 +1439,8 @@ function resolvePublicStage(sub, activeConfig) {
       description: 'Thank you for interviewing with CodeLABS. Unfortunately, you were not selected for this cohort.',
       tone: 'danger',
       step: 4,
+      timestampLabel: 'Updated on',
+      updatedAt: findLatestEmailAt('not_selected') || findLatestHistoryAt(['not_selected']) || sub.updatedAt || null,
       tokenNumber: null,
       interviewDetails: null
     };
@@ -1416,6 +1452,8 @@ function resolvePublicStage(sub, activeConfig) {
     description: 'Your interview evaluation is currently in progress. Final decisions will be shared via email.',
     tone: 'warning',
     step: 3,
+    timestampLabel: 'In final review since',
+    updatedAt: sub.attendance?.markedAt || findLatestHistoryAt(['selected', 'not_selected', 'shortlist_confirmed']) || sub.updatedAt || null,
     tokenNumber: typeof sub.attendance?.tokenNumber === 'number' ? sub.attendance.tokenNumber : null,
     interviewDetails
   };
