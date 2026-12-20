@@ -300,6 +300,29 @@ function extractPhoneField(answers) {
   return byType ? String(byType.value).trim() : '';
 }
 
+function extractDomainField(answers) {
+  const isExperienceQuestion = (title) => /experience|level|proficiency|familiarity|skill|rating/i.test(title || '');
+  const nonExperience = answers.filter((a) => a && a.value && !isExperienceQuestion(a.title));
+
+  const exactById = nonExperience.find((a) => a.questionId === 'question_AArNge');
+  if (exactById) return String(exactById.value).trim();
+
+  const priorityPatterns = [
+    /domain\s*(applied|choice|preference|selected|of\s*interest)/i,
+    /^(primary|preferred|chosen|selected)?\s*(domain|track)\b/i,
+    /\bdomain\b/i,
+    /\btrack\b/i,
+    /\bteam\b/i,
+    /\brole\b/i,
+    /\binterest\b/i
+  ];
+  for (const pat of priorityPatterns) {
+    const match = nonExperience.find((a) => pat.test(a.title));
+    if (match) return String(match.value).trim();
+  }
+  return extractHighlightField(answers, [/domain/i, /track/i, /team/i, /department/i, /role/i, /interest/i]);
+}
+
 function normalizeSubmissions(questions, rawSubmissions, statusMap) {
   const questionMap = new Map();
   const orderedQuestions = [];
@@ -365,7 +388,7 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
         email: extractEmailField(answers),
         phone: extractPhoneField(answers),
         rollNo: extractHighlightField(answers, [/roll/i, /registration/i, /urn/i, /id\s*number/i]),
-        domain: extractHighlightField(answers, [/domain/i, /track/i, /team/i, /department/i, /role/i, /interest/i]),
+        domain: extractDomainField(answers),
         year: extractHighlightField(answers, [/year/i, /semester/i, /batch/i])
       },
       answers
