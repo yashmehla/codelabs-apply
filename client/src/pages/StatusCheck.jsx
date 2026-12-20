@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_COHORT_CONFIG } from '../config/cohort';
 import { formatIstDateTime } from '../utils/istTime';
 
@@ -149,48 +149,41 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
 
   return (
     <main className="section apply-section">
-      <div className="container" style={{ maxWidth: '760px' }}>
-        <div className="apply-hero">
+      <div className="container" style={{ maxWidth: '720px' }}>
+        <div className="apply-hero" style={{ marginBottom: '1.5rem' }}>
           <h1
             className="hero-title"
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 700,
               letterSpacing: '-0.03em',
-              fontSize: 'clamp(2rem, 5vw, 3.1rem)',
-              marginBottom: '0.7rem',
+              fontSize: 'clamp(2rem, 5vw, 3rem)',
+              marginBottom: '0.5rem',
               lineHeight: 1.1
             }}
           >
             Application <span style={{ color: 'var(--accent-red-bright)' }}>Status</span>
           </h1>
-          <p className="apply-subtitle">
-            Enter the exact email address and mobile number you used during submission to track your {cohortName} status.
+          <p className="apply-subtitle" style={{ fontSize: '0.94rem' }}>
+            {cohortName} and newer cohorts &bull; Enter the email and mobile number used during submission.
           </p>
         </div>
 
-        <div className="claude-card apply-card" style={{ marginBottom: '1.25rem' }}>
-          <div className="apply-status-bar">
-            <span className="status-dot is-open" />
-            <span className="apply-status-text">
-              Status Lookup &bull; CodeLABS {cohortName}
-            </span>
-          </div>
-
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.9rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+        <div className="claude-card apply-card" style={{ padding: '1.35rem' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', alignItems: 'end' }}>
               <div>
                 <label
                   htmlFor="status-email"
                   style={{
                     display: 'block',
-                    fontSize: '0.78rem',
+                    fontSize: '0.75rem',
                     fontFamily: 'var(--font-mono)',
-                    color: 'var(--text-secondary)',
-                    marginBottom: '0.4rem'
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.35rem'
                   }}
                 >
-                  Email Address
+                  EMAIL
                 </label>
                 <input
                   id="status-email"
@@ -202,10 +195,11 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   autoComplete="email"
                   style={{
                     width: '100%',
-                    padding: '0.7rem 0.85rem',
+                    height: '44px',
+                    padding: '0 0.85rem',
                     borderRadius: '8px',
                     border: '1px solid rgba(186, 230, 253, 0.16)',
-                    background: 'rgba(15, 23, 42, 0.72)',
+                    background: 'rgba(15, 23, 42, 0.65)',
                     color: 'var(--text-primary)',
                     fontSize: '16px',
                     outline: 'none'
@@ -218,13 +212,13 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   htmlFor="status-phone"
                   style={{
                     display: 'block',
-                    fontSize: '0.78rem',
+                    fontSize: '0.75rem',
                     fontFamily: 'var(--font-mono)',
-                    color: 'var(--text-secondary)',
-                    marginBottom: '0.4rem'
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.35rem'
                   }}
                 >
-                  Mobile Number
+                  MOBILE
                 </label>
                 <input
                   id="status-phone"
@@ -244,27 +238,41 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                   maxLength={14}
                   style={{
                     width: '100%',
-                    padding: '0.7rem 0.85rem',
+                    height: '44px',
+                    padding: '0 0.85rem',
                     borderRadius: '8px',
                     border: '1px solid rgba(186, 230, 253, 0.16)',
-                    background: 'rgba(15, 23, 42, 0.72)',
+                    background: 'rgba(15, 23, 42, 0.65)',
                     color: 'var(--text-primary)',
                     fontSize: '16px',
                     outline: 'none'
                   }}
                 />
               </div>
-            </div>
 
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              Note: Status tracking is available for <strong>Winter 2K27</strong> and subsequent cohorts only. Applications from earlier cycles are not available here.
-            </p>
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-white"
+                style={{
+                  height: '44px',
+                  padding: '0 1.35rem',
+                  fontSize: '0.9rem',
+                  fontWeight: 600,
+                  cursor: loading ? 'wait' : 'pointer',
+                  opacity: loading ? 0.75 : 1,
+                  width: '100%'
+                }}
+              >
+                {loading ? 'Checking...' : 'Check Status'}
+              </button>
+            </div>
 
             {error && (
               <div
                 role="alert"
                 style={{
-                  padding: '0.75rem 0.9rem',
+                  padding: '0.7rem 0.9rem',
                   borderRadius: '8px',
                   background: 'rgba(244, 63, 94, 0.12)',
                   border: '1px solid rgba(244, 63, 94, 0.3)',
@@ -275,38 +283,16 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 {error}
               </div>
             )}
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginTop: '0.15rem' }}>
-              <Link
-                to="/"
-                style={{
-                  fontSize: '0.84rem',
-                  color: 'var(--text-secondary)',
-                  textDecoration: 'none'
-                }}
-              >
-                &larr; Back to Application Portal
-              </Link>
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-white btn-sm"
-                style={{
-                  padding: '0.65rem 1.35rem',
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  cursor: loading ? 'wait' : 'pointer',
-                  opacity: loading ? 0.75 : 1
-                }}
-              >
-                {loading ? 'Checking...' : 'Check Status'}
-              </button>
-            </div>
           </form>
-        </div>
 
-        {result && stage && (
-          <div className="claude-card apply-card" style={{ padding: '1.5rem' }}>
+          {loading && !result && (
+            <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid rgba(186, 230, 253, 0.1)', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              Fetching application status...
+            </div>
+          )}
+
+          {result && stage && (
+            <div style={{ marginTop: '1.35rem', paddingTop: '1.35rem', borderTop: '1px solid rgba(186, 230, 253, 0.12)' }}>
             {/* Header: Candidate Name, Compact Meta, Status Pill */}
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '0.9rem' }}>
               <div>
@@ -453,8 +439,9 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 </div>
               </div>
             )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );
