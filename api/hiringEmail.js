@@ -398,12 +398,12 @@ function buildHiringEmailContent({
       <p style="margin: 0 0 22px 0; font-family: 'Inter', sans-serif; font-size: 14.5px; color: #3C3A36; line-height: 1.65;">
         Keep an eye on your inbox for your interview schedule, and keep your GitHub repositories or live projects ready to discuss.
       </p>
-      <div style="margin: 22px 0 8px 0; text-align: left;">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+      <div style="margin: 22px 0 8px 0; text-align: center;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
           <tr>
             <td align="center" style="border-radius: 9999px; background-color: #141413;">
-              <a href="https://thecodelabs.org" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 24px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
-                Visit CodeLABS &rarr;
+              <a href="https://apply.thecodelabs.org/status" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FAF9F5; background-color: #141413; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9999px; text-decoration: none; display: inline-block;">
+                Check Status &rarr;
               </a>
             </td>
           </tr>
