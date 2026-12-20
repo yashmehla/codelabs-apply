@@ -271,6 +271,12 @@ async function fetchAllTallySubmissions(formIdOverride) {
   return { formId, activeConfig, questions, submissions: allSubmissions };
 }
 
+function extractByExactTitle(answers, exactTitles) {
+  const lowered = exactTitles.map((t) => t.toLowerCase());
+  const match = answers.find((a) => a && a.value && lowered.includes(String(a.title || '').trim().toLowerCase()));
+  return match ? String(match.value).trim() : '';
+}
+
 function extractHighlightField(answers, patterns) {
   for (const pat of patterns) {
     const match = answers.find((a) => pat.test(a.title) && a.value);
@@ -280,6 +286,8 @@ function extractHighlightField(answers, patterns) {
 }
 
 function extractEmailField(answers) {
+  const exact = extractByExactTitle(answers, ['Institute Email ID', 'Email', 'Email Address']);
+  if (exact && /@/.test(exact)) return exact;
   const byTitle = extractHighlightField(answers, [/\bemail\b/i, /e-mail/i, /\bmail\b/i]);
   if (byTitle && /@/.test(byTitle)) return byTitle.trim();
   const byType = answers.find(
@@ -292,6 +300,8 @@ function extractEmailField(answers) {
 }
 
 function extractPhoneField(answers) {
+  const exact = extractByExactTitle(answers, ['Phone Number', 'Mobile Number', 'Phone', 'WhatsApp Number']);
+  if (exact) return exact;
   const byTitle = extractHighlightField(answers, [/phone/i, /mobile/i, /whatsapp/i, /contact/i]);
   if (byTitle) return String(byTitle).trim();
   const byType = answers.find(
@@ -301,26 +311,29 @@ function extractPhoneField(answers) {
 }
 
 function extractDomainField(answers) {
-  const isExperienceQuestion = (title) => /experience|level|proficiency|familiarity|skill|rating/i.test(title || '');
-  const nonExperience = answers.filter((a) => a && a.value && !isExperienceQuestion(a.title));
+  const exact = extractByExactTitle(answers, [
+    'Which domain do you want to choose as your primary focus?',
+    'Domain',
+    'Primary Domain',
+    'Domain Applied For'
+  ]);
+  if (exact) return exact;
 
-  const exactById = nonExperience.find((a) => a.questionId === 'question_AArNge');
-  if (exactById) return String(exactById.value).trim();
+  const isNonDomainQuestion = (title) => /experience|level|proficiency|familiarity|skill|rating|department/i.test(title || '');
+  const candidates = answers.filter((a) => a && a.value && !isNonDomainQuestion(a.title));
 
   const priorityPatterns = [
+    /which\s*domain/i,
+    /primary\s*focus/i,
     /domain\s*(applied|choice|preference|selected|of\s*interest)/i,
-    /^(primary|preferred|chosen|selected)?\s*(domain|track)\b/i,
     /\bdomain\b/i,
-    /\btrack\b/i,
-    /\bteam\b/i,
-    /\brole\b/i,
-    /\binterest\b/i
+    /\btrack\b/i
   ];
   for (const pat of priorityPatterns) {
-    const match = nonExperience.find((a) => pat.test(a.title));
+    const match = candidates.find((a) => pat.test(a.title));
     if (match) return String(match.value).trim();
   }
-  return extractHighlightField(answers, [/domain/i, /track/i, /team/i, /department/i, /role/i, /interest/i]);
+  return '';
 }
 
 function normalizeSubmissions(questions, rawSubmissions, statusMap) {
@@ -383,13 +396,18 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
       updatedAt: saved.updatedAt || null,
       summary: {
         name:
+          extractByExactTitle(answers, ['Full Name', 'Name']) ||
           extractHighlightField(answers, [/\bfull\s*name\b/i, /\bname\b/i, /first\s*name/i]) ||
           'Unnamed Candidate',
         email: extractEmailField(answers),
         phone: extractPhoneField(answers),
-        rollNo: extractHighlightField(answers, [/roll/i, /registration/i, /urn/i, /id\s*number/i]),
+        rollNo:
+          extractByExactTitle(answers, ['Roll No.', 'Roll No', 'Roll Number']) ||
+          extractHighlightField(answers, [/roll/i, /registration/i, /urn/i, /id\s*number/i]),
         domain: extractDomainField(answers),
-        year: extractHighlightField(answers, [/year/i, /semester/i, /batch/i])
+        year:
+          extractByExactTitle(answers, ['Year', 'Current Year']) ||
+          extractHighlightField(answers, [/year/i, /semester/i, /batch/i])
       },
       answers
     };

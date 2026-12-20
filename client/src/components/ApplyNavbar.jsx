@@ -138,7 +138,7 @@ export default function ApplyNavbar() {
               <div className="mobile-link-sub">
                 {location.pathname === '/status'
                   ? 'Submit your CodeLABS candidate application'
-                  : 'Track your recruitment stage via email & phone'}
+                  : 'Track your live application status'}
               </div>
             </Link>
 
