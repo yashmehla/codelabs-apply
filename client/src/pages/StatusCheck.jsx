@@ -306,60 +306,54 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
         </div>
 
         {result && stage && (
-          <div className="claude-card apply-card">
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.15rem' }}>
+          <div className="claude-card apply-card" style={{ padding: '1.5rem' }}>
+            {/* Header: Candidate Name, Compact Meta, Status Pill */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '0.9rem' }}>
               <div>
-                <div style={{ fontSize: '0.84rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                  ID: <span style={{ color: '#93c5fd', fontWeight: 500 }}>{result.applicationId}</span>
-                </div>
-                <h2 style={{ margin: 0, fontSize: 'clamp(1.35rem, 3.2vw, 1.65rem)', fontFamily: 'var(--font-display)', color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                <h2 style={{ margin: '0 0 0.3rem', fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)', fontFamily: 'var(--font-display)', color: 'var(--text-primary)', lineHeight: 1.2 }}>
                   {result.candidateName || `${result.cohortName} Application`}
                 </h2>
+                <div style={{ fontSize: '0.84rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+                  <span style={{ color: '#93c5fd' }}>{result.applicationId}</span>
+                  <span>&bull;</span>
+                  <span>{result.cohortName}</span>
+                </div>
               </div>
 
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.45rem 0.95rem',
+                  gap: '0.45rem',
+                  padding: '0.4rem 0.9rem',
                   borderRadius: '9999px',
-                  fontSize: '0.86rem',
+                  fontSize: '0.84rem',
                   fontWeight: 600,
                   background: palette.badgeBg,
                   border: `1px solid ${palette.badgeBorder}`,
                   color: palette.badgeText
                 }}
               >
-                <span
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: palette.dot
-                  }}
-                />
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: palette.dot }} />
                 {stage.label}
               </span>
             </div>
 
-            <p
-              style={{
-                margin: '0 0 1.4rem',
-                padding: '0.95rem 1.1rem',
-                borderRadius: '10px',
-                background: 'rgba(15, 23, 42, 0.55)',
-                border: '1px solid rgba(186, 230, 253, 0.1)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.98rem',
-                lineHeight: 1.6
-              }}
-            >
+            {result.domain && (
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: '0.75rem', lineHeight: 1.5 }}>
+                <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', marginRight: '0.5rem' }}>DOMAIN</span>
+                {result.domain}
+              </div>
+            )}
+
+            <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.6 }}>
               {stage.description}
             </p>
 
+            <div style={{ height: '1px', background: 'rgba(186, 230, 253, 0.1)', marginBottom: '1.25rem' }} />
+
             {/* Vertical Milestone Timeline */}
-            <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '1.4rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {TIMELINE_STEPS.map((item, idx) => {
                 const isLast = idx === TIMELINE_STEPS.length - 1;
                 const isCompleted = stage.step > item.step || (stage.step === 5 && !isRejected);
@@ -376,18 +370,17 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                 const displayTitle = isCurrent ? stage.label : item.title;
 
                 return (
-                  <div key={item.step} style={{ display: 'flex', gap: '0.95rem', alignItems: 'stretch' }}>
-                    {/* Left Node + Connector */}
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '26px', flexShrink: 0 }}>
+                  <div key={item.step} style={{ display: 'flex', gap: '0.9rem', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '24px', flexShrink: 0 }}>
                       <span
                         style={{
-                          width: '26px',
-                          height: '26px',
+                          width: '24px',
+                          height: '24px',
                           borderRadius: '50%',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '0.78rem',
+                          fontSize: '0.75rem',
                           fontWeight: 600,
                           fontFamily: 'var(--font-mono)',
                           background: isReached ? stepColor : 'transparent',
@@ -403,28 +396,27 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                           style={{
                             width: '1.5px',
                             flex: 1,
-                            minHeight: '22px',
-                            margin: '5px 0',
+                            minHeight: '20px',
+                            margin: '4px 0',
                             background: stage.step > item.step ? 'rgba(16, 185, 129, 0.65)' : 'rgba(148, 163, 184, 0.18)'
                           }}
                         />
                       )}
                     </div>
 
-                    {/* Right Milestone Content */}
                     <div
                       style={{
                         flex: 1,
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '0.2rem',
-                        paddingTop: '0.1rem',
-                        paddingBottom: isLast ? 0 : '1.1rem'
+                        gap: '0.15rem',
+                        paddingTop: '0.05rem',
+                        paddingBottom: isLast ? 0 : '1rem'
                       }}
                     >
                       <span
                         style={{
-                          fontSize: '1rem',
+                          fontSize: '0.98rem',
                           fontWeight: isCurrent ? 600 : isReached ? 500 : 400,
                           color: isCurrent ? palette.badgeText : isReached ? 'var(--text-primary)' : 'var(--text-muted)',
                           lineHeight: 1.35
@@ -433,13 +425,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                         {displayTitle}
                       </span>
                       {isReached && stepTime && (
-                        <span
-                          style={{
-                            fontSize: '0.82rem',
-                            fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-muted)'
-                          }}
-                        >
+                        <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
                           {formatIstDateTime(stepTime, '')}
                         </span>
                       )}
@@ -449,56 +435,18 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
               })}
             </div>
 
-            {/* Metadata Grid */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-                gap: '1rem',
-                padding: '1.1rem',
-                borderRadius: '10px',
-                background: 'rgba(15, 23, 42, 0.55)',
-                border: '1px solid rgba(186, 230, 253, 0.08)'
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>COHORT</div>
-                <div style={{ fontSize: '1.02rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.4 }}>
-                  {result.cohortName}
-                </div>
-              </div>
-              {result.submittedAt && (
-                <div>
-                  <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>SUBMITTED AT</div>
-                  <div style={{ fontSize: '1.02rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.4 }}>
-                    {formatIstDateTime(result.submittedAt, '')}
-                  </div>
-                </div>
-              )}
-              {result.domain && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', letterSpacing: '0.04em' }}>DOMAIN</div>
-                  <div style={{ fontSize: '1rem', color: 'var(--text-primary)', fontWeight: 500, marginTop: '0.25rem', lineHeight: 1.5 }}>
-                    {result.domain}
-                  </div>
-                </div>
-              )}
-            </div>
-
             {stage.interviewDetails && (stage.interviewDetails.date || stage.interviewDetails.time || stage.interviewDetails.venue) && (
               <div
                 style={{
-                  marginTop: '0.9rem',
-                  padding: '0.9rem',
-                  borderRadius: '10px',
-                  background: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.24)'
+                  marginTop: '1.25rem',
+                  paddingTop: '1rem',
+                  borderTop: '1px solid rgba(186, 230, 253, 0.1)'
                 }}
               >
-                <div style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#6ee7b7', fontWeight: 600, marginBottom: '0.4rem' }}>
+                <div style={{ fontSize: '0.78rem', fontFamily: 'var(--font-mono)', color: '#6ee7b7', fontWeight: 600, marginBottom: '0.45rem' }}>
                   INTERVIEW SCHEDULE
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem 1.25rem', fontSize: '0.94rem', color: 'var(--text-primary)' }}>
                   {stage.interviewDetails.date && <span><strong>Date:</strong> {stage.interviewDetails.date}</span>}
                   {stage.interviewDetails.time && <span><strong>Time:</strong> {stage.interviewDetails.time}</span>}
                   {stage.interviewDetails.venue && <span><strong>Venue:</strong> {stage.interviewDetails.venue}</span>}
