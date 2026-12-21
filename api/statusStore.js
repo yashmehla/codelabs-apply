@@ -13,6 +13,24 @@ const ALLOWED_STATUSES = [
 ];
 
 const STAFF_ROLES = ['hiring_team', 'admin'];
+const LEGACY_FALL_2026_FORM_ID = 'fall-2k26-phase2';
+const LEGACY_INTERVIEW_SENT_AT = '2026-12-20T13:14:00.000Z';
+
+function withLegacyInviteDefault(formId, emailLogs) {
+  const logs = Array.isArray(emailLogs) ? [...emailLogs] : [];
+  if (
+    formId === LEGACY_FALL_2026_FORM_ID &&
+    !logs.some((entry) => entry && entry.emailType === 'interview_invite')
+  ) {
+    logs.unshift({
+      emailType: 'interview_invite',
+      resendId: 'legacy-sent',
+      includeNote: false,
+      sentAt: LEGACY_INTERVIEW_SENT_AT
+    });
+  }
+  return logs;
+}
 
 const TMP_FILE = path.join('/tmp', 'codelabs-hiring-store-v2.json');
 
@@ -254,7 +272,7 @@ async function getAllStatuses(formId) {
           note: doc.note || '',
           reviewedBy: doc.reviewedBy || '',
           history: Array.isArray(doc.history) ? doc.history : [],
-          emailLogs: Array.isArray(doc.emailLogs) ? doc.emailLogs : [],
+          emailLogs: withLegacyInviteDefault(formId, doc.emailLogs),
           attendance: doc.attendance
             ? {
                 present: Boolean(doc.attendance.present),
@@ -277,7 +295,11 @@ async function getAllStatuses(formId) {
   const prefix = `${formId}:`;
   for (const [key, val] of Object.entries(tmp.reviews || {})) {
     if (key.startsWith(prefix)) {
-      map[key.slice(prefix.length)] = val;
+      const rec = val || {};
+      map[key.slice(prefix.length)] = {
+        ...rec,
+        emailLogs: withLegacyInviteDefault(formId, rec.emailLogs)
+      };
     }
   }
   return { statuses: map, storageMode: 'ephemeral' };
@@ -1027,6 +1049,15 @@ async function importLegacyCandidates(formId, rows, defaultStatus = 'shortlist_c
                 by: 'system',
                 role: 'superadmin',
                 at: now
+              }
+            ],
+            emailLogs: [
+              {
+                emailType: 'interview_invite',
+                to: row.email,
+                resendId: 'legacy-sent',
+                includeNote: false,
+                sentAt: new Date(LEGACY_INTERVIEW_SENT_AT)
               }
             ],
             updatedAt: now
