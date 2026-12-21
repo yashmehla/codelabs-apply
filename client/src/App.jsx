@@ -13,7 +13,10 @@ export default function App() {
   const [cohortConfig, setCohortConfig] = useState(DEFAULT_COHORT_CONFIG);
   const [configLoading, setConfigLoading] = useState(true);
   const location = useLocation();
-  const isManageRoute = location.pathname === '/manage' || location.pathname.startsWith('/manage/');
+  const isManageRoute =
+    location.pathname === '/manage' ||
+    location.pathname.startsWith('/manage/') ||
+    location.pathname === '/manageold';
   const isStatusRoute = location.pathname === '/status';
 
   const loadCohortConfig = useCallback(async () => {
@@ -39,7 +42,9 @@ export default function App() {
   }, [loadCohortConfig]);
 
   useEffect(() => {
-    if (isManageRoute) {
+    if (location.pathname === '/manageold') {
+      document.title = 'Fall 2K26 Phase 2 Dashboard • CodeLABS';
+    } else if (isManageRoute) {
       document.title = `Management Dashboard • ${cohortConfig.cohortName} • CodeLABS`;
     } else if (isStatusRoute) {
       document.title = `Check Status • ${cohortConfig.cohortName} • CodeLABS`;
@@ -69,6 +74,16 @@ export default function App() {
             path="/manage"
             element={
               <ManagePortal
+                cohortConfig={cohortConfig}
+                onConfigUpdated={handleConfigUpdated}
+              />
+            }
+          />
+          <Route
+            path="/manageold"
+            element={
+              <ManagePortal
+                legacyMode={true}
                 cohortConfig={cohortConfig}
                 onConfigUpdated={handleConfigUpdated}
               />

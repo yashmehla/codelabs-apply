@@ -29,6 +29,7 @@ let mongooseModule = null;
 let HiringReviewModel = null;
 let HiringConfigModel = null;
 let HiringUserModel = null;
+let HiringLegacyCandidateModel = null;
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -193,6 +194,28 @@ async function getModels() {
       m.models.HiringConfig || m.model('HiringConfig', configSchema);
   }
 
+  if (!HiringLegacyCandidateModel) {
+    const legacySchema = new m.Schema(
+      {
+        formId: { type: String, required: true, index: true },
+        submissionId: { type: String, required: true, index: true },
+        serialNo: { type: String, default: '' },
+        name: { type: String, default: '' },
+        rollNo: { type: String, default: '' },
+        phone: { type: String, default: '' },
+        email: { type: String, default: '' },
+        year: { type: String, default: '' },
+        domain: { type: String, default: '' },
+        createdAt: { type: Date, default: Date.now }
+      },
+      { collection: 'hiring_legacy_candidates' }
+    );
+    legacySchema.index({ formId: 1, submissionId: 1 }, { unique: true });
+
+    HiringLegacyCandidateModel =
+      m.models.HiringLegacyCandidate || m.model('HiringLegacyCandidate', legacySchema);
+  }
+
   if (!HiringUserModel) {
     const userSchema = new m.Schema(
       {
@@ -213,7 +236,7 @@ async function getModels() {
       m.models.HiringUser || m.model('HiringUser', userSchema);
   }
 
-  return { HiringReviewModel, HiringConfigModel, HiringUserModel, mongoose: m };
+  return { HiringReviewModel, HiringConfigModel, HiringUserModel, HiringLegacyCandidateModel, mongoose: m };
 }
 
 /**
@@ -934,6 +957,114 @@ async function markCandidateAttendance(formId, cohortSlug, submissionId, present
   return { record: { submissionId, ...nextRecord }, storageMode: 'ephemeral' };
 }
 
+async function getLegacyCandidates(formId) {
+  const models = await getModels();
+  if (models && models.HiringLegacyCandidateModel) {
+    const docs = await models.HiringLegacyCandidateModel.find({ formId }).lean();
+    return { candidates: docs, storageMode: 'mongodb' };
+  }
+  const tmp = loadTmpStore();
+  const list = (tmp.legacyCandidates && tmp.legacyCandidates[formId]) || [];
+  return { candidates: list, storageMode: 'ephemeral' };
+}
+
+async function importLegacyCandidates(formId, rows, defaultStatus = 'shortlist_confirmed') {
+  const now = new Date();
+  const cleanRows = (Array.isArray(rows) ? rows : [])
+    .map((r) => ({
+      formId,
+      submissionId: String(r.submissionId || '').trim(),
+      serialNo: String(r.serialNo || '').trim(),
+      name: String(r.name || '').trim(),
+      rollNo: String(r.rollNo || '').trim(),
+      phone: String(r.phone || '').trim(),
+      email: String(r.email || '').trim(),
+      year: String(r.year || '').trim(),
+      domain: String(r.domain || '').trim()
+    }))
+    .filter((r) => r.submissionId);
+
+  if (cleanRows.length === 0) {
+    return { imported: 0, storageMode: 'none' };
+  }
+
+  const models = await getModels();
+  if (models && models.HiringLegacyCandidateModel) {
+    const candidateOps = cleanRows.map((row) => ({
+      updateOne: {
+        filter: { formId, submissionId: row.submissionId },
+        update: {
+          $set: {
+            serialNo: row.serialNo,
+            name: row.name,
+            rollNo: row.rollNo,
+            phone: row.phone,
+            email: row.email,
+            year: row.year,
+            domain: row.domain
+          },
+          $setOnInsert: { formId, submissionId: row.submissionId, createdAt: now }
+        },
+        upsert: true
+      }
+    }));
+
+    const reviewOps = cleanRows.map((row) => ({
+      updateOne: {
+        filter: { formId, submissionId: row.submissionId },
+        update: {
+          $setOnInsert: {
+            formId,
+            submissionId: row.submissionId,
+            cohortSlug: 'fall-2k26',
+            status: ALLOWED_STATUSES.includes(defaultStatus) ? defaultStatus : 'shortlist_confirmed',
+            note: 'Imported from Fall 2K26 Phase 2 shortlist',
+            reviewedBy: 'system',
+            history: [
+              {
+                status: ALLOWED_STATUSES.includes(defaultStatus) ? defaultStatus : 'shortlist_confirmed',
+                note: 'Imported from Fall 2K26 Phase 2 shortlist',
+                by: 'system',
+                role: 'superadmin',
+                at: now
+              }
+            ],
+            updatedAt: now
+          }
+        },
+        upsert: true
+      }
+    }));
+
+    await Promise.all([
+      models.HiringLegacyCandidateModel.bulkWrite(candidateOps, { ordered: false }),
+      models.HiringReviewModel.bulkWrite(reviewOps, { ordered: false })
+    ]);
+    return { imported: cleanRows.length, storageMode: 'mongodb' };
+  }
+
+  const tmp = loadTmpStore();
+  tmp.legacyCandidates = tmp.legacyCandidates || {};
+  tmp.legacyCandidates[formId] = cleanRows;
+  tmp.reviews = tmp.reviews || {};
+  for (const row of cleanRows) {
+    const key = `${formId}:${row.submissionId}`;
+    if (!tmp.reviews[key]) {
+      tmp.reviews[key] = {
+        status: ALLOWED_STATUSES.includes(defaultStatus) ? defaultStatus : 'shortlist_confirmed',
+        note: 'Imported from Fall 2K26 Phase 2 shortlist',
+        reviewedBy: 'system',
+        history: [],
+        emailLogs: [],
+        attendance: { present: false, tokenNumber: null, markedAt: null, markedBy: '' },
+        updatedAt: now.toISOString()
+      };
+    }
+  }
+  saveTmpStore(tmp);
+  return { imported: cleanRows.length, storageMode: 'ephemeral' };
+}
+
 module.exports = {
   ALLOWED_STATUSES,
   STAFF_ROLES,
@@ -942,6 +1073,8 @@ module.exports = {
   setCandidateStatus,
   recordCandidateEmailLog,
   markCandidateAttendance,
+  getLegacyCandidates,
+  importLegacyCandidates,
   getActiveCohortConfig,
   saveActiveCohortConfig,
   saveInterviewDefaults,

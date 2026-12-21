@@ -15,6 +15,8 @@ const {
   setCandidateStatus,
   recordCandidateEmailLog,
   markCandidateAttendance,
+  getLegacyCandidates,
+  importLegacyCandidates,
   getActiveCohortConfig,
   saveActiveCohortConfig,
   saveInterviewDefaults,
@@ -35,7 +37,18 @@ dotenv.config();
 const app = express();
 const DEFAULT_FORM_ID = 'e5aP7o';
 const DEFAULT_COHORT_NAME = 'Winter 2K27';
+const LEGACY_FALL_2026_FORM_ID = 'fall-2k26-phase2';
+const LEGACY_FALL_2026_COHORT_NAME = 'Fall 2K26';
 const TALLY_API_BASE = 'https://api.tally.so';
+
+const LEGACY_QUESTIONS = [
+  { id: 'legacy_name', title: 'Full Name', type: 'INPUT_TEXT' },
+  { id: 'legacy_roll', title: 'Roll No.', type: 'INPUT_TEXT' },
+  { id: 'legacy_phone', title: 'Phone Number', type: 'INPUT_PHONE_NUMBER' },
+  { id: 'legacy_email', title: 'Institute Email ID', type: 'INPUT_EMAIL' },
+  { id: 'legacy_year', title: 'Year', type: 'DROPDOWN' },
+  { id: 'legacy_domain', title: 'Which domain do you want to choose as your primary focus?', type: 'DROPDOWN' }
+];
 
 app.use(
   cors({
@@ -224,15 +237,45 @@ function formatAnswerValue(raw, formatted) {
 }
 
 async function fetchAllTallySubmissions(formIdOverride) {
+  const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+  const formId = cleanEnv(formIdOverride) || activeConfig.tallyFormId;
+
+  if (formId === LEGACY_FALL_2026_FORM_ID) {
+    const { candidates } = await getLegacyCandidates(formId);
+    const submissions = candidates.map((c) => ({
+      id: c.submissionId,
+      respondentId: c.submissionId,
+      isCompleted: true,
+      submittedAt: c.createdAt ? new Date(c.createdAt).toISOString() : new Date('2026-10-01T10:00:00.000Z').toISOString(),
+      responses: [
+        { questionId: 'legacy_name', answer: c.name || '', formattedAnswer: c.name || '' },
+        { questionId: 'legacy_roll', answer: c.rollNo || '', formattedAnswer: c.rollNo || '' },
+        { questionId: 'legacy_phone', answer: c.phone || '', formattedAnswer: c.phone || '' },
+        { questionId: 'legacy_email', answer: c.email || '', formattedAnswer: c.email || '' },
+        { questionId: 'legacy_year', answer: c.year || '', formattedAnswer: c.year || '' },
+        { questionId: 'legacy_domain', answer: c.domain || '', formattedAnswer: c.domain || '' }
+      ]
+    }));
+    return {
+      formId,
+      activeConfig: {
+        ...activeConfig,
+        cohortName: LEGACY_FALL_2026_COHORT_NAME,
+        tallyFormId: LEGACY_FALL_2026_FORM_ID,
+        interviewDate: '11 January 2027',
+        interviewTime: '2:30 PM IST'
+      },
+      questions: LEGACY_QUESTIONS,
+      submissions
+    };
+  }
+
   const apiKey = cleanEnv(process.env.TALLY_API_KEY);
   if (!apiKey) {
     const err = new Error('Server misconfiguration: TALLY_API_KEY environment variable is not set.');
     err.statusCode = 500;
     throw err;
   }
-
-  const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
-  const formId = cleanEnv(formIdOverride) || activeConfig.tallyFormId;
   const allSubmissions = [];
   let questions = [];
   let page = 1;
@@ -854,7 +897,11 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
 
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
-    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+    const effectiveCohortName =
+      targetFormId === LEGACY_FALL_2026_FORM_ID
+        ? LEGACY_FALL_2026_COHORT_NAME
+        : activeConfig.cohortName;
+    const cohortSlug = slugifyCohort(effectiveCohortName);
     const currentReview = await getCandidateReview(targetFormId, submissionId);
     const currentStatus = currentReview.status || 'pending';
 
@@ -948,6 +995,10 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
           if (!contact.email) {
             emailResult = { sent: false, error: 'Candidate email address not found in submission.' };
           } else {
+            const effectiveCohortName =
+              targetFormId === LEGACY_FALL_2026_FORM_ID
+                ? LEGACY_FALL_2026_COHORT_NAME
+                : activeConfig.cohortName;
             const useNote = status === 'not_shortlisted' && Boolean(includeNoteInEmail);
             const sentInfo = await sendHiringEmail({
               to: contact.email,
@@ -955,7 +1006,7 @@ app.patch('/api/manage/status', requireAuth, async (req, res) => {
               candidateName: contact.name,
               applicationId: submissionId,
               domain: contact.domain,
-              cohortName: activeConfig.cohortName,
+              cohortName: effectiveCohortName,
               note: result.record.note || '',
               includeNote: useNote
             });
@@ -1043,7 +1094,11 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
 
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
-    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+    const effectiveCohortName =
+      targetFormId === LEGACY_FALL_2026_FORM_ID
+        ? LEGACY_FALL_2026_COHORT_NAME
+        : activeConfig.cohortName;
+    const cohortSlug = slugifyCohort(effectiveCohortName);
 
     let savedConfig = activeConfig;
     if (emailType === 'interview_invite' && saveAsDefaultInterviewConfig) {
@@ -1099,7 +1154,7 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
         candidateName: candidateName || 'Candidate',
         applicationId: submissionId,
         domain: candidateDomain,
-        cohortName: activeConfig.cohortName,
+        cohortName: effectiveCohortName,
         note: allowNote ? reviewRec.note || '' : '',
         includeNote: allowNote,
         interviewDate: interviewDate || savedConfig.interviewDate || '',
@@ -1146,6 +1201,41 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
   }
 });
 
+// Import legacy CSV candidates (Superadmin only)
+app.post('/api/manage/legacy-import', requireAuth, async (req, res) => {
+  try {
+    if (!req.user || req.user.role !== 'superadmin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only Superadmin can import legacy cohort candidates.'
+      });
+    }
+
+    const { formId: bodyFormId, candidates } = req.body || {};
+    const targetFormId = cleanEnv(bodyFormId) || LEGACY_FALL_2026_FORM_ID;
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No candidate rows found in the uploaded CSV.'
+      });
+    }
+
+    const result = await importLegacyCandidates(targetFormId, candidates, 'shortlist_confirmed');
+    return res.json({
+      success: true,
+      formId: targetFormId,
+      imported: result.imported,
+      storageMode: result.storageMode
+    });
+  } catch (err) {
+    console.error('[POST /api/manage/legacy-import]', err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to import legacy candidates.'
+    });
+  }
+});
+
 // Mark interview attendance via QR scan or manual Application ID (Hiring Team, Admin, Superadmin)
 app.post('/api/manage/attendance', requireAuth, async (req, res) => {
   try {
@@ -1157,7 +1247,11 @@ app.post('/api/manage/attendance', requireAuth, async (req, res) => {
 
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const targetFormId = cleanEnv(bodyFormId) || activeConfig.tallyFormId;
-    const cohortSlug = slugifyCohort(activeConfig.cohortName);
+    const effectiveCohortName =
+      targetFormId === LEGACY_FALL_2026_FORM_ID
+        ? LEGACY_FALL_2026_COHORT_NAME
+        : activeConfig.cohortName;
+    const cohortSlug = slugifyCohort(effectiveCohortName);
 
     const { questions, submissions: rawSubmissions } = await fetchAllTallySubmissions(targetFormId);
     const { statuses } = await getAllStatuses(targetFormId);

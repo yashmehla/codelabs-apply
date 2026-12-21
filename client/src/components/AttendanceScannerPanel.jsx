@@ -5,6 +5,7 @@ import { formatIstDateTime } from '../utils/istTime';
 export default function AttendanceScannerPanel({
   submissions,
   authToken,
+  formId,
   onAttendanceUpdated,
   onOpenCandidate,
   showToast
@@ -71,7 +72,7 @@ export default function AttendanceScannerPanel({
           'Content-Type': 'application/json',
           'x-management-key': authToken
         },
-        body: JSON.stringify({ submissionId, present })
+        body: JSON.stringify({ submissionId, present, ...(formId ? { formId } : {}) })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {

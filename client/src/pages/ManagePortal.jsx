@@ -92,7 +92,48 @@ async function parseJsonSafe(res) {
   }
 }
 
-export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onConfigUpdated }) {
+const LEGACY_FALL_2026_FORM_ID = 'fall-2k26-phase2';
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"' && clean[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && clean[i + 1] === '\n') i += 1;
+      row.push(cell.trim());
+      if (row.some((v) => v !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((v) => v !== '')) rows.push(row);
+  }
+  return rows;
+}
+
+export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onConfigUpdated, legacyMode = false }) {
   const [authToken, setAuthToken] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [currentUser, setCurrentUser] = useState(null);
   const [usernameInput, setUsernameInput] = useState('');
@@ -107,6 +148,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const [stats, setStats] = useState(null);
   const [storageMode, setStorageMode] = useState('');
   const [formId, setFormId] = useState('');
+  const [importingCsv, setImportingCsv] = useState(false);
+  const legacyCsvInputRef = useRef(null);
 
   // Superadmin Cohort Settings Modal
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -185,12 +228,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     return () => clearTimeout(t);
   }, [toast]);
 
+  const effectiveFormId = legacyMode ? LEGACY_FALL_2026_FORM_ID : '';
+
   const fetchData = useCallback(async (tokenToUse, { silent = false } = {}) => {
     if (!tokenToUse) return;
     if (!silent) setLoading(true);
     setFetchError('');
     try {
-      const res = await fetch('/api/manage/submissions', {
+      const qs = effectiveFormId ? `?formId=${encodeURIComponent(effectiveFormId)}` : '';
+      const res = await fetch(`/api/manage/submissions${qs}`, {
         headers: { 'x-management-key': tokenToUse }
       });
       if (res.status === 401) {
@@ -214,11 +260,12 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         setCurrentUser(data.user);
         if (!hasSetDefaultTabRef.current) {
           hasSetDefaultTabRef.current = true;
-          if (data.user.role === 'hiring_team') setStatusFilter('pending');
+          if (legacyMode) setStatusFilter('shortlist_confirmed');
+          else if (data.user.role === 'hiring_team') setStatusFilter('pending');
           else setStatusFilter('admin_queue');
         }
       }
-      if (data.cohortConfig) {
+      if (data.cohortConfig && !legacyMode) {
         setCfgName(data.cohortConfig.cohortName || 'Winter 2K27');
         setCfgFormId(data.cohortConfig.tallyFormId || 'e5aP7o');
         setCfgOpen(data.cohortConfig.intakesOpen !== false);
@@ -235,7 +282,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [effectiveFormId, legacyMode]);
 
   useEffect(() => {
     if (authToken) {
@@ -247,7 +294,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
   const syncReviewsOnly = useCallback(async () => {
     if (!authToken || !isAuthed || document.visibilityState !== 'visible') return;
     try {
-      const res = await fetch('/api/manage/reviews-sync', {
+      const qs = effectiveFormId ? `?formId=${encodeURIComponent(effectiveFormId)}` : '';
+      const res = await fetch(`/api/manage/reviews-sync${qs}`, {
         headers: { 'x-management-key': authToken }
       });
       if (!res.ok) return;
@@ -446,7 +494,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               email: targetSub.summary?.email || '',
               domain: targetSub.summary?.domain || ''
             }
-          : undefined
+          : undefined,
+        ...(effectiveFormId ? { formId: effectiveFormId } : {})
       };
 
       const res = await fetch('/api/manage/status', {
@@ -554,7 +603,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   email: targetSub.summary?.email || '',
                   domain: targetSub.summary?.domain || ''
                 }
-              : undefined
+              : undefined,
+            ...(effectiveFormId ? { formId: effectiveFormId } : {})
           })
         });
         const data = await parseJsonSafe(res);
@@ -711,6 +761,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
           'x-management-key': authToken
         },
         body: JSON.stringify({
+          ...(effectiveFormId ? { formId: effectiveFormId } : {}),
           emailType: emailModal.emailType,
           includeNote: Boolean(emailIncludeNote),
           interviewDate: ivDate,
@@ -799,7 +850,8 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
     };
     const suffix = suffixMap[normalizedStatus] || 'Applicants';
     try {
-      const res = await fetch(`/api/manage/export?status=${encodeURIComponent(normalizedStatus)}`, {
+      const formParam = effectiveFormId ? `&formId=${encodeURIComponent(effectiveFormId)}` : '';
+      const res = await fetch(`/api/manage/export?status=${encodeURIComponent(normalizedStatus)}${formParam}`, {
         headers: { 'x-management-key': authToken }
       });
       if (!res.ok) {
@@ -1583,11 +1635,75 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               </button>
             </div>
             <h1 className="dash-heading manage-page-title">
-              {cohortConfig.cohortName} <span className="dash-heading-sub">Hiring Dashboard</span>
+              {legacyMode ? 'Fall 2K26' : cohortConfig.cohortName}{' '}
+              <span className="dash-heading-sub">{legacyMode ? 'Phase 2 Legacy Dashboard' : 'Hiring Dashboard'}</span>
             </h1>
           </div>
 
           <div className="manage-header-actions">
+            {legacyMode && isSuperadmin && (
+              <>
+                <input
+                  ref={legacyCsvInputRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setImportingCsv(true);
+                    try {
+                      const text = await file.text();
+                      const rows = parseCsvRows(text);
+                      if (rows.length < 2) throw new Error('CSV has no candidate rows.');
+                      const headers = rows[0].map((h) => h.toLowerCase());
+                      const idxOf = (pats) => headers.findIndex((h) => pats.some((p) => p.test(h)));
+                      const iSerial = idxOf([/s\.\s*no/i, /serial/i]);
+                      const iId = idxOf([/submission\s*id/i, /^id$/i]);
+                      const iName = idxOf([/name/i]);
+                      const iRoll = idxOf([/roll/i]);
+                      const iPhone = idxOf([/phone/i, /mobile/i]);
+                      const iEmail = idxOf([/email/i]);
+                      const iYear = idxOf([/year/i]);
+                      const iDomain = idxOf([/domain/i]);
+                      if (iId < 0) throw new Error('CSV must include a "Submission ID" column.');
+                      const candidates = rows.slice(1).map((r) => ({
+                        serialNo: iSerial >= 0 ? r[iSerial] || '' : '',
+                        submissionId: r[iId] || '',
+                        name: iName >= 0 ? r[iName] || '' : '',
+                        rollNo: iRoll >= 0 ? r[iRoll] || '' : '',
+                        phone: iPhone >= 0 ? r[iPhone] || '' : '',
+                        email: iEmail >= 0 ? r[iEmail] || '' : '',
+                        year: iYear >= 0 ? r[iYear] || '' : '',
+                        domain: iDomain >= 0 ? r[iDomain] || '' : ''
+                      })).filter((c) => c.submissionId);
+                      const res = await fetch('/api/manage/legacy-import', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'x-management-key': authToken },
+                        body: JSON.stringify({ formId: LEGACY_FALL_2026_FORM_ID, candidates })
+                      });
+                      const data = await parseJsonSafe(res);
+                      if (!res.ok || !data.success) throw new Error(data.message || 'Import failed.');
+                      showToast('success', `Imported ${data.imported} Fall 2K26 candidates.`);
+                      fetchData(authToken);
+                    } catch (err) {
+                      showToast('error', err.message || 'Failed to import CSV.');
+                    } finally {
+                      setImportingCsv(false);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={importingCsv}
+                  onClick={() => legacyCsvInputRef.current?.click()}
+                  className="manage-btn"
+                >
+                  {importingCsv ? 'Importing...' : 'Import CSV'}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => setShowAnalytics((v) => !v)}
@@ -1613,13 +1729,15 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                 >
                   Team &amp; Permissions
                 </button>
-                <button
-                  type="button"
-                  onClick={openSettingsModal}
-                  className="manage-btn"
-                >
-                  Cohort Settings
-                </button>
+                {!legacyMode && (
+                  <button
+                    type="button"
+                    onClick={openSettingsModal}
+                    className="manage-btn"
+                  >
+                    Cohort Settings
+                  </button>
+                )}
               </>
             )}
             <button
@@ -2138,6 +2256,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
             <AttendanceScannerPanel
               submissions={submissions}
               authToken={authToken}
+              formId={effectiveFormId || undefined}
               showToast={showToast}
               onOpenCandidate={openCandidateModal}
               onAttendanceUpdated={(rec) => {
