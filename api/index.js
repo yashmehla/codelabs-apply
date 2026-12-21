@@ -246,7 +246,7 @@ async function fetchAllTallySubmissions(formIdOverride) {
       id: c.submissionId,
       respondentId: c.submissionId,
       isCompleted: true,
-      submittedAt: c.createdAt ? new Date(c.createdAt).toISOString() : new Date('2026-10-01T10:00:00.000Z').toISOString(),
+      submittedAt: null,
       responses: [
         { questionId: 'legacy_name', answer: c.name || '', formattedAnswer: c.name || '' },
         { questionId: 'legacy_roll', answer: c.rollNo || '', formattedAnswer: c.rollNo || '' },
@@ -1463,10 +1463,11 @@ function resolvePublicStage(sub, activeConfig) {
     return null;
   };
 
+  const isLegacyCohort = activeConfig?.tallyFormId === LEGACY_FALL_2026_FORM_ID;
   const stepTimestamps = {
-    1: sub.submittedAt || null,
-    2: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || null,
-    3: findLatestHistoryAt(['shortlist_confirmed']) || null,
+    1: isLegacyCohort ? null : sub.submittedAt || null,
+    2: isLegacyCohort ? null : findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || null,
+    3: isLegacyCohort ? null : findLatestHistoryAt(['shortlist_confirmed']) || null,
     4: findLatestEmailAt('interview_invite') || findLatestEmailAt('interview_qr_pass') || sub.attendance?.markedAt || null,
     5:
       findLatestEmailAt('selected') ||

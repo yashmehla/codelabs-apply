@@ -588,6 +588,7 @@ function buildHiringEmailContent({
             </td>
           </tr>
         </table>
+        <div style="height: 20px; line-height: 20px; font-size: 20px;">&nbsp;</div>
       ` : ''}
       ${scheduleParts.length > 0 ? `
         <p style="margin: 0 0 14px 0; font-family: 'Inter', sans-serif; font-size: 13.5px; color: #4A4843; line-height: 1.55;">
