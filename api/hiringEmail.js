@@ -544,6 +544,82 @@ function buildHiringEmailContent({
     return { subject, html };
   }
 
+  if (type === 'interview_qr_pass') {
+    const dateStr = String(interviewDate || '').trim();
+    const timeStr = String(interviewTime || '').trim();
+    const venueStr = String(interviewVenue || '').trim();
+    const customMsg = String(customMessage || '').trim();
+    const scheduleParts = [dateStr, timeStr, venueStr].filter(Boolean);
+    const subject = `Your Interview Check-In QR Pass - CodeLABS (${safeCohort})`;
+    const bodyHtml = `
+      <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
+        <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
+        <p style="margin: 0 0 18px 0;">Following up on your scheduled technical interview for <strong>CodeLABS (${escapeHtml(safeCohort)})</strong>, here is your personal <strong>QR Check-In Pass</strong> for quick verification and token assignment at the venue.</p>
+      </div>
+      ${buildDocketCard({
+        candidateName: safeName,
+        applicationId: safeId,
+        domain: safeDomain,
+        stageText: 'Round 2: QR Check-In Pass',
+        stageColor: '#38BDF8',
+        docketBadge: 'ENTRY PASS',
+        docketBadgeColor: '#38BDF8'
+      })}
+      ${safeId ? `
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="dm-card-bar" style="background-color: #F4F2EB; background-image: linear-gradient(#F4F2EB, #F4F2EB); border: 1px solid #EAE7DC; border-radius: 12px; margin: 0 0 18px 0; overflow: hidden;">
+          <tr>
+            <td align="center" style="padding: 20px 18px;">
+              <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #0284C7; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;">
+                INTERVIEW CHECK-IN PASS
+              </div>
+              <div class="dm-body-ink" style="font-family: 'Inter', sans-serif; font-size: 13.5px; color: #2C2A26; margin: 0 0 14px 0; line-height: 1.5;">
+                Keep this QR code handy and present it at the check-in desk on arrival.
+              </div>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 1px solid #E2DFD5; border-radius: 10px; margin: 0 auto !important;">
+                <tr>
+                  <td align="center" style="padding: 12px;">
+                    <img src="cid:interview-qr" alt="Attendance QR for ${escapeHtml(safeId)}" width="150" height="150" style="display: block; width: 150px; height: 150px; border: 0; outline: none;" />
+                  </td>
+                </tr>
+              </table>
+              <div class="dm-dark-ink" style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 12px; font-weight: 600; color: #141413; margin-top: 10px; letter-spacing: 0.3px;">
+                ${escapeHtml(safeId)}
+              </div>
+            </td>
+          </tr>
+        </table>
+      ` : ''}
+      ${scheduleParts.length > 0 ? `
+        <p style="margin: 0 0 14px 0; font-family: 'Inter', sans-serif; font-size: 13.5px; color: #4A4843; line-height: 1.55;">
+          <strong>Slot Reminder:</strong> ${escapeHtml(scheduleParts.join(' • '))}
+        </p>
+      ` : ''}
+      ${customMsg ? `
+        <div style="background-color: #EFF6FF; border: 1px solid #BFDBFE; border-left: 3px solid #2563EB; border-radius: 10px; padding: 14px 16px; margin: 0 0 18px 0;">
+          <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #1D4ED8; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">
+            Note
+          </div>
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #1E3A8A; white-space: pre-line; word-break: break-word;">${linkifyEscapedText(customMsg)}</div>
+        </div>
+      ` : ''}
+      ${buildCheckStatusButton(safeId)}
+    `;
+    const html = buildModernEmailShell({
+      title: 'Interview Check-In QR Pass',
+      preheader: `Your CodeLABS (${safeCohort}) interview QR check-in pass is ready.`,
+      pillText: '• ENTRY PASS',
+      pillColor: '#38BDF8',
+      pillBg: 'rgba(56, 189, 248, 0.14)',
+      pillBorder: 'rgba(56, 189, 248, 0.35)',
+      eyebrowText: `INTERVIEW CHECK-IN • ${safeCohort}`,
+      eyebrowColor: '#0284C7',
+      heroTitle: 'Your interview check-in pass',
+      bodyHtml,
+      helperText: 'Questions about your interview? Email us at'
+    });
+    return { subject, html };
+  }
+
   if (type === 'selected') {
     const subject = `Congratulations! You've been Selected - CodeLABS (${safeCohort})`;
     const bodyHtml = `
@@ -723,7 +799,7 @@ async function sendHiringEmail({
     subject,
     html
   };
-  if (type === 'interview_invite' && applicationId) {
+  if ((type === 'interview_invite' || type === 'interview_qr_pass') && applicationId) {
     const qrAttachment = await buildInterviewQrAttachment(applicationId);
     if (qrAttachment) payload.attachments = [qrAttachment];
   }
@@ -779,7 +855,7 @@ async function sendHiringEmailBatch(items = []) {
       subject,
       html
     };
-    if (item.type === 'interview_invite' && item.applicationId) {
+    if ((item.type === 'interview_invite' || item.type === 'interview_qr_pass') && item.applicationId) {
       const qrAttachment = await buildInterviewQrAttachment(item.applicationId);
       if (qrAttachment) payload.attachments = [qrAttachment];
     }

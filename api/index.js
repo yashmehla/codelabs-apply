@@ -1074,6 +1074,7 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
       'shortlisted',
       'shortlist_confirmed',
       'interview_invite',
+      'interview_qr_pass',
       'selected',
       'not_shortlisted',
       'not_selected'
@@ -1466,14 +1467,15 @@ function resolvePublicStage(sub, activeConfig) {
     1: sub.submittedAt || null,
     2: findLatestHistoryAt(['shortlisted', 'not_shortlisted']) || null,
     3: findLatestHistoryAt(['shortlist_confirmed']) || null,
-    4: findLatestEmailAt('interview_invite') || sub.attendance?.markedAt || null,
+    4: findLatestEmailAt('interview_invite') || findLatestEmailAt('interview_qr_pass') || sub.attendance?.markedAt || null,
     5:
       findLatestEmailAt('selected') ||
       findLatestEmailAt('not_selected') ||
       null
   };
 
-  const interviewDetails = hasEmail('interview_invite')
+  const hasInterviewPass = hasEmail('interview_invite') || hasEmail('interview_qr_pass');
+  const interviewDetails = hasInterviewPass
     ? {
         date: activeConfig.interviewDate || '',
         time: activeConfig.interviewTime || '',
@@ -1542,7 +1544,7 @@ function resolvePublicStage(sub, activeConfig) {
         interviewDetails
       };
     }
-    if (hasEmail('interview_invite')) {
+    if (hasInterviewPass) {
       return {
         key: 'interview_scheduled',
         label: 'Interview Scheduled',
@@ -1550,7 +1552,12 @@ function resolvePublicStage(sub, activeConfig) {
         tone: 'success',
         step: 4,
         timestampLabel: 'Invite sent on',
-        updatedAt: findLatestEmailAt('interview_invite') || findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
+        updatedAt:
+          findLatestEmailAt('interview_invite') ||
+          findLatestEmailAt('interview_qr_pass') ||
+          findLatestHistoryAt(['shortlist_confirmed']) ||
+          sub.updatedAt ||
+          null,
         stepTimestamps,
         tokenNumber: null,
         interviewDetails

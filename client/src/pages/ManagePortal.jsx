@@ -62,6 +62,7 @@ const EMAIL_TYPE_META = {
   shortlisted: { label: 'Under Review Email', color: '#facc15' },
   shortlist_confirmed: { label: 'Shortlisted Email', color: '#4ade80' },
   interview_invite: { label: 'Interview Details', color: '#38bdf8' },
+  interview_qr_pass: { label: 'QR Check-In Pass', color: '#38bdf8' },
   selected: { label: 'Selected Email', color: '#34d399' },
   not_shortlisted: { label: 'Not Shortlisted Email', color: '#f87171' },
   not_selected: { label: 'Rejection Email', color: '#f43f5e' }
@@ -2066,6 +2067,22 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     Email Pending ({filteredSubmissions.filter((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_invite')).length})
                   </button>
                 )}
+                {legacyMode && filteredSubmissions.some((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_qr_pass')) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSendEmailModal({
+                        emailType: 'interview_qr_pass',
+                        targets: filteredSubmissions.filter(
+                          (s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_qr_pass')
+                        )
+                      })
+                    }
+                    className="manage-act-btn is-lg"
+                  >
+                    Send QR Pass ({filteredSubmissions.filter((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_qr_pass')).length})
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -2118,6 +2135,21 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     >
                       Send Interview Email
                     </button>
+                    {legacyMode && (
+                      <button
+                        type="button"
+                        disabled={bulkBusy || sendingEmail}
+                        onClick={() =>
+                          openSendEmailModal({
+                            emailType: 'interview_qr_pass',
+                            targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed')
+                          })
+                        }
+                        className="manage-act-btn is-lg"
+                      >
+                        Send QR Pass
+                      </button>
+                    )}
                     {!selectionLocked && (
                       <>
                         <button
@@ -3503,7 +3535,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   </div>
                 )}
 
-                {(emailModal.mode === 'config_only' || emailModal.emailType === 'interview_invite') && (
+                {(emailModal.mode === 'config_only' || emailModal.emailType === 'interview_invite' || emailModal.emailType === 'interview_qr_pass') && (
                   <>
                     <div>
                       <label htmlFor="iv-date" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
