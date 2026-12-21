@@ -139,7 +139,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
             Application <span style={{ color: 'var(--accent-red-bright)' }}>Status</span>
           </h1>
           <p className="apply-subtitle" style={{ fontSize: '0.94rem' }}>
-            {cohortName} and newer cohorts &bull; Enter the email and mobile number used during submission
+            {cohortName} &amp; Fall 2K26 Phase 2 &bull; Enter the email and mobile number used during submission
           </p>
         </div>
 

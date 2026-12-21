@@ -1647,13 +1647,34 @@ app.post('/api/public/status', async (req, res) => {
 
     const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
     const isIdLookup = Boolean(idInput);
-    const match = isIdLookup
-      ? normalized.find((sub) => String(sub.id || '').trim() === idInput)
-      : normalized.find((sub) => {
-          const subEmail = String(sub.summary?.email || '').trim().toLowerCase();
-          const subPhone = normalizePhoneDigits(sub.summary?.phone);
-          return subEmail === emailInput && subPhone === phoneInput;
-        });
+    const findMatch = (list) =>
+      isIdLookup
+        ? list.find((sub) => String(sub.id || '').trim() === idInput)
+        : list.find((sub) => {
+            const subEmail = String(sub.summary?.email || '').trim().toLowerCase();
+            const subPhone = normalizePhoneDigits(sub.summary?.phone);
+            return subEmail === emailInput && subPhone === phoneInput;
+          });
+
+    let matchedCohortConfig = activeConfig;
+    let match = findMatch(normalized);
+
+    if (!match && activeConfig.tallyFormId !== LEGACY_FALL_2026_FORM_ID) {
+      const [legacyData, { statuses: legacyStatusMap }] = await Promise.all([
+        fetchAllTallySubmissions(LEGACY_FALL_2026_FORM_ID),
+        getAllStatuses(LEGACY_FALL_2026_FORM_ID)
+      ]);
+      const { normalized: legacyNormalized } = normalizeSubmissions(
+        legacyData.questions,
+        legacyData.submissions,
+        legacyStatusMap
+      );
+      const legacyMatch = findMatch(legacyNormalized);
+      if (legacyMatch) {
+        match = legacyMatch;
+        matchedCohortConfig = legacyData.activeConfig;
+      }
+    }
 
     if (!match) {
       return res.status(404).json({
@@ -1664,13 +1685,13 @@ app.post('/api/public/status', async (req, res) => {
       });
     }
 
-    const stage = resolvePublicStage(match, activeConfig);
+    const stage = resolvePublicStage(match, matchedCohortConfig);
 
     return res.json({
       success: true,
       application: {
         applicationId: match.id,
-        cohortName: activeConfig.cohortName,
+        cohortName: matchedCohortConfig.cohortName,
         candidateName: match.summary?.name || 'Applicant',
         domain: match.summary?.domain || '',
         submittedAt: match.submittedAt,
