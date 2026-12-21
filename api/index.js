@@ -1571,7 +1571,7 @@ function resolvePublicStage(sub, activeConfig) {
       tone: 'success',
       step: 3,
       timestampLabel: 'Shortlisted on',
-      updatedAt: findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
+      updatedAt: isLegacyCohort ? null : findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
       stepTimestamps,
       tokenNumber: null,
       interviewDetails: null
