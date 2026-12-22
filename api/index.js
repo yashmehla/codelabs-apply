@@ -1549,7 +1549,9 @@ function resolvePublicStage(sub, activeConfig) {
       return {
         key: 'interview_scheduled',
         label: 'Interview Scheduled',
-        description: 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.',
+        description: hasEmail('interview_qr_pass')
+          ? 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.'
+          : 'You are shortlisted for the interview round. Check your email for your interview schedule details.',
         tone: 'info',
         step: 4,
         timestampLabel: 'Invite sent on',

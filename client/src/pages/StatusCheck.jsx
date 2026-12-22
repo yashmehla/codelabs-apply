@@ -14,8 +14,8 @@ const TIMELINE_STEPS = [
 const ACTIVE_NEXT_NOTE = {
   submitted: 'Next: Initial review by the hiring team.',
   under_review: 'In progress — updates will be sent to your email.',
-  shortlisted: 'Next: Interview schedule & QR pass will be emailed.',
-  interview_scheduled: 'Next: Attend interview with your email QR pass.',
+  shortlisted: 'Next: Interview schedule will be emailed.',
+  interview_scheduled: 'Next: Attend your scheduled interview at the venue.',
   attendance_marked: 'Checked in — final decision will be emailed.',
   final_review: 'In progress — final decision will be emailed.'
 };
