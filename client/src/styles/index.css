@@ -1809,7 +1809,7 @@ body {
 .status-shell {
   max-width: 860px;
   margin: 0 auto;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .status-lookup-card {
@@ -1888,7 +1888,7 @@ body {
 
 .status-candidate-name {
   margin: 0 0 0.25rem;
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(1.4rem, 3.2vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -1961,6 +1961,26 @@ body {
   color: var(--text-primary);
   line-height: 1.45;
   word-break: break-word;
+}
+
+@keyframes status-node-pulse {
+  0% { transform: scale(0.95); opacity: 0.75; }
+  70% { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.status-active-ring {
+  position: relative;
+}
+
+.status-active-ring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  animation: status-node-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  pointer-events: none;
 }
 
 @media (max-width: 768px) {

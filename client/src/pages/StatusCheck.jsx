@@ -280,6 +280,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                       <div key={item.step} style={{ display: 'flex', gap: '0.85rem', alignItems: 'stretch' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '24px', flexShrink: 0 }}>
                           <span
+                            className={isCurrent && !isTerminal ? 'status-active-ring' : undefined}
                             style={{
                               width: '24px',
                               height: '24px',
@@ -287,14 +288,29 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              fontFamily: 'var(--font-mono)',
                               flexShrink: 0,
                               ...nodeStyle
                             }}
                           >
-                            {isCurrent && isRejected ? '×' : isCompleted || !isCurrent ? '✓' : '•'}
+                            {isCurrent && isRejected ? (
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                              </svg>
+                            ) : isCompleted || !isCurrent ? (
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            ) : (
+                              <span
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  borderRadius: '50%',
+                                  background: palette.dot
+                                }}
+                              />
+                            )}
                           </span>
                           {!isLast && (
                             <div
