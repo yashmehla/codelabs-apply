@@ -36,7 +36,6 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!queryId) return undefined;
@@ -110,18 +109,6 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
       setError('Unable to reach the status server. Please try again.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleCopyStatusLink = async () => {
-    if (!result?.applicationId) return;
-    const url = `${window.location.origin}/status?id=${encodeURIComponent(result.applicationId)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable
     }
   };
 
@@ -370,8 +357,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
               </div>
 
               {/* Right Column: Bento Details Dossier */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                <div className="status-bento-box">
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <div className="status-bento-box" style={{ flex: 1 }}>
                   <div className="status-bento-row">
                     <div className="status-bento-k">APPLICATION ID</div>
                     <div className="status-bento-v" style={{ fontFamily: 'var(--font-mono)', color: '#93c5fd' }}>
@@ -405,17 +392,6 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                       </div>
                     </div>
                   )}
-                </div>
-
-                <div>
-                  <button
-                    type="button"
-                    onClick={handleCopyStatusLink}
-                    className="btn-outline btn-sm"
-                    style={{ fontSize: '0.8rem' }}
-                  >
-                    {copied ? 'Link Copied' : 'Copy Status Link'}
-                  </button>
                 </div>
               </div>
             </div>

@@ -1924,9 +1924,9 @@ body {
 
 .status-dossier-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem 2rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .status-bento-box {
