@@ -11,6 +11,15 @@ const TIMELINE_STEPS = [
   { step: 5, title: 'Final Decision' }
 ];
 
+const ACTIVE_NEXT_NOTE = {
+  submitted: 'Next: Initial review by the hiring team.',
+  under_review: 'In progress — updates will be sent to your email.',
+  shortlisted: 'Next: Interview schedule & QR pass will be emailed.',
+  interview_scheduled: 'Next: Attend interview with your email QR pass.',
+  attendance_marked: 'Checked in — final decision will be emailed.',
+  final_review: 'In progress — final decision will be emailed.'
+};
+
 const TONE_COLORS = {
   neutral: { text: '#bae6fd', dot: '#38bdf8' },
   warning: { text: '#fcd34d', dot: '#f59e0b' },
@@ -119,6 +128,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
   const stage = result?.stage;
   const palette = TONE_COLORS[stage?.tone] || TONE_COLORS.neutral;
   const isRejected = stage?.key === 'not_shortlisted' || stage?.key === 'not_selected';
+  const isTerminal = isRejected || stage?.key === 'selected';
+  const nextNote = ACTIVE_NEXT_NOTE[stage?.key] || '';
   const reachedSteps = stage ? TIMELINE_STEPS.filter((item) => stage.step >= item.step) : [];
 
   return (
@@ -255,11 +266,28 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                     const isLast = idx === reachedSteps.length - 1;
                     const isCompleted = stage.step > item.step || (stage.step === 5 && !isRejected);
                     const isCurrent = stage.step === item.step;
-                    const stepColor = isCurrent ? palette.dot : '#10b981';
                     const stepTime =
                       stage.stepTimestamps?.[item.step] ||
                       (item.step === 1 ? result.submittedAt : isCurrent ? stage.updatedAt : null);
                     const displayTitle = isCurrent ? stage.label : item.title;
+
+                    const nodeStyle = isCurrent && !isTerminal
+                      ? {
+                          background: 'rgba(15, 23, 42, 0.9)',
+                          color: palette.text,
+                          border: `2px solid ${palette.dot}`
+                        }
+                      : isCurrent && isTerminal
+                        ? {
+                            background: palette.dot,
+                            color: '#060913',
+                            border: 'none'
+                          }
+                        : {
+                            background: 'rgba(148, 163, 184, 0.14)',
+                            color: '#cbd5e1',
+                            border: '1px solid rgba(148, 163, 184, 0.28)'
+                          };
 
                     return (
                       <div key={item.step} style={{ display: 'flex', gap: '0.85rem', alignItems: 'stretch' }}>
@@ -272,15 +300,14 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: '0.75rem',
+                              fontSize: '0.72rem',
                               fontWeight: 600,
                               fontFamily: 'var(--font-mono)',
-                              background: stepColor,
-                              color: '#060913',
-                              flexShrink: 0
+                              flexShrink: 0,
+                              ...nodeStyle
                             }}
                           >
-                            {isCompleted ? '✓' : item.step}
+                            {isCurrent && isRejected ? '×' : isCompleted || !isCurrent ? '✓' : '•'}
                           </span>
                           {!isLast && (
                             <div
@@ -289,7 +316,7 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                                 flex: 1,
                                 minHeight: '18px',
                                 margin: '4px 0',
-                                background: 'rgba(16, 185, 129, 0.65)'
+                                background: 'rgba(148, 163, 184, 0.28)'
                               }}
                             />
                           )}
@@ -308,8 +335,8 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                           <span
                             style={{
                               fontSize: '0.98rem',
-                              fontWeight: isCurrent ? 600 : 500,
-                              color: isCurrent ? palette.text : 'var(--text-primary)',
+                              fontWeight: isCurrent ? 600 : 400,
+                              color: isCurrent ? palette.text : 'var(--text-secondary)',
                               lineHeight: 1.35
                             }}
                           >
@@ -325,6 +352,21 @@ export default function StatusCheck({ cohortConfig = DEFAULT_COHORT_CONFIG }) {
                     );
                   })}
                 </div>
+
+                {nextNote && (
+                  <div
+                    style={{
+                      marginTop: '1rem',
+                      paddingTop: '0.8rem',
+                      borderTop: '1px solid rgba(186, 230, 253, 0.08)',
+                      fontSize: '0.84rem',
+                      color: 'var(--text-muted)',
+                      lineHeight: 1.5
+                    }}
+                  >
+                    {nextNote}
+                  </div>
+                )}
               </div>
 
               {/* Right Column: Bento Details Dossier */}

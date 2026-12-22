@@ -1550,7 +1550,7 @@ function resolvePublicStage(sub, activeConfig) {
         key: 'interview_scheduled',
         label: 'Interview Scheduled',
         description: 'You are shortlisted for the interview round. Check your email for your QR pass and schedule details.',
-        tone: 'success',
+        tone: 'info',
         step: 4,
         timestampLabel: 'Invite sent on',
         updatedAt:
@@ -1568,7 +1568,7 @@ function resolvePublicStage(sub, activeConfig) {
       key: 'shortlisted',
       label: 'Shortlisted',
       description: 'Congratulations! You have been shortlisted. Interview schedule details will be sent to your email soon.',
-      tone: 'success',
+      tone: 'info',
       step: 3,
       timestampLabel: 'Shortlisted on',
       updatedAt: isLegacyCohort ? null : findLatestHistoryAt(['shortlist_confirmed']) || sub.updatedAt || null,
