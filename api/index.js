@@ -460,6 +460,34 @@ function normalizeSubmissions(questions, rawSubmissions, statusMap) {
   return { orderedQuestions, normalized };
 }
 
+function normalizeClassSectionLabel(raw) {
+  let clean = String(raw || '')
+    .trim()
+    .replace(/[-_./]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
+  const compactMatch = clean.match(/^(CSE|IT|ECE|EE|ME|CE|AIML|AI|DS|BCA|MCA)([A-Z])$/);
+  if (compactMatch) {
+    clean = `${compactMatch[1]} ${compactMatch[2]}`;
+  }
+  return clean;
+}
+
+function normalizeAnalyticsLabel(questionTitle, raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/class|section/i.test(questionTitle || '')) {
+    return normalizeClassSectionLabel(val);
+  }
+  if (/\bgender\b|\bsex\b/i.test(questionTitle || '')) {
+    const lower = val.toLowerCase();
+    if (lower === 'm' || lower === 'male') return 'Male';
+    if (lower === 'f' || lower === 'female') return 'Female';
+    return val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
+  }
+  return val;
+}
+
 function buildStats(orderedQuestions, submissions) {
   const byStatus = {
     pending: 0,
@@ -473,6 +501,8 @@ function buildStats(orderedQuestions, submissions) {
   let completed = 0;
   let partial = 0;
   const dateCounts = new Map();
+  const domainCounts = new Map();
+  let domainResponses = 0;
 
   for (const sub of submissions) {
     byStatus[sub.status] = (byStatus[sub.status] || 0) + 1;
@@ -483,11 +513,24 @@ function buildStats(orderedQuestions, submissions) {
       const day = getIstDateKey(sub.submittedAt);
       if (day) dateCounts.set(day, (dateCounts.get(day) || 0) + 1);
     }
+
+    const dom = String(sub.summary?.domain || '').trim();
+    if (dom) {
+      domainResponses += 1;
+      domainCounts.set(dom, (domainCounts.get(dom) || 0) + 1);
+    }
   }
 
   const byDate = Array.from(dateCounts.entries())
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([date, count]) => ({ date, count }));
+
+  const byDomain = {
+    totalResponses: domainResponses,
+    items: Array.from(domainCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+  };
 
   const CHOICE_TYPES = new Set([
     'MULTIPLE_CHOICE',
@@ -498,6 +541,7 @@ function buildStats(orderedQuestions, submissions) {
     'RATING'
   ]);
 
+  let byGender = null;
   const breakdowns = [];
   for (const q of orderedQuestions) {
     const counts = new Map();
@@ -514,14 +558,22 @@ function buildStats(orderedQuestions, submissions) {
           : [ans.value.trim()];
 
       for (const part of parts) {
-        counts.set(part, (counts.get(part) || 0) + 1);
+        const normalizedLabel = normalizeAnalyticsLabel(q.title, part);
+        if (!normalizedLabel) continue;
+        counts.set(normalizedLabel, (counts.get(normalizedLabel) || 0) + 1);
       }
     }
 
+    const isClassSection = /class|section/i.test(q.title || '');
+    const isGender = /\bgender\b|\bsex\b/i.test(q.title || '');
+    const maxUnique = isClassSection ? 30 : 12;
+
     const isCategorical =
       CHOICE_TYPES.has(q.type) ||
+      isClassSection ||
+      isGender ||
       (counts.size >= 2 &&
-        counts.size <= 10 &&
+        counts.size <= maxUnique &&
         answeredCount >= 2 &&
         !/name|email|phone|roll|github|linkedin|link|url|why|sop|purpose/i.test(q.title));
 
@@ -530,12 +582,21 @@ function buildStats(orderedQuestions, submissions) {
         .map(([label, count]) => ({ label, count }))
         .sort((a, b) => b.count - a.count);
 
-      breakdowns.push({
-        questionId: q.id,
-        title: q.title,
-        totalResponses: answeredCount,
-        items: sorted
-      });
+      if (isGender) {
+        byGender = {
+          questionId: q.id,
+          title: q.title,
+          totalResponses: answeredCount,
+          items: sorted
+        };
+      } else {
+        breakdowns.push({
+          questionId: q.id,
+          title: q.title,
+          totalResponses: answeredCount,
+          items: sorted
+        });
+      }
     }
   }
 
@@ -545,6 +606,8 @@ function buildStats(orderedQuestions, submissions) {
     partial,
     byStatus,
     byDate,
+    byDomain,
+    byGender,
     breakdowns
   };
 }

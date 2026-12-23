@@ -1875,7 +1875,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
         )}
 
         {/* Collapsible Analytics Panel */}
-        {showAnalytics && stats && (stats.byDate.length > 0 || stats.breakdowns.length > 0) && (
+        {showAnalytics && stats && (stats.byDate.length > 0 || stats.breakdowns.length > 0 || stats.byDomain?.items?.length > 0) && (
           <div className="manage-analytics-grid">
             {stats.byDate.length > 0 && (
               <div className="dash-card manage-panel">
@@ -1897,14 +1897,43 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               </div>
             )}
 
-            {stats.breakdowns.slice(0, 2).map((bd) => (
-              <div key={bd.questionId} className="dash-card manage-panel">
-                <div className="manage-panel-title" title={bd.title}>
-                  {bd.title}
-                </div>
+            {stats.byDomain?.items?.length > 0 && (
+              <div className="dash-card manage-panel">
+                <div className="manage-panel-title">Applications by Domain</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.8rem' }}>
-                  {bd.items.slice(0, 6).map((item) => {
-                    const pct = bd.totalResponses ? Math.round((item.count / bd.totalResponses) * 100) : 0;
+                  {stats.byDomain.items.map((item) => {
+                    const pct = stats.byDomain.totalResponses
+                      ? Math.round((item.count / stats.byDomain.totalResponses) * 100)
+                      : 0;
+                    const shortLabel = item.label.replace(/\s*\(Track:.*\)$/i, '').trim();
+                    return (
+                      <div key={item.label} title={item.label}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                          <span style={{ color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {shortLabel}
+                          </span>
+                          <span style={{ color: '#a1a1aa', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                            {item.count} ({pct}%)
+                          </span>
+                        </div>
+                        <div style={{ height: '5px', background: '#27272a', borderRadius: '2px', overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: '#38bdf8', borderRadius: '2px' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="dash-card manage-panel">
+              <div className="manage-panel-title">Gender Analysis</div>
+              {stats.byGender?.items?.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.8rem' }}>
+                  {stats.byGender.items.map((item) => {
+                    const pct = stats.byGender.totalResponses
+                      ? Math.round((item.count / stats.byGender.totalResponses) * 100)
+                      : 0;
                     return (
                       <div key={item.label}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
@@ -1916,14 +1945,49 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                           </span>
                         </div>
                         <div style={{ height: '5px', background: '#27272a', borderRadius: '2px', overflow: 'hidden' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', background: '#fafafa', borderRadius: '2px' }} />
+                          <div style={{ width: `${pct}%`, height: '100%', background: '#10b981', borderRadius: '2px' }} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
-            ))}
+              ) : (
+                <p style={{ color: '#71717a', fontSize: '0.8rem', marginTop: '0.8rem', lineHeight: 1.5 }}>
+                  No gender field is collected on this form. Add a Gender question in Tally to view gender breakdown here.
+                </p>
+              )}
+            </div>
+
+            {stats.breakdowns
+              .filter((bd) => !/which\s*domain|primary\s*focus|^domain$/i.test(bd.title || ''))
+              .slice(0, 4)
+              .map((bd) => (
+                <div key={bd.questionId} className="dash-card manage-panel">
+                  <div className="manage-panel-title" title={bd.title}>
+                    {bd.title}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {bd.items.slice(0, 8).map((item) => {
+                      const pct = bd.totalResponses ? Math.round((item.count / bd.totalResponses) * 100) : 0;
+                      return (
+                        <div key={item.label}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                            <span style={{ color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {item.label}
+                            </span>
+                            <span style={{ color: '#a1a1aa', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                              {item.count} ({pct}%)
+                            </span>
+                          </div>
+                          <div style={{ height: '5px', background: '#27272a', borderRadius: '2px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: '#fafafa', borderRadius: '2px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
           </div>
         )}
 
