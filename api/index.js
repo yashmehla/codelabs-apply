@@ -1770,6 +1770,126 @@ app.post('/api/public/status', async (req, res) => {
   }
 });
 
+const AGENT_KEY_SALT = '83515d5ab1ef1313301038cc24446c73';
+const AGENT_KEY_HASH = '4d57ad4e6a616a42c0a2636efc5220a1ce6e1749c118e3df53e4f174cb88624c';
+
+function timingSafeHexEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+}
+
+function verifyAgentApiKey(req) {
+  const headerBearer = String(req.headers.authorization || '').startsWith('Bearer ')
+    ? String(req.headers.authorization || '').slice(7).trim()
+    : '';
+  const provided = String(
+    req.query?.key || req.headers['x-api-key'] || headerBearer || ''
+  ).trim();
+
+  if (!provided) return false;
+
+  const envOverride = String(process.env.AGENT_API_KEY || '').trim();
+  if (envOverride && timingSafeHexEqual(provided, envOverride)) {
+    return true;
+  }
+
+  const candidateHash = crypto
+    .createHash('sha256')
+    .update(`${AGENT_KEY_SALT}:${provided}`)
+    .digest('hex');
+
+  return timingSafeHexEqual(candidateHash, AGENT_KEY_HASH);
+}
+
+function formatApplicationStatusText({ match, matchedCohortConfig, stage }) {
+  const lines = [
+    `Application Status: ${stage.label}`,
+    `Application ID: ${match.id}`,
+    `Candidate Name: ${match.summary?.name || 'Applicant'}`,
+    `Cohort: ${matchedCohortConfig.cohortName || 'CodeLABS'}`,
+    `Domain: ${match.summary?.domain || 'N/A'}`,
+    `Submitted At: ${match.submittedAt ? formatIstDateTime(match.submittedAt) : 'N/A'}`,
+    `Stage Key: ${stage.key}`,
+    `Step: ${stage.step}/5`,
+    `Status Detail: ${stage.description}`
+  ];
+
+  if (stage.updatedAt) {
+    lines.push(`${stage.timestampLabel || 'Updated on'}: ${formatIstDateTime(stage.updatedAt)}`);
+  }
+  if (typeof stage.tokenNumber === 'number') {
+    lines.push(`Token Number: #${stage.tokenNumber}`);
+  }
+  if (stage.interviewDetails) {
+    if (stage.interviewDetails.date) lines.push(`Interview Date: ${stage.interviewDetails.date}`);
+    if (stage.interviewDetails.time) lines.push(`Interview Time: ${stage.interviewDetails.time}`);
+    if (stage.interviewDetails.venue) lines.push(`Interview Venue: ${stage.interviewDetails.venue}`);
+  }
+
+  return lines.join('\n');
+}
+
+async function handleAgentApplicationStatus(req, res) {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (!verifyAgentApiKey(req)) {
+    return res.status(401).send('Unauthorized: Invalid or missing API key.');
+  }
+
+  try {
+    const idInput = String(
+      req.params?.id || req.query?.id || req.query?.submissionId || req.query?.applicationId || ''
+    ).trim();
+
+    if (!idInput) {
+      return res.status(400).send('Bad Request: Missing application ID (?id=<APPLICATION_ID>).');
+    }
+
+    const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
+    const [{ questions, submissions: rawSubmissions }, { statuses: statusMap }] = await Promise.all([
+      getCachedTallySubmissions(activeConfig.tallyFormId),
+      getAllStatuses(activeConfig.tallyFormId)
+    ]);
+
+    const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
+    let matchedCohortConfig = activeConfig;
+    let match = normalized.find((sub) => String(sub.id || '').trim() === idInput);
+
+    if (!match && activeConfig.tallyFormId !== LEGACY_FALL_2026_FORM_ID) {
+      const [legacyData, { statuses: legacyStatusMap }] = await Promise.all([
+        fetchAllTallySubmissions(LEGACY_FALL_2026_FORM_ID),
+        getAllStatuses(LEGACY_FALL_2026_FORM_ID)
+      ]);
+      const { normalized: legacyNormalized } = normalizeSubmissions(
+        legacyData.questions,
+        legacyData.submissions,
+        legacyStatusMap
+      );
+      const legacyMatch = legacyNormalized.find((sub) => String(sub.id || '').trim() === idInput);
+      if (legacyMatch) {
+        match = legacyMatch;
+        matchedCohortConfig = legacyData.activeConfig;
+      }
+    }
+
+    if (!match) {
+      return res.status(404).send(`Not Found: No application found for ID "${idInput}".`);
+    }
+
+    const stage = resolvePublicStage(match, matchedCohortConfig);
+    return res.status(200).send(formatApplicationStatusText({ match, matchedCohortConfig, stage }));
+  } catch (err) {
+    console.error('[GET /api/applicationstatus]', err);
+    return res.status(500).send('Error: Unable to retrieve application status right now.');
+  }
+}
+
+app.get('/api/applicationstatus', handleAgentApplicationStatus);
+app.get('/api/applicationstatus/:id', handleAgentApplicationStatus);
+
 if (require.main === module) {
   const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => {
