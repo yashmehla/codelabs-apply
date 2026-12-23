@@ -1926,38 +1926,6 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
               </div>
             )}
 
-            <div className="dash-card manage-panel">
-              <div className="manage-panel-title">Gender Analysis</div>
-              {stats.byGender?.items?.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.8rem' }}>
-                  {stats.byGender.items.map((item) => {
-                    const pct = stats.byGender.totalResponses
-                      ? Math.round((item.count / stats.byGender.totalResponses) * 100)
-                      : 0;
-                    return (
-                      <div key={item.label}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
-                          <span style={{ color: '#fafafa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {item.label}
-                          </span>
-                          <span style={{ color: '#a1a1aa', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
-                            {item.count} ({pct}%)
-                          </span>
-                        </div>
-                        <div style={{ height: '5px', background: '#27272a', borderRadius: '2px', overflow: 'hidden' }}>
-                          <div style={{ width: `${pct}%`, height: '100%', background: '#10b981', borderRadius: '2px' }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p style={{ color: '#71717a', fontSize: '0.8rem', marginTop: '0.8rem', lineHeight: 1.5 }}>
-                  No gender field is collected on this form. Add a Gender question in Tally to view gender breakdown here.
-                </p>
-              )}
-            </div>
-
             {stats.breakdowns
               .filter((bd) => !/which\s*domain|primary\s*focus|^domain$/i.test(bd.title || ''))
               .slice(0, 4)

@@ -566,37 +566,27 @@ function buildStats(orderedQuestions, submissions) {
 
     const isClassSection = /class|section/i.test(q.title || '');
     const isGender = /\bgender\b|\bsex\b/i.test(q.title || '');
-    const maxUnique = isClassSection ? 30 : 12;
 
     const isCategorical =
-      CHOICE_TYPES.has(q.type) ||
-      isClassSection ||
-      isGender ||
-      (counts.size >= 2 &&
-        counts.size <= maxUnique &&
-        answeredCount >= 2 &&
-        !/name|email|phone|roll|github|linkedin|link|url|why|sop|purpose/i.test(q.title));
+      !isClassSection &&
+      !isGender &&
+      (CHOICE_TYPES.has(q.type) ||
+        (counts.size >= 2 &&
+          counts.size <= 12 &&
+          answeredCount >= 2 &&
+          !/name|email|phone|roll|github|linkedin|link|url|why|sop|purpose/i.test(q.title)));
 
     if (isCategorical && counts.size > 0) {
       const sorted = Array.from(counts.entries())
         .map(([label, count]) => ({ label, count }))
         .sort((a, b) => b.count - a.count);
 
-      if (isGender) {
-        byGender = {
-          questionId: q.id,
-          title: q.title,
-          totalResponses: answeredCount,
-          items: sorted
-        };
-      } else {
-        breakdowns.push({
-          questionId: q.id,
-          title: q.title,
-          totalResponses: answeredCount,
-          items: sorted
-        });
-      }
+      breakdowns.push({
+        questionId: q.id,
+        title: q.title,
+        totalResponses: answeredCount,
+        items: sorted
+      });
     }
   }
 
@@ -607,7 +597,6 @@ function buildStats(orderedQuestions, submissions) {
     byStatus,
     byDate,
     byDomain,
-    byGender,
     breakdowns
   };
 }
