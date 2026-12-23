@@ -249,7 +249,7 @@ export default function Legal() {
             <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
               <h2 style={sectionHeadingStyle}>3. QR Check-In Passes &amp; Portal Integrity</h2>
               <p style={paragraphStyle}>
-                Interview QR check-in passes and queue tokens issued to shortlisted candidates are strictly personal and non-transferable. You agree not to share, duplicate, alter, or forge QR passes, and not to scrape, enumerate, or attempt unauthorized access to administrative endpoints (<code>/manage</code>, <code>/manageold</code>) or candidate APIs.
+                Interview QR check-in passes and queue tokens issued to shortlisted candidates are strictly personal and non-transferable. You agree not to share, duplicate, alter, or forge QR passes, and not to scrape, enumerate, or attempt unauthorized access to restricted administrative systems or portal APIs.
               </p>
             </section>
 
