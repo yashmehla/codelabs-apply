@@ -1,235 +1,274 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-function SectionNav({ current }) {
-  const items = [
-    { id: 'overview', to: '/legal', label: 'All Legal' },
-    { id: 'privacy', to: '/legal/privacy', label: 'Privacy Policy' },
-    { id: 'terms', to: '/legal/terms', label: 'Terms & Conditions' },
-    { id: 'disclaimers', to: '/legal/disclaimers', label: 'Disclaimers' }
-  ];
+const TABS = [
+  { id: 'overview', to: '/legal', label: 'Overview' },
+  { id: 'privacy', to: '/legal/privacy', label: 'Privacy Policy' },
+  { id: 'terms', to: '/legal/terms', label: 'Terms & Conditions' }
+];
 
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
-      {items.map((item) => (
-        <Link
-          key={item.id}
-          to={item.to}
-          className={current === item.id ? 'btn-white btn-sm' : 'btn-outline btn-sm'}
-          style={{ textDecoration: 'none' }}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </div>
-  );
-}
+const linkStyle = {
+  color: 'var(--text-primary)',
+  textDecoration: 'underline',
+  textUnderlineOffset: '3px'
+};
+
+const sectionHeadingStyle = {
+  fontSize: '1.08rem',
+  fontWeight: 600,
+  color: 'var(--text-primary)',
+  margin: '0 0 0.55rem',
+  letterSpacing: '-0.01em'
+};
+
+const paragraphStyle = {
+  margin: 0,
+  color: 'var(--text-secondary)',
+  fontSize: '0.94rem',
+  lineHeight: 1.72
+};
 
 export default function Legal() {
   const { section } = useParams();
-  const active = section === 'privacy' || section === 'terms' || section === 'disclaimers' ? section : 'overview';
+  const active = section === 'privacy' || section === 'terms' ? section : 'overview';
 
   return (
-    <main className="section apply-section">
-      <div className="container" style={{ maxWidth: '940px' }}>
-        <div className="apply-hero" style={{ textAlign: 'left', marginBottom: '1.5rem' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent-ice)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-            GOVERNANCE &amp; COMPLIANCE
-          </div>
+    <main style={{ paddingTop: '2.75rem', paddingBottom: '5rem' }}>
+      <div className="container" style={{ maxWidth: active === 'overview' ? '920px' : '780px' }}>
+        <nav aria-label="Breadcrumb" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
+          <Link to="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>CodeLABS Apply</Link>
+          <span style={{ margin: '0 0.45rem' }}>/</span>
+          {active === 'overview' ? (
+            <span style={{ color: 'var(--text-secondary)' }}>Legal</span>
+          ) : (
+            <>
+              <Link to="/legal" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Legal</Link>
+              <span style={{ margin: '0 0.45rem' }}>/</span>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {active === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
+              </span>
+            </>
+          )}
+        </nav>
+
+        <header style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '1.35rem', marginBottom: '1.5rem' }}>
           <h1
-            className="hero-title"
             style={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 700,
-              letterSpacing: '-0.03em',
-              fontSize: 'clamp(2rem, 5vw, 3rem)',
-              marginBottom: '0.6rem',
-              lineHeight: 1.1
+              fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+              fontWeight: 600,
+              fontSize: 'clamp(1.75rem, 3.2vw, 2.25rem)',
+              letterSpacing: '-0.02em',
+              color: 'var(--text-primary)',
+              margin: '0 0 0.65rem',
+              lineHeight: 1.2
             }}
           >
-            {active === 'overview' && (
-              <>
-                Legal &amp; <span style={{ color: 'var(--accent-red-bright)' }}>Policies</span>
-              </>
-            )}
-            {active === 'privacy' && (
-              <>
-                Privacy <span style={{ color: 'var(--accent-red-bright)' }}>Policy</span>
-              </>
-            )}
-            {active === 'terms' && (
-              <>
-                Terms &amp; <span style={{ color: 'var(--accent-red-bright)' }}>Conditions</span>
-              </>
-            )}
-            {active === 'disclaimers' && (
-              <>
-                Disclaimers &amp; <span style={{ color: 'var(--accent-red-bright)' }}>AI Notice</span>
-              </>
-            )}
+            {active === 'overview' && 'Candidate Intake Legal — apply.thecodelabs.org'}
+            {active === 'privacy' && 'Candidate Intake Privacy Policy'}
+            {active === 'terms' && 'Candidate Intake Terms & Conditions'}
           </h1>
-          <p className="apply-subtitle" style={{ margin: 0, maxWidth: '680px' }}>
-            Applies to <strong>apply.thecodelabs.org</strong>, <strong>thecodelabs.org</strong>, and CodeLABS JMIT recruitment portals. Last updated December 2026.
-          </p>
-        </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.25rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+            <span>Effective Date: December 23, 2026</span>
+            <span>Scope: apply.thecodelabs.org</span>
+            <span>Authority: CSE Department, JMIT Radaur</span>
+          </div>
+        </header>
 
-        <SectionNav current={active} />
+        <div
+          role="navigation"
+          aria-label="Legal Documents"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '1.5rem',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+            marginBottom: '2rem'
+          }}
+        >
+          {TABS.map((tab) => {
+            const isActive = active === tab.id;
+            return (
+              <Link
+                key={tab.id}
+                to={tab.to}
+                style={{
+                  padding: '0.5rem 0 0.7rem',
+                  fontSize: '0.9rem',
+                  fontWeight: isActive ? 600 : 400,
+                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+                  textDecoration: 'none',
+                  borderBottom: isActive ? '2px solid var(--text-primary)' : '2px solid transparent',
+                  marginBottom: '-1px'
+                }}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </div>
 
         {active === 'overview' && (
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: '1.2rem'
+              gap: '1.5rem'
             }}
           >
-            <section className="claude-card" style={{ padding: '1.55rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+            <section
+              style={{
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.015)',
+                padding: '1.75rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '1.25rem'
+              }}
+            >
               <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--accent-ice)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                  01 / DATA &amp; INTAKE
-                </div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 600, margin: '0 0 0.7rem', color: 'var(--text-primary)' }}>
-                  Privacy Policy
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 0.65rem' }}>
+                  Candidate Intake Privacy Policy
                 </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.65, margin: 0 }}>
-                  Details what application data is collected on <code>apply.thecodelabs.org</code>, how <code>/status</code> lookup works, and how records are stored via Tally, MongoDB, and Resend without third-party data sales.
+                <p style={{ ...paragraphStyle, marginBottom: '1rem' }}>
+                  Governs how applicant data submitted on <code>apply.thecodelabs.org</code> is collected, evaluated, tracked on <code>/status</code>, and stored for cohort recruitment.
                 </p>
+                <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.7 }}>
+                  <li>Applicant personal and academic data collected</li>
+                  <li>Interview evaluation, QR passes, and queue tokens</li>
+                  <li>Status lookup and reviewer confidentiality</li>
+                  <li>Tally, MongoDB, and Resend data processors</li>
+                </ul>
               </div>
-              <div>
-                <Link to="/legal/privacy" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
+              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1rem' }}>
+                <Link to="/legal/privacy" style={{ ...linkStyle, fontSize: '0.9rem', fontWeight: 500 }}>
                   Read Privacy Policy →
                 </Link>
               </div>
             </section>
 
-            <section className="claude-card" style={{ padding: '1.55rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+            <section
+              style={{
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.015)',
+                padding: '1.75rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '1.25rem'
+              }}
+            >
               <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--accent-ice)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                  02 / USAGE &amp; CONDUCT
-                </div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 600, margin: '0 0 0.7rem', color: 'var(--text-primary)' }}>
-                  Terms &amp; Conditions
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 0.65rem' }}>
+                  Candidate Intake Terms &amp; Conditions
                 </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.65, margin: 0 }}>
-                  Covers acceptable use of the intake portal, QR interview passes, branding and open-source licensing, and official certificate verification on <code>thecodelabs.org/verify</code>.
+                <p style={{ ...paragraphStyle, marginBottom: '1rem' }}>
+                  Establishes eligibility, applicant conduct, QR check-in pass rules, recruitment disclaimers, and CodeLABS AI enquiry handling for cohort intake under the CSE Department, JMIT.
                 </p>
+                <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.7 }}>
+                  <li>Authorized recruitment under CSE Department, JMIT</li>
+                  <li>Truthful submissions and QR pass restrictions</li>
+                  <li>Selection, slot, and queue token disclaimers</li>
+                  <li>Enquiries via codelabs@jmit.ac.in &amp; CodeLABS AI</li>
+                </ul>
               </div>
-              <div>
-                <Link to="/legal/terms" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
+              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1rem' }}>
+                <Link to="/legal/terms" style={{ ...linkStyle, fontSize: '0.9rem', fontWeight: 500 }}>
                   Read Terms &amp; Conditions →
                 </Link>
-              </div>
-            </section>
-
-            <section className="claude-card" style={{ padding: '1.55rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-              <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--accent-ice)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                  03 / DISCLOSURES
-                </div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 600, margin: '0 0 0.7rem', color: 'var(--text-primary)' }}>
-                  Disclaimers
-                </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.65, margin: 0 }}>
-                  Explains that submitting an application does not guarantee cohort selection, interview slots and queue tokens may be adjusted, and portal tools are provided on a best-effort basis.
-                </p>
-              </div>
-              <div>
-                <Link to="/legal/disclaimers" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
-                  Read Disclaimers →
-                </Link>
-              </div>
-            </section>
-
-            <section className="claude-card" style={{ padding: '1.55rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-              <div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--accent-ice)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                  04 / EMAIL &amp; AI NOTICE
-                </div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 600, margin: '0 0 0.7rem', color: 'var(--text-primary)' }}>
-                  Enquiries &amp; CodeLABS AI
-                </h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.65, margin: 0 }}>
-                  General enquiries sent by emailing{' '}
-                  <a href="mailto:codelabs@jmit.ac.in" style={{ color: 'var(--accent-red-bright)', textDecoration: 'underline' }}>
-                    codelabs@jmit.ac.in
-                  </a>{' '}
-                  may be handled, triaged, or responded to by <strong>CodeLABS AI</strong> alongside or prior to human review.
-                </p>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-                <Link to="/legal/disclaimers" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
-                  Full AI Notice →
-                </Link>
-                <a href="mailto:codelabs@jmit.ac.in" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
-                  Email CodeLABS
-                </a>
               </div>
             </section>
           </div>
         )}
 
         {active === 'privacy' && (
-          <section className="claude-card" style={{ padding: '1.65rem' }}>
-            <div style={{ display: 'grid', gap: '0.95rem', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-              <p style={{ margin: 0 }}>
-                <strong>1. Information Collected During Applications:</strong> When you apply through <code>apply.thecodelabs.org</code>, we collect the details you provide in the form, including Full Name, Institute Email ID, Phone Number, Roll Number, Class/Section, Year, Department, Domain Preference, Experience Level, optional developer profile links (GitHub, LinkedIn, LeetCode, Codeforces), and written responses.
-              </p>
-              <p style={{ margin: 0 }}>
-                <strong>2. How Application Data Is Used:</strong> Your submission is used strictly to evaluate your application, coordinate interviews, generate QR check-in passes and attendance queue tokens, send recruitment updates via email, and display your live progress on <code>/status</code>.
-              </p>
-              <p style={{ margin: 0 }}>
-                <strong>3. Status Lookup &amp; Confidentiality:</strong> On <code>/status</code>, you can check your application stage using your submission Email + Mobile Number or your direct Application ID link. Internal reviewer notes and staff evaluations are never displayed publicly. Decisions are shown once the official decision email has been sent.
-              </p>
-              <p style={{ margin: 0 }}>
-                <strong>4. Storage, Third-Party Processors &amp; Retention:</strong> Forms are collected via Tally, review and attendance records are stored in MongoDB, and transactional emails are delivered via Resend. We never sell candidate data. You may request correction or deletion of your application data by emailing{' '}
-                <a href="mailto:codelabs@jmit.ac.in" style={{ color: 'var(--accent-red-bright)', textDecoration: 'underline' }}>
-                  codelabs@jmit.ac.in
+          <article style={{ display: 'grid', gap: '1.75rem' }}>
+            <section>
+              <h2 style={sectionHeadingStyle}>1. Scope &amp; Institutional Authority</h2>
+              <p style={paragraphStyle}>
+                This Privacy Policy applies exclusively to the CodeLABS Candidate Intake &amp; Recruitment Portal (<code>apply.thecodelabs.org</code>), operated by CodeLABS — an authorized technical club under the Department of Computer Science &amp; Engineering (CSE Department) at Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT), Radaur. General club website terms and policies are published separately at{' '}
+                <a href="https://thecodelabs.org/legal" target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                  thecodelabs.org/legal
                 </a>.
               </p>
-            </div>
-          </section>
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>2. Candidate Information Collected</h2>
+              <p style={paragraphStyle}>
+                When you submit an application through <code>apply.thecodelabs.org</code>, we collect the information entered in the intake form, including Full Name, Institute Email Address, Mobile Number, University/College Roll Number, Class/Section, Academic Year, Department, Domain Preference, Experience Level, optional developer profile links (GitHub, LinkedIn, LeetCode, Codeforces), and written application responses.
+              </p>
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>3. Purpose and Recruitment Processing</h2>
+              <p style={paragraphStyle}>
+                Submitted candidate data is used strictly for application screening, shortlisting, technical interview coordination, generating QR check-in passes and attendance queue tokens, sending official cohort status emails, and powering live status lookup on <code>/status</code>.
+              </p>
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>4. Status Lookup &amp; Confidentiality</h2>
+              <p style={paragraphStyle}>
+                Applicants can check their current stage on <code>apply.thecodelabs.org/status</code> using their registered Email Address and Mobile Number or via their direct Application ID link. Internal reviewer notes, interview scores, and hiring committee deliberations are confidential and never displayed publicly. Selection or rejection outcomes are reflected on <code>/status</code> only after the official decision email has been dispatched.
+              </p>
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>5. Third-Party Processors, Retention &amp; Deletion</h2>
+              <p style={paragraphStyle}>
+                Form responses are collected via Tally, application and interview attendance records are stored in MongoDB, and transactional recruitment emails are delivered via Resend. CodeLABS never sells or discloses applicant data to advertisers. You may request correction or deletion of your application record by emailing{' '}
+                <a href="mailto:codelabs@jmit.ac.in" style={linkStyle}>codelabs@jmit.ac.in</a>{' '}
+                from your registered email address with your Application ID.
+              </p>
+            </section>
+          </article>
         )}
 
         {active === 'terms' && (
-          <section className="claude-card" style={{ padding: '1.65rem' }}>
-            <div style={{ display: 'grid', gap: '0.95rem', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-              <p style={{ margin: 0 }}>
-                <strong>1. Scope:</strong> These terms govern your use of the official CodeLABS websites, candidate intake portal (<code>apply.thecodelabs.org</code>), status tracker (<code>/status</code>), and credential verification portal (<code>thecodelabs.org/verify</code>) at Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT), Radaur.
+          <article style={{ display: 'grid', gap: '1.75rem' }}>
+            <section>
+              <h2 style={sectionHeadingStyle}>1. Institutional Authorization &amp; Scope</h2>
+              <p style={paragraphStyle}>
+                CodeLABS is an authorized technical and computing club at Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT), Radaur, Haryana, operating under the <strong>Department of Computer Science &amp; Engineering (CSE Department), JMIT Radaur</strong>. All recruitment drives, interviews, and cohort selections conducted through <code>apply.thecodelabs.org</code> and <code>/status</code> are governed by these Terms &amp; Conditions. General website policies are maintained separately at{' '}
+                <a href="https://thecodelabs.org/legal" target="_blank" rel="noopener noreferrer" style={linkStyle}>
+                  thecodelabs.org/legal
+                </a>.
               </p>
-              <p style={{ margin: 0 }}>
-                <strong>2. Acceptable Use:</strong> You agree to submit accurate personal and academic details, not impersonate another applicant, not share or forge interview QR passes, and not attempt unauthorized access or automated scraping against portal APIs.
-              </p>
-              <p style={{ margin: 0 }}>
-                <strong>3. Branding &amp; Intellectual Property:</strong> The CodeLABS name, wordmark, logos, official certificates, and portal designs belong to CodeLABS JMIT. Open-source repositories remain governed by their respective licenses (MIT / AGPL-3.0), which do not grant trademark or branding rights.
-              </p>
-              <p style={{ margin: 0 }}>
-                <strong>4. Selection &amp; Verification:</strong> Official certificates are valid only when verifiable on <code>thecodelabs.org/verify</code>. CodeLABS reserves the right to revoke passes or certificates issued in error or obtained through misconduct.
-              </p>
-            </div>
-          </section>
-        )}
+            </section>
 
-        {active === 'disclaimers' && (
-          <section className="claude-card" style={{ padding: '1.65rem' }}>
-            <div style={{ display: 'grid', gap: '0.95rem', color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-              <p style={{ margin: 0 }}>
-                <strong>1. General Enquiries &amp; CodeLABS AI Notice:</strong> General enquiries sent by emailing{' '}
-                <a href="mailto:codelabs@jmit.ac.in" style={{ color: 'var(--accent-red-bright)', textDecoration: 'underline' }}>
-                  codelabs@jmit.ac.in
-                </a>{' '}
-                may be handled, triaged, or responded to by <strong>CodeLABS AI</strong> alongside or prior to review by a human club coordinator. Please avoid including passwords or unnecessary sensitive documents in enquiry emails.
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>2. Eligibility &amp; Truthful Submissions</h2>
+              <p style={paragraphStyle}>
+                Applications are open to eligible students of JMIT Radaur as specified in the active cohort notice. You agree to submit accurate personal, academic, and contact information, submit only genuine developer profiles and responses, and refrain from submitting duplicate, falsified, or impersonated applications.
               </p>
-              <p style={{ margin: 0 }}>
-                <strong>2. No Guarantee of Selection:</strong> Submitting an application or attending an interview does not guarantee shortlisting, domain placement, or club membership. Final cohort decisions rest with the CodeLABS Hiring Team and Council.
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>3. QR Check-In Passes &amp; Portal Integrity</h2>
+              <p style={paragraphStyle}>
+                Interview QR check-in passes and queue tokens issued to shortlisted candidates are strictly personal and non-transferable. You agree not to share, duplicate, alter, or forge QR passes, and not to scrape, enumerate, or attempt unauthorized access to administrative endpoints (<code>/manage</code>, <code>/manageold</code>) or candidate APIs.
               </p>
-              <p style={{ margin: 0 }}>
-                <strong>3. Portal &amp; Schedule Availability:</strong> Interview schedules, queue token estimates, and status updates are provided on a best-effort basis and may be adjusted by coordinators when required. Always rely on official emails and <code>/status</code> for your latest schedule.
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>4. Recruitment &amp; Availability Disclaimers</h2>
+              <p style={paragraphStyle}>
+                Submitting an application or attending an interview does not guarantee shortlisting, domain placement, or club membership; final cohort decisions rest solely with the CodeLABS Hiring Team, Council, and CSE Department oversight. Interview timings, venue assignments, queue token counts, and <code>/status</code> updates are provided on an &ldquo;as-is&rdquo; and &ldquo;as-available&rdquo; basis and may be adjusted by coordinators when required.
               </p>
-              <p style={{ margin: 0 }}>
-                <strong>4. Escalation to Human Review:</strong> For application corrections, interview scheduling issues, or data removal requests, include your Application ID in your email so our team can review it directly.
+            </section>
+
+            <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
+              <h2 style={sectionHeadingStyle}>5. General Enquiries and CodeLABS AI Notice</h2>
+              <p style={paragraphStyle}>
+                General enquiries sent by emailing{' '}
+                <a href="mailto:codelabs@jmit.ac.in" style={linkStyle}>codelabs@jmit.ac.in</a>{' '}
+                may be handled, triaged, or responded to by <strong>CodeLABS AI</strong> alongside or prior to review by a human coordinator. Do not send passwords or sensitive personal documents in general enquiry emails. For application corrections, interview scheduling issues, or data deletion requests, include your Application ID clearly so it can be routed to a recruitment administrator.
               </p>
-            </div>
-          </section>
+            </section>
+          </article>
         )}
       </div>
     </main>

@@ -55,10 +55,8 @@ export default function App() {
         document.title = 'Privacy Policy • CodeLABS';
       } else if (location.pathname === '/legal/terms') {
         document.title = 'Terms & Conditions • CodeLABS';
-      } else if (location.pathname === '/legal/disclaimers') {
-        document.title = 'Disclaimers • CodeLABS';
       } else {
-        document.title = 'Legal & Policies • CodeLABS';
+        document.title = 'Legal • CodeLABS';
       }
     } else if (cohortConfig.cohortName) {
       document.title = `Apply • CodeLABS Hirings ${cohortConfig.cohortName} • JMIT Radaur`;
@@ -71,8 +69,8 @@ export default function App() {
 
   return (
     <div className={`app-layout ${isManageRoute ? 'dashboard-shell' : ''}`}>
-      {/* Ambient Winter Mountain Background (public portal only) */}
-      {!isManageRoute && <CyberLaserCanvas />}
+      {/* Ambient Winter Mountain Background (public portal only, disabled on legal) */}
+      {!isManageRoute && !isLegalRoute && <CyberLaserCanvas />}
 
       {/* Navigation Header */}
       <ApplyNavbar />
