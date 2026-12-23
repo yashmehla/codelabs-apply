@@ -70,7 +70,7 @@ export default function App() {
   return (
     <div
       className={`app-layout ${isManageRoute ? 'dashboard-shell' : ''}`}
-      style={isLegalRoute ? { background: '#09090b', color: '#fafafa' } : undefined}
+      style={isLegalRoute ? { background: '#14161b', color: '#f4f4f6' } : undefined}
     >
       {/* Ambient Winter Mountain Background (public portal only, disabled on legal) */}
       {!isManageRoute && !isLegalRoute && <CyberLaserCanvas />}

@@ -33,7 +33,7 @@ export default function Legal() {
   const active = section === 'privacy' || section === 'terms' ? section : 'overview';
 
   return (
-    <main style={{ paddingTop: '2.75rem', paddingBottom: '5rem', background: '#09090b', minHeight: '75vh' }}>
+    <main style={{ paddingTop: '2.75rem', paddingBottom: '5rem', background: '#14161b', minHeight: '75vh' }}>
       <div className="container" style={{ maxWidth: active === 'overview' ? '920px' : '780px' }}>
         <nav aria-label="Breadcrumb" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.85rem' }}>
           <Link to="/" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>CodeLABS Apply</Link>
@@ -117,9 +117,9 @@ export default function Legal() {
           >
             <section
               style={{
-                border: '1px solid #27272a',
+                border: '1px solid #2b2f3a',
                 borderRadius: '6px',
-                background: '#111114',
+                background: '#1a1d24',
                 padding: '1.75rem',
                 display: 'flex',
                 flexDirection: 'column',
@@ -150,9 +150,9 @@ export default function Legal() {
 
             <section
               style={{
-                border: '1px solid #27272a',
+                border: '1px solid #2b2f3a',
                 borderRadius: '6px',
-                background: '#111114',
+                background: '#1a1d24',
                 padding: '1.75rem',
                 display: 'flex',
                 flexDirection: 'column',
