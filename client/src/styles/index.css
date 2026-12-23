@@ -5,29 +5,29 @@
    ========================================================================== */
 
 :root {
-  /* Surfaces - Cold Winter Midnight & Frosted Ice Glass */
-  --bg-main: #060913;
-  --bg-surface: rgba(12, 19, 36, 0.78);
-  --bg-surface-elevated: rgba(18, 28, 52, 0.82);
-  --bg-card: rgba(10, 16, 32, 0.76);
-  --bg-card-hover: rgba(15, 24, 46, 0.86);
-  --bg-subtle: rgba(186, 230, 253, 0.04);
+  /* Surfaces: Alpine Obsidian Night (matched to codelabs-home) */
+  --bg-main: #0a0d13;
+  --bg-surface: #111621;
+  --bg-surface-elevated: #171e2c;
+  --bg-card: #10151f;
+  --bg-card-hover: #161d2b;
+  --bg-subtle: rgba(226, 238, 255, 0.04);
 
-  /* Brand & Winter 2K27 Colors */
-  --accent-red: #e11d48;
-  --accent-red-bright: #f43f5e;
+  /* Exact CodeLABS Brand Red + Winter Frost Accents */
+  --accent-red: #bc363e;
+  --accent-red-bright: #d6454e;
   --accent-cyan: #38bdf8;
   --accent-ice: #7dd3fc;
   --accent-frost: #bae6fd;
   --accent-snow: #f8fafc;
-  --accent-terracotta: #fb7185;
+  --accent-terracotta: #cc785c;
   --accent-green: #34d399;
 
   /* Borders */
-  --border-subtle: 1px solid rgba(186, 230, 253, 0.1);
-  --border-dim: 1px solid rgba(186, 230, 253, 0.18);
-  --border-pill: 1px solid rgba(186, 230, 253, 0.22);
-  --border-light: rgba(186, 230, 253, 0.1);
+  --border-subtle: 1px solid rgba(226, 238, 255, 0.1);
+  --border-dim: 1px solid rgba(226, 238, 255, 0.16);
+  --border-pill: 1px solid rgba(226, 238, 255, 0.24);
+  --border-light: rgba(226, 238, 255, 0.1);
   --border-ice-highlight: rgba(125, 211, 252, 0.35);
 
   /* Typography Colors */
@@ -792,6 +792,18 @@ body {
    MANAGEMENT DASHBOARD (/manage — BLACK & WHITE PROFESSIONAL THEME)
    ========================================================================== */
 .dashboard-shell {
+  --bg-main: #060913;
+  --bg-surface: rgba(12, 19, 36, 0.78);
+  --bg-surface-elevated: rgba(18, 28, 52, 0.82);
+  --bg-card: rgba(10, 16, 32, 0.76);
+  --bg-card-hover: rgba(15, 24, 46, 0.86);
+  --bg-subtle: rgba(186, 230, 253, 0.04);
+  --accent-red: #e11d48;
+  --accent-red-bright: #f43f5e;
+  --border-subtle: 1px solid rgba(186, 230, 253, 0.1);
+  --border-dim: 1px solid rgba(186, 230, 253, 0.18);
+  --border-pill: 1px solid rgba(186, 230, 253, 0.22);
+  --border-light: rgba(186, 230, 253, 0.1);
   background: #09090b;
   color: #fafafa;
   font-family: var(--font-sans);

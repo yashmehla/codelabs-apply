@@ -217,9 +217,9 @@ export default function Legal() {
             </section>
 
             <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1.5rem' }}>
-              <h2 style={sectionHeadingStyle}>5. Third-Party Processors, Retention &amp; Deletion</h2>
+              <h2 style={sectionHeadingStyle}>5. Third-Party Processors, Analytics, Retention &amp; Deletion</h2>
               <p style={paragraphStyle}>
-                Form responses are collected via Tally, application and interview attendance records are stored in MongoDB, and transactional recruitment emails are delivered via Resend. CodeLABS never sells or discloses applicant data to advertisers. You may request correction or deletion of your application record by emailing{' '}
+                Form responses are collected via Tally, application and interview attendance records are stored in MongoDB, and transactional recruitment emails are delivered via Resend. We also use <strong>Google Tag Manager / Google Analytics</strong> for aggregated portal traffic and performance analytics, which may use cookies or pseudonymous browser identifiers. CodeLABS never sells or discloses applicant data to advertisers. You may request correction or deletion of your application record by emailing{' '}
                 <a href="mailto:codelabs@jmit.ac.in" style={linkStyle}>codelabs@jmit.ac.in</a>{' '}
                 from your registered email address with your Application ID.
               </p>
