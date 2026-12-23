@@ -1808,6 +1808,8 @@ function formatApplicationStatusText({ match, matchedCohortConfig, stage }) {
     `Application Status: ${stage.label}`,
     `Application ID: ${match.id}`,
     `Candidate Name: ${match.summary?.name || 'Applicant'}`,
+    `Email: ${match.summary?.email || 'N/A'}`,
+    `Roll No: ${match.summary?.rollNo || 'N/A'}`,
     `Cohort: ${matchedCohortConfig.cohortName || 'CodeLABS'}`,
     `Domain: ${match.summary?.domain || 'N/A'}`,
     `Submitted At: ${match.submittedAt ? formatIstDateTime(match.submittedAt) : 'N/A'}`,
@@ -1831,6 +1833,40 @@ function formatApplicationStatusText({ match, matchedCohortConfig, stage }) {
   return lines.join('\n');
 }
 
+function normalizeRollQuery(value) {
+  return String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '');
+}
+
+function findMatchingApplications(list, { idInput, emailInput, rollInput, genericQuery }) {
+  const byExactId = (target) =>
+    list.filter((sub) => String(sub.id || '').trim() === target);
+  const byEmail = (target) => {
+    const cleanEmail = target.trim().toLowerCase();
+    return list.filter((sub) => String(sub.summary?.email || '').trim().toLowerCase() === cleanEmail);
+  };
+  const byRoll = (target) => {
+    const cleanRoll = normalizeRollQuery(target);
+    if (!cleanRoll) return [];
+    return list.filter((sub) => normalizeRollQuery(sub.summary?.rollNo) === cleanRoll);
+  };
+
+  if (emailInput) return byEmail(emailInput);
+  if (rollInput) return byRoll(rollInput);
+
+  const query = idInput || genericQuery;
+  if (!query) return [];
+
+  const exactMatches = byExactId(query);
+  if (exactMatches.length > 0) return exactMatches;
+
+  if (query.includes('@')) {
+    const emailMatches = byEmail(query);
+    if (emailMatches.length > 0) return emailMatches;
+  }
+
+  return byRoll(query);
+}
+
 async function handleAgentApplicationStatus(req, res) {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -1843,11 +1879,19 @@ async function handleAgentApplicationStatus(req, res) {
     const idInput = String(
       req.params?.id || req.query?.id || req.query?.submissionId || req.query?.applicationId || ''
     ).trim();
+    const emailInput = String(req.query?.email || '').trim();
+    const rollInput = String(
+      req.query?.roll || req.query?.rollNo || req.query?.rollNumber || ''
+    ).trim();
+    const genericQuery = String(req.query?.q || '').trim();
 
-    if (!idInput) {
-      return res.status(400).send('Bad Request: Missing application ID (?id=<APPLICATION_ID>).');
+    if (!idInput && !emailInput && !rollInput && !genericQuery) {
+      return res
+        .status(400)
+        .send('Bad Request: Provide ?id=<APPLICATION_ID>, ?email=<EMAIL>, or ?roll=<ROLL_NO>.');
     }
 
+    const searchParams = { idInput, emailInput, rollInput, genericQuery };
     const activeConfig = await getActiveCohortConfig(getEnvCohortDefaults());
     const [{ questions, submissions: rawSubmissions }, { statuses: statusMap }] = await Promise.all([
       getCachedTallySubmissions(activeConfig.tallyFormId),
@@ -1855,10 +1899,14 @@ async function handleAgentApplicationStatus(req, res) {
     ]);
 
     const { normalized } = normalizeSubmissions(questions, rawSubmissions, statusMap);
-    let matchedCohortConfig = activeConfig;
-    let match = normalized.find((sub) => String(sub.id || '').trim() === idInput);
+    const activeMatches = findMatchingApplications(normalized, searchParams).map((match) => ({
+      match,
+      matchedCohortConfig: activeConfig
+    }));
 
-    if (!match && activeConfig.tallyFormId !== LEGACY_FALL_2026_FORM_ID) {
+    let allMatches = [...activeMatches];
+
+    if (allMatches.length === 0 && activeConfig.tallyFormId !== LEGACY_FALL_2026_FORM_ID) {
       const [legacyData, { statuses: legacyStatusMap }] = await Promise.all([
         fetchAllTallySubmissions(LEGACY_FALL_2026_FORM_ID),
         getAllStatuses(LEGACY_FALL_2026_FORM_ID)
@@ -1868,19 +1916,29 @@ async function handleAgentApplicationStatus(req, res) {
         legacyData.submissions,
         legacyStatusMap
       );
-      const legacyMatch = legacyNormalized.find((sub) => String(sub.id || '').trim() === idInput);
-      if (legacyMatch) {
-        match = legacyMatch;
-        matchedCohortConfig = legacyData.activeConfig;
-      }
+      const legacyMatches = findMatchingApplications(legacyNormalized, searchParams).map((match) => ({
+        match,
+        matchedCohortConfig: legacyData.activeConfig
+      }));
+      allMatches = legacyMatches;
     }
 
-    if (!match) {
-      return res.status(404).send(`Not Found: No application found for ID "${idInput}".`);
+    if (allMatches.length === 0) {
+      const label = emailInput || rollInput || idInput || genericQuery;
+      return res.status(404).send(`Not Found: No application found for "${label}".`);
     }
 
-    const stage = resolvePublicStage(match, matchedCohortConfig);
-    return res.status(200).send(formatApplicationStatusText({ match, matchedCohortConfig, stage }));
+    if (allMatches.length === 1) {
+      const { match, matchedCohortConfig } = allMatches[0];
+      const stage = resolvePublicStage(match, matchedCohortConfig);
+      return res.status(200).send(formatApplicationStatusText({ match, matchedCohortConfig, stage }));
+    }
+
+    const blocks = allMatches.map(({ match, matchedCohortConfig }, idx) => {
+      const stage = resolvePublicStage(match, matchedCohortConfig);
+      return `[Match ${idx + 1}/${allMatches.length}]\n${formatApplicationStatusText({ match, matchedCohortConfig, stage })}`;
+    });
+    return res.status(200).send(blocks.join('\n\n---\n\n'));
   } catch (err) {
     console.error('[GET /api/applicationstatus]', err);
     return res.status(500).send('Error: Unable to retrieve application status right now.');
