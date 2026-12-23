@@ -1127,6 +1127,7 @@ app.post('/api/manage/send-email', requireAuth, async (req, res) => {
       'shortlist_confirmed',
       'interview_invite',
       'interview_qr_pass',
+      'whatsapp_invite',
       'selected',
       'not_shortlisted',
       'not_selected'

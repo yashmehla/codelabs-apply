@@ -621,6 +621,52 @@ function buildHiringEmailContent({
     return { subject, html };
   }
 
+  if (type === 'whatsapp_invite') {
+    const customMsg = String(customMessage || '').trim();
+    const subject = `Action Required: Join the Interview WhatsApp Group - CodeLABS (${safeCohort})`;
+    const bodyHtml = `
+      <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
+        <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
+        <p style="margin: 0 0 18px 0;">To receive immediate announcements, slot coordination, and any last-minute updates for your upcoming <strong>CodeLABS (${escapeHtml(safeCohort)})</strong> technical interview, please join the official shortlisted candidates WhatsApp group.</p>
+      </div>
+      ${buildDocketCard({
+        candidateName: safeName,
+        applicationId: safeId,
+        domain: safeDomain,
+        stageText: 'Round 2: Interview Coordination',
+        stageColor: '#4ADE80',
+        docketBadge: 'ACTION REQUIRED',
+        docketBadgeColor: '#4ADE80'
+      })}
+      ${customMsg ? `
+        <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-left: 3px solid #10B981; border-radius: 10px; padding: 14px 16px; margin: 0 0 18px 0;">
+          <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">
+            WhatsApp Group Link &amp; Instructions
+          </div>
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #064E3B; white-space: pre-line; word-break: break-word;">${linkifyEscapedText(customMsg)}</div>
+        </div>
+      ` : ''}
+      <p style="margin: 0 0 10px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #4A4843; line-height: 1.6;">
+        Your interview QR check-in pass will be shared separately closer to the interview date.
+      </p>
+      ${buildCheckStatusButton(safeId)}
+    `;
+    const html = buildModernEmailShell({
+      title: 'Join Interview WhatsApp Group',
+      preheader: `Join the official WhatsApp group for immediate CodeLABS (${safeCohort}) interview updates.`,
+      pillText: '• WHATSAPP UPDATES',
+      pillColor: '#4ADE80',
+      pillBg: 'rgba(34, 197, 94, 0.12)',
+      pillBorder: 'rgba(74, 222, 128, 0.35)',
+      eyebrowText: `CANDIDATE UPDATES • ${safeCohort}`,
+      eyebrowColor: '#16A34A',
+      heroTitle: 'Join the interview updates group',
+      bodyHtml,
+      helperText: 'Questions about your interview? Email us at'
+    });
+    return { subject, html };
+  }
+
   if (type === 'selected') {
     const subject = `Congratulations! You've been Selected - CodeLABS (${safeCohort})`;
     const bodyHtml = `

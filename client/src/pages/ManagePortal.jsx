@@ -63,6 +63,7 @@ const EMAIL_TYPE_META = {
   shortlist_confirmed: { label: 'Shortlisted Email', color: '#4ade80' },
   interview_invite: { label: 'Interview Details', color: '#38bdf8' },
   interview_qr_pass: { label: 'QR Check-In Pass', color: '#38bdf8' },
+  whatsapp_invite: { label: 'WhatsApp Group', color: '#22c55e' },
   selected: { label: 'Selected Email', color: '#34d399' },
   not_shortlisted: { label: 'Not Shortlisted Email', color: '#f87171' },
   not_selected: { label: 'Rejection Email', color: '#f43f5e' }
@@ -2099,6 +2100,22 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                     Email Pending ({filteredSubmissions.filter((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_invite')).length})
                   </button>
                 )}
+                {legacyMode && filteredSubmissions.some((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'whatsapp_invite')) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSendEmailModal({
+                        emailType: 'whatsapp_invite',
+                        targets: filteredSubmissions.filter(
+                          (s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'whatsapp_invite')
+                        )
+                      })
+                    }
+                    className="manage-act-btn is-approve-white is-lg"
+                  >
+                    Send WhatsApp Invite ({filteredSubmissions.filter((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'whatsapp_invite')).length})
+                  </button>
+                )}
                 {legacyMode && filteredSubmissions.some((s) => s.status === 'shortlist_confirmed' && !hasSentEmail(s, 'interview_qr_pass')) && (
                   <button
                     type="button"
@@ -2168,19 +2185,34 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                       Send Interview Email
                     </button>
                     {legacyMode && (
-                      <button
-                        type="button"
-                        disabled={bulkBusy || sendingEmail}
-                        onClick={() =>
-                          openSendEmailModal({
-                            emailType: 'interview_qr_pass',
-                            targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed')
-                          })
-                        }
-                        className="manage-act-btn is-lg"
-                      >
-                        Send QR Pass
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={bulkBusy || sendingEmail}
+                          onClick={() =>
+                            openSendEmailModal({
+                              emailType: 'whatsapp_invite',
+                              targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed')
+                            })
+                          }
+                          className="manage-act-btn is-approve-white is-lg"
+                        >
+                          Send WhatsApp Invite
+                        </button>
+                        <button
+                          type="button"
+                          disabled={bulkBusy || sendingEmail}
+                          onClick={() =>
+                            openSendEmailModal({
+                              emailType: 'interview_qr_pass',
+                              targets: submissions.filter((s) => selectedIds.has(s.id) && s.status === 'shortlist_confirmed')
+                            })
+                          }
+                          className="manage-act-btn is-lg"
+                        >
+                          Send QR Pass
+                        </button>
+                      </>
                     )}
                     {!selectionLocked && (
                       <>
@@ -3567,58 +3599,64 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                   </div>
                 )}
 
-                {(emailModal.mode === 'config_only' || emailModal.emailType === 'interview_invite' || emailModal.emailType === 'interview_qr_pass') && (
+                {(emailModal.mode === 'config_only' || emailModal.emailType === 'interview_invite' || emailModal.emailType === 'interview_qr_pass' || emailModal.emailType === 'whatsapp_invite') && (
                   <>
-                    <div>
-                      <label htmlFor="iv-date" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                        Interview Date
-                      </label>
-                      <input
-                        id="iv-date"
-                        type="text"
-                        value={ivDate}
-                        onChange={(e) => setIvDate(e.target.value)}
-                        placeholder="e.g. Saturday, Dec 20, 2026"
-                        className="manage-input"
-                        style={{ width: '100%' }}
-                        required={emailModal.emailType === 'interview_invite'}
-                      />
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                      <div>
-                        <label htmlFor="iv-time" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                          Time Slot
-                        </label>
-                        <input
-                          id="iv-time"
-                          type="text"
-                          value={ivTime}
-                          onChange={(e) => setIvTime(e.target.value)}
-                          placeholder="e.g. 10:30 AM IST onwards"
-                          className="manage-input"
-                          style={{ width: '100%' }}
-                          required={emailModal.emailType === 'interview_invite'}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="iv-venue" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                          Venue / Mode
-                        </label>
-                        <input
-                          id="iv-venue"
-                          type="text"
-                          value={ivVenue}
-                          onChange={(e) => setIvVenue(e.target.value)}
-                          placeholder="e.g. CSE Lab 2, JMIT Radaur"
-                          className="manage-input"
-                          style={{ width: '100%' }}
-                          required={emailModal.emailType === 'interview_invite'}
-                        />
-                      </div>
-                    </div>
+                    {emailModal.emailType !== 'whatsapp_invite' && (
+                      <>
+                        <div>
+                          <label htmlFor="iv-date" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                            Interview Date
+                          </label>
+                          <input
+                            id="iv-date"
+                            type="text"
+                            value={ivDate}
+                            onChange={(e) => setIvDate(e.target.value)}
+                            placeholder="e.g. Saturday, Dec 20, 2026"
+                            className="manage-input"
+                            style={{ width: '100%' }}
+                            required={emailModal.emailType === 'interview_invite'}
+                          />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                          <div>
+                            <label htmlFor="iv-time" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                              Time Slot
+                            </label>
+                            <input
+                              id="iv-time"
+                              type="text"
+                              value={ivTime}
+                              onChange={(e) => setIvTime(e.target.value)}
+                              placeholder="e.g. 10:30 AM IST onwards"
+                              className="manage-input"
+                              style={{ width: '100%' }}
+                              required={emailModal.emailType === 'interview_invite'}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="iv-venue" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                              Venue / Mode
+                            </label>
+                            <input
+                              id="iv-venue"
+                              type="text"
+                              value={ivVenue}
+                              onChange={(e) => setIvVenue(e.target.value)}
+                              placeholder="e.g. CSE Lab 2, JMIT Radaur"
+                              className="manage-input"
+                              style={{ width: '100%' }}
+                              required={emailModal.emailType === 'interview_invite'}
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
                     <div>
                       <label htmlFor="iv-custom" style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
-                        Custom Message (Optional — e.g. WhatsApp Group link &amp; instructions)
+                        {emailModal.emailType === 'whatsapp_invite'
+                          ? 'WhatsApp Group Link & Message'
+                          : 'Custom Message (Optional — e.g. WhatsApp Group link & instructions)'}
                       </label>
                       <textarea
                         id="iv-custom"
@@ -3628,6 +3666,7 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
                         placeholder="e.g. Please join the shortlisted candidates WhatsApp group for live slot updates: https://chat.whatsapp.com/..."
                         className="manage-input"
                         style={{ width: '100%', resize: 'vertical' }}
+                        required={emailModal.emailType === 'whatsapp_invite'}
                       />
                     </div>
                     {emailModal.mode === 'send' && (
