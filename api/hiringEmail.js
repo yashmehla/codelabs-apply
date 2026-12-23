@@ -625,7 +625,7 @@ function buildHiringEmailContent({
     const customMsg = String(customMessage || '').trim();
     const waUrlMatch = customMsg.match(/https?:\/\/(?:chat\.whatsapp\.com|wa\.me)\/[^\s<>"')]+/i);
     const waUrl = waUrlMatch ? waUrlMatch[0] : '';
-    const subject = `Interview Update - CodeLABS (${safeCohort})`;
+    const subject = `Interview Coordination: Official WhatsApp Group - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
