@@ -625,11 +625,11 @@ function buildHiringEmailContent({
     const customMsg = String(customMessage || '').trim();
     const waUrlMatch = customMsg.match(/https?:\/\/(?:chat\.whatsapp\.com|wa\.me)\/[^\s<>"')]+/i);
     const waUrl = waUrlMatch ? waUrlMatch[0] : '';
-    const subject = `Action Required: Join the Interview WhatsApp Group - CodeLABS (${safeCohort})`;
+    const subject = `Interview Coordination: Official WhatsApp Group - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
-        <p style="margin: 0 0 20px 0;">Please join our official <strong>${escapeHtml(safeCohort)}</strong> shortlisted candidates WhatsApp group for immediate announcements, slot timings, and interview coordination.</p>
+        <p style="margin: 0 0 20px 0;">Please join the official <strong>CodeLABS (${escapeHtml(safeCohort)})</strong> interview coordination group on WhatsApp for schedule updates and arrival instructions.</p>
       </div>
       <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-left: 3px solid #10B981; border-radius: 12px; padding: 18px 18px; margin: 0 0 22px 0;">
         <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
@@ -656,15 +656,15 @@ function buildHiringEmailContent({
       ${buildCheckStatusButton(safeId)}
     `;
     const html = buildModernEmailShell({
-      title: 'Join Interview WhatsApp Group',
-      preheader: `Join the official WhatsApp group for immediate CodeLABS (${safeCohort}) interview updates.`,
-      pillText: '• WHATSAPP UPDATES',
+      title: 'Interview Coordination',
+      preheader: `Official WhatsApp group link for CodeLABS (${safeCohort}) technical interviews.`,
+      pillText: '• COORDINATION',
       pillColor: '#4ADE80',
       pillBg: 'rgba(34, 197, 94, 0.12)',
       pillBorder: 'rgba(74, 222, 128, 0.35)',
-      eyebrowText: `CANDIDATE UPDATES • ${safeCohort}`,
+      eyebrowText: `ROUND 2 • ${safeCohort}`,
       eyebrowColor: '#16A34A',
-      heroTitle: 'Join the interview updates group',
+      heroTitle: 'Interview Coordination',
       bodyHtml,
       helperText: 'Questions about your interview? Email us at'
     });
