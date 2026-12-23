@@ -623,31 +623,35 @@ function buildHiringEmailContent({
 
   if (type === 'whatsapp_invite') {
     const customMsg = String(customMessage || '').trim();
+    const waUrlMatch = customMsg.match(/https?:\/\/(?:chat\.whatsapp\.com|wa\.me)\/[^\s<>"')]+/i);
+    const waUrl = waUrlMatch ? waUrlMatch[0] : '';
     const subject = `Action Required: Join the Interview WhatsApp Group - CodeLABS (${safeCohort})`;
     const bodyHtml = `
       <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; color: #2C2A26;">
         <p style="margin: 0 0 16px 0;">Dear <strong>${escapeHtml(safeName)}</strong>,</p>
-        <p style="margin: 0 0 18px 0;">To receive immediate announcements, slot coordination, and any last-minute updates for your upcoming <strong>CodeLABS (${escapeHtml(safeCohort)})</strong> technical interview, please join the official shortlisted candidates WhatsApp group.</p>
+        <p style="margin: 0 0 20px 0;">Please join our official <strong>${escapeHtml(safeCohort)}</strong> shortlisted candidates WhatsApp group for immediate announcements, slot timings, and interview coordination.</p>
       </div>
-      ${buildDocketCard({
-        candidateName: safeName,
-        applicationId: safeId,
-        domain: safeDomain,
-        stageText: 'Round 2: Interview Coordination',
-        stageColor: '#4ADE80',
-        docketBadge: 'ACTION REQUIRED',
-        docketBadgeColor: '#4ADE80'
-      })}
-      ${customMsg ? `
-        <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-left: 3px solid #10B981; border-radius: 10px; padding: 14px 16px; margin: 0 0 18px 0;">
-          <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">
-            WhatsApp Group Link &amp; Instructions
-          </div>
-          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #064E3B; white-space: pre-line; word-break: break-word;">${linkifyEscapedText(customMsg)}</div>
+      <div style="background-color: #ECFDF5; border: 1px solid #A7F3D0; border-left: 3px solid #10B981; border-radius: 12px; padding: 18px 18px; margin: 0 0 22px 0;">
+        <div style="font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;">
+          OFFICIAL WHATSAPP GROUP
         </div>
-      ` : ''}
-      <p style="margin: 0 0 10px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #4A4843; line-height: 1.6;">
-        Your interview QR check-in pass will be shared separately closer to the interview date.
+        ${customMsg ? `
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14.5px; line-height: 1.6; color: #064E3B; white-space: pre-line; word-break: break-word; margin-bottom: ${waUrl ? '16px' : '0'};">${linkifyEscapedText(customMsg)}</div>
+        ` : ''}
+        ${waUrl ? `
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
+            <tr>
+              <td align="center" style="border-radius: 9999px; background-color: #16A34A;">
+                <a href="${escapeHtml(waUrl)}" target="_blank" class="cta-btn" style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #FFFFFF; background-color: #16A34A; padding: 12px 26px; border-radius: 9999px; text-decoration: none; display: inline-block;">
+                  Join WhatsApp Group &rarr;
+                </a>
+              </td>
+            </tr>
+          </table>
+        ` : ''}
+      </div>
+      <p style="margin: 0 0 12px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #4A4843; line-height: 1.6;">
+        Your interview QR check-in pass will be shared separately closer to the interview date.${safeId ? ` Reference ID: <span style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #141413;">${escapeHtml(safeId)}</span>` : ''}
       </p>
       ${buildCheckStatusButton(safeId)}
     `;
