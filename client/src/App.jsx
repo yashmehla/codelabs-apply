@@ -7,6 +7,7 @@ import { DEFAULT_COHORT_CONFIG } from './config/cohort';
 
 import ApplyForm from './pages/ApplyForm';
 import StatusCheck from './pages/StatusCheck';
+import Legal from './pages/Legal';
 import ManagePortal from './pages/ManagePortal';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
     location.pathname.startsWith('/manage/') ||
     location.pathname === '/manageold';
   const isStatusRoute = location.pathname === '/status';
+  const isLegalRoute = location.pathname === '/legal' || location.pathname.startsWith('/legal/');
 
   const loadCohortConfig = useCallback(async () => {
     try {
@@ -48,10 +50,20 @@ export default function App() {
       document.title = `Management Dashboard • ${cohortConfig.cohortName} • CodeLABS`;
     } else if (isStatusRoute) {
       document.title = `Check Status • ${cohortConfig.cohortName} • CodeLABS`;
+    } else if (isLegalRoute) {
+      if (location.pathname === '/legal/privacy') {
+        document.title = 'Privacy Policy • CodeLABS';
+      } else if (location.pathname === '/legal/terms') {
+        document.title = 'Terms & Conditions • CodeLABS';
+      } else if (location.pathname === '/legal/disclaimers') {
+        document.title = 'Disclaimers • CodeLABS';
+      } else {
+        document.title = 'Legal & Policies • CodeLABS';
+      }
     } else if (cohortConfig.cohortName) {
       document.title = `Apply • CodeLABS Hirings ${cohortConfig.cohortName} • JMIT Radaur`;
     }
-  }, [cohortConfig.cohortName, isManageRoute, isStatusRoute]);
+  }, [cohortConfig.cohortName, isManageRoute, isStatusRoute, isLegalRoute, location.pathname]);
 
   const handleConfigUpdated = useCallback((nextConfig) => {
     setCohortConfig((prev) => ({ ...prev, ...nextConfig }));
@@ -70,6 +82,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ApplyForm cohortConfig={cohortConfig} configLoading={configLoading} />} />
           <Route path="/status" element={<StatusCheck cohortConfig={cohortConfig} />} />
+          <Route path="/legal" element={<Legal />} />
+          <Route path="/legal/:section" element={<Legal />} />
           <Route
             path="/manage"
             element={
