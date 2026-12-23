@@ -651,7 +651,7 @@ function buildHiringEmailContent({
         ` : ''}
       </div>
       <p style="margin: 0 0 12px 0; font-family: 'Inter', sans-serif; font-size: 14px; color: #4A4843; line-height: 1.6;">
-        Your interview QR check-in pass will be shared separately closer to the interview date.${safeId ? ` Reference ID: <span style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #141413;">${escapeHtml(safeId)}</span>` : ''}
+        Your interview QR check-in pass will be shared separately closer to the interview date.
       </p>
       ${buildCheckStatusButton(safeId)}
     `;
