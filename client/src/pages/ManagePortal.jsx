@@ -900,6 +900,11 @@ export default function ManagePortal({ cohortConfig = DEFAULT_COHORT_CONFIG, onC
       if (sub.id.toLowerCase().includes(q)) return true;
       if ((sub.note || '').toLowerCase().includes(q)) return true;
       if ((sub.reviewedBy || '').toLowerCase().includes(q)) return true;
+      const qDigits = q.replace(/\D/g, '');
+      if (qDigits.length >= 4) {
+        const phoneDigits = String(sub.summary?.phone || '').replace(/\D/g, '');
+        if (phoneDigits.includes(qDigits)) return true;
+      }
       return sub.answers.some(
         (a) =>
           (a.value || '').toLowerCase().includes(q) ||
