@@ -63,7 +63,7 @@ export default function Legal() {
               lineHeight: 1.2
             }}
           >
-            {active === 'overview' && 'Candidate Intake Legal — apply.thecodelabs.org'}
+            {active === 'overview' && 'Candidate Intake Legal (apply.thecodelabs.org)'}
             {active === 'privacy' && 'Candidate Intake Privacy Policy'}
             {active === 'terms' && 'Candidate Intake Terms & Conditions'}
           </h1>
@@ -188,7 +188,7 @@ export default function Legal() {
             <section>
               <h2 style={sectionHeadingStyle}>1. Scope &amp; Institutional Authority</h2>
               <p style={paragraphStyle}>
-                This Privacy Policy applies exclusively to the CodeLABS Candidate Intake &amp; Recruitment Portal (<code>apply.thecodelabs.org</code>), operated by CodeLABS — an authorized technical club under the Department of Computer Science &amp; Engineering (CSE Department) at Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT), Radaur. General club website terms and policies are published separately at{' '}
+                This Privacy Policy applies exclusively to the CodeLABS Candidate Intake &amp; Recruitment Portal (<code>apply.thecodelabs.org</code>), operated by CodeLABS, an authorized technical club under the Department of Computer Science &amp; Engineering (CSE Department) at Seth Jai Parkash Mukand Lal Institute of Engineering and Technology (JMIT), Radaur. General club website terms and policies are published separately at{' '}
                 <a href="https://thecodelabs.org/legal" target="_blank" rel="noopener noreferrer" style={linkStyle}>
                   thecodelabs.org/legal
                 </a>.
