@@ -283,33 +283,27 @@ body {
 
 .navbar-main, .navbar {
   width: 100%;
-  background: rgba(6, 10, 20, 0.85);
+  background: rgba(10, 13, 19, 0.82);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(186, 230, 253, 0.1);
-  overflow: visible;
+  border-bottom: var(--border-subtle);
 }
 
 .nav-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 58px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-  overflow: visible;
+  height: 54px;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  gap: 0.35rem;
   text-decoration: none;
-  line-height: 1.25;
-  padding: 4px 0;
+  line-height: 1;
   white-space: nowrap;
   flex-shrink: 0;
-  overflow: visible;
 }
 
 .brand-logo-img {
@@ -323,21 +317,17 @@ body {
 .brand-wordmark {
   display: inline-flex;
   align-items: baseline;
-  flex-wrap: nowrap;
-  white-space: nowrap;
   gap: 1px;
   line-height: 1;
   transform: translateY(1.5px);
-  overflow: visible;
 }
 
 .brand-code {
-  display: inline-block;
   font-family: var(--font-serif);
   font-size: 1.35rem;
   font-weight: 500;
-  line-height: 1;
   color: var(--accent-red-bright);
+  -webkit-text-fill-color: var(--accent-red-bright);
   letter-spacing: -0.015em;
 }
 
@@ -345,7 +335,8 @@ body {
   font-family: var(--font-sans);
   font-size: 1.08rem;
   font-weight: 800;
-  color: #faf9f5;
+  color: #f1f7fe;
+  -webkit-text-fill-color: #f1f7fe;
   letter-spacing: 0.01em;
 }
 
@@ -356,9 +347,7 @@ body {
   color: #f1f7fe;
   flex-shrink: 0;
   align-self: baseline;
-  vertical-align: baseline;
   margin-left: 2.5px;
-  overflow: visible;
 }
 
 .navbar-wrapper .nav-item-link,
