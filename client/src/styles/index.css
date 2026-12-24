@@ -48,8 +48,8 @@
   --radius-pill: 9999px;
   --radius-card: 18px;
   --radius-card-sm: 8px;
-  --shadow-card: 0 20px 50px rgba(2, 6, 16, 0.75), 0 0 0 1px rgba(186, 230, 253, 0.1), 0 0 35px rgba(56, 189, 248, 0.06);
-  --shadow-card-hover: 0 24px 60px rgba(2, 6, 16, 0.85), 0 0 0 1px rgba(186, 230, 253, 0.2), 0 0 45px rgba(56, 189, 248, 0.12);
+  --shadow-card: 0 20px 50px rgba(4, 6, 10, 0.65), 0 0 0 1px rgba(226, 238, 255, 0.08);
+  --shadow-card-hover: 0 24px 60px rgba(4, 6, 10, 0.78), 0 0 0 1px rgba(226, 238, 255, 0.16);
 
   --max-width: 1200px;
 }
@@ -571,7 +571,7 @@ body {
    CARDS & EMBED PORTAL
    ========================================================================== */
 .claude-card {
-  background: rgba(10, 16, 30, 0.84);
+  background: rgba(16, 21, 31, 0.88);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid rgba(186, 230, 253, 0.12);
