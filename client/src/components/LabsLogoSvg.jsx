@@ -7,7 +7,7 @@ export default function LabsLogoSvg({ className = 'brand-labs-svg', style, ...pr
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 -1.5 298.5 113"
+      viewBox="0 0 297.66 109.34"
       fill="currentColor"
       className={className}
       style={style}

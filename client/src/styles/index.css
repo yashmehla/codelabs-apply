@@ -351,9 +351,9 @@ body {
 
 .brand-labs-svg {
   display: inline-block;
-  height: 0.96rem;
+  height: 0.98rem;
   width: auto;
-  color: #faf9f5;
+  color: #f1f7fe;
   flex-shrink: 0;
   align-self: baseline;
   vertical-align: baseline;
@@ -373,11 +373,11 @@ body {
 }
 
 .navbar-wrapper .brand-code {
-  font-size: 1.56rem;
+  font-size: 1.62rem;
 }
 
 .navbar-wrapper .brand-labs-svg {
-  height: 1.12rem;
+  height: 1.18rem;
 }
 
 /* Desktop Navigation Links */
